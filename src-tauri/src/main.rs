@@ -430,7 +430,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             None => Ok(Value::Null),
         },
         "create" => {
-            let key = p["template"].as_str().unwrap_or("empty");
+            let key = p["template"].as_str().unwrap_or("serial");
             let code = TEMPLATES[key]["code"]
                 .as_str()
                 .ok_or("Виберіть шаблон скетчу.")?;

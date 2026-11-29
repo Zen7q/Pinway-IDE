@@ -1,4 +1,8 @@
 {
+  "serial": {
+    "name": "Hello from Pinway",
+    "code": "void setup() {\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  Serial.println(\"Hello from Pinway!\");\n  delay(1000);\n}\n"
+  },
   "empty": {
     "name": "Порожній скетч",
     "code": "void setup() {\n  // Налаштування виконується один раз.\n}\n\nvoid loop() {\n  // Код тут повторюється.\n}\n"

@@ -1647,7 +1647,7 @@ async function init() {
   profiles = state.profiles;
   recent = state.recent;
   for (const template of state.templates) {
-    if (template.id !== 'empty') $('sketch-template').append(new Option(template.name, template.id));
+    if (template.id !== 'serial') $('sketch-template').append(new Option(template.name, template.id));
   }
   renderRecent();
   if (preferences.restore && state.recovery?.primary) {
