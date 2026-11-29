@@ -4,7 +4,11 @@ for (const [id, source, css] of [['build', 'designer', 'designer.css'], ['displa
   const directory = `.toolchain/addons/${id}`;
   await mkdir(directory, { recursive: true });
   await build({ entryPoints: [`src/${source}/workspace.js`], bundle: true, format: 'esm',
-    minify: true, target: 'safari15', outfile: `${directory}/workspace.js` });
+    minify: true, loader:{'.svg':'text'}, target: 'safari15', outfile: `${directory}/workspace.js` });
   await copyFile(`src/${css}`, `${directory}/workspace.css`);
+  if(id==='build'){
+    await copyFile('assets/build-boards/ATTRIBUTION.md',`${directory}/BOARD-ATTRIBUTION.md`);
+    await copyFile('licenses/fritzing-graphics-LICENSE.txt',`${directory}/fritzing-graphics-LICENSE.txt`);
+  }
 }
 console.log('Built separate Build and Display modules.');

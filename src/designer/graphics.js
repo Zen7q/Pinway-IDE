@@ -1,3 +1,4 @@
+import boardArtwork from './board-artwork';
 // Visuals are independent of the electrical model supplied by the Rust host.
 export const xml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const tag = (name, attrs, content = '') => `<${name} ${Object.entries(attrs).map(([k,v])=>`${k}="${xml(v)}"`).join(' ')}>${content}</${name}>`;
@@ -12,6 +13,7 @@ export function bands(value) {
 }
 export function artwork(def,part,view) {
   const s=def.shapes[view],w=s.width,h=s.height,k=part.kind;
+  if(boardArtwork[k])return view==='breadboard'?tag('image',{href:boardArtwork[k],x:0,y:0,width:w,height:h,preserveAspectRatio:'none'}):'';
   if(def.photo)return view==='breadboard'?tag('image',{href:def.photo.image,x:0,y:0,width:w,height:h,preserveAspectRatio:'none'}):'';
   let body='';
   if(view==='pcb') {

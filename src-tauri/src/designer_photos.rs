@@ -63,7 +63,7 @@ fn dimensions(bytes: &[u8]) -> Option<(u32, u32, &'static str)> {
     }
     None
 }
-fn validate_asset(value: &str, max_bytes: usize, max_side: u32) -> Result<()> {
+pub(crate) fn validate_asset(value: &str, max_bytes: usize, max_side: u32) -> Result<()> {
     if value.len() > max_bytes * 4 / 3 + 100 {
         return Err("Photo asset is too large.".into());
     }

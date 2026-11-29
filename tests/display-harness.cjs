@@ -33,6 +33,7 @@ window.pinway={subscribe(fn){testSubscriber=fn;},async call(action,p){testCalls.
  if(action==='designer'){
   if(p.op==='photoLibrary')return window.testPhotoBoards||[];
   if(p.op==='photoImport')return {name:'Test board',image:'data:image/png;base64,${fs.readFileSync(path.join(root,'assets/Pinway.png')).toString('base64')}'};
+  if(p.op==='photoGenerate')return {image:'data:image/png;base64,${fs.readFileSync(path.join(root,'assets/Pinway.png')).toString('base64')}',generated:true};
   if(p.op==='photoSave'){(window.testPhotoBoards||=[]).push(structuredClone(p.board));return testPhotoBoards;}
   if(!new URLSearchParams(location.search).has('contactchecks')&&!new URLSearchParams(location.search).has('photochecks'))return p.op==='library'?[]:p.op==='inspect'?{nets:[]}:null;
   const poses=(x,y)=>Object.fromEntries(['breadboard','schematic','pcb'].map(m=>[m,{x,y,angle:0}]));

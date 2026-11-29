@@ -92,6 +92,22 @@ fn pin(id: impl Into<String>, x: f64, y: f64, bus: impl Into<String>) -> Termina
         bus: bus.into(),
     }
 }
+#[derive(Deserialize)]
+struct BoardIllustration {
+    kind: String,
+    title: String,
+    group: String,
+    width: f64,
+    height: f64,
+    pins: Vec<Terminal>,
+}
+fn board_illustrations() -> &'static Vec<BoardIllustration> {
+    static BOARDS: std::sync::OnceLock<Vec<BoardIllustration>> = std::sync::OnceLock::new();
+    BOARDS.get_or_init(|| {
+        serde_json::from_str(include_str!("../../assets/build-boards/catalog.json"))
+            .expect("bundled board catalog")
+    })
+}
 pub fn library() -> Vec<Definition> {
     let mut definitions = Vec::new();
     for (kind, title, group, prefix, w, h) in [
@@ -238,6 +254,35 @@ pub fn library() -> Vec<Definition> {
             shapes,
         });
     }
+    definitions.extend(board_illustrations().iter().map(|b| {
+        Definition {
+            kind: b.kind.clone(),
+            title: b.title.clone(),
+            group: b.group.clone(),
+            prefix: "U".into(),
+            shapes: MODES
+                .into_iter()
+                .map(|mode| {
+                    (
+                        mode.into(),
+                        if mode == "breadboard" {
+                            Shape {
+                                width: b.width,
+                                height: b.height,
+                                terminals: b.pins.clone(),
+                            }
+                        } else {
+                            Shape {
+                                width: 0.,
+                                height: 0.,
+                                terminals: vec![],
+                            }
+                        },
+                    )
+                })
+                .collect(),
+        }
+    }));
     definitions
 }
 pub fn position(part: &Part, terminal: &Terminal, mode: &str, shape: &Shape) -> Point {
@@ -510,6 +555,7 @@ pub fn dispatch(app: &AppHandle, p: Value) -> Result<Value> {
     let op = text(&p["op"]);
     match op {
         "photoImport" | "photoLibrary" | "photoSave" => crate::designer_photos::dispatch(app, &p),
+        "photoGenerate" => crate::designer_ai::generate(&p),
         "library" => Ok(json!(library())),
         "inspect" => {
             let c = decode(p["circuit"].clone())?;

@@ -1,3 +1,5 @@
+import {boardCredits} from './board-artwork';
+import {choosePhotoSource} from './photo-ai';
 import {photoDefinition,editPhotoBoard} from './photo-boards';
 import {partBounds,terminalExit,wireRoute} from './routing.mjs';
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
@@ -156,6 +158,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       if(p.kind==='led')field(target,'LED color',p.tint,v=>p.tint=v,{type:'color'});
       const row=document.createElement('div');row.className='design-inspector-actions';row.innerHTML=btn('rotate','Rotate 90°','rotate')+btn('duplicate','Duplicate','copy')+btn('delete','Delete','trash');target.append(row);
       const small=document.createElement('p');small.textContent=`${p.poses[mode].angle}° rotation · ${definition(p.kind).shapes[mode].terminals.length} contacts`;target.append(small);
+      if(boardCredits[p.kind]){const credit=document.createElement('p');credit.textContent='Illustration: '+boardCredits[p.kind].author+' · CC BY-SA 3.0';target.append(credit);}
       const pins=document.createElement('details');pins.className='design-pinlist';const summary=document.createElement('summary');summary.textContent='Contacts';pins.append(summary);
       for(const t of definition(p.kind).shapes[mode].terminals){const b=document.createElement('button');b.textContent=t.id;b.dataset.terminal=p.uid;b.dataset.pin=t.id;b.title='Connect '+t.id;pins.append(b);}target.append(pins);
     }else if(edge){const h=document.createElement('h2');h.textContent=mode==='pcb'?'Copper route':'Wire';target.append(h);
@@ -201,11 +204,11 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(action==='import-photo'){
       if(mode!=='breadboard')return;
       busy=true;
-      try{const source=await run('photoImport');if(!source)return;const board=await editPhotoBoard(source);if(!board)return;
+      try{const source=await run('photoImport');if(!source)return;const chosen=await choosePhotoSource(source,p=>run('photoGenerate',p));if(!chosen)return;const board=await editPhotoBoard(chosen);if(!board)return;
         photoBoards=await run('photoSave',{board});catalog();notice('Board added to My boards. Click it or drag it onto the canvas.');
       }finally{busy=false;}return;
     }
-    if(action==='export'){const b=bounds();const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" style="--accent:#6ba5e6">${tag('rect',{x:b.x,y:b.y,width:b.w,height:b.h,fill:'#111a20'})}${drawing(false)}</svg>`;busy=true;try{if(await run('export',{svg}))notice('SVG image exported.');}finally{busy=false;}return;}
+    if(action==='export'){const b=bounds();const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" style="--accent:#6ba5e6">${tag('rect',{x:b.x,y:b.y,width:b.w,height:b.h,fill:'#111a20'})}${drawing(false)}${tag('metadata',{},xml(JSON.stringify({license:'Board illustrations: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',sources:[...new Set(circuit.parts.map(p=>p.kind))].filter(k=>boardCredits[k]).map(k=>boardCredits[k])})))}</svg>`;busy=true;try{if(await run('export',{svg}))notice('SVG image exported.');}finally{busy=false;}return;}
     if(action==='undo'||action==='redo'){
       const source=action==='undo'?history:future,dest=action==='undo'?future:history;if(!source.length)return;dest.push(snapshot());limitHistory(dest);circuit=JSON.parse(source.pop());selection='';pending=null;revision++;render();schedule();return;
     }
@@ -240,7 +243,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   controls.addEventListener('click',handleClick);
   function catalog(){const q=root.querySelector('.design-search input').value.toLowerCase(),target=root.querySelector('.design-catalog');target.replaceChildren();
     root.querySelector('.design-import-photo').hidden=mode!=='breadboard';
-    const available=[...defs];if(mode==='breadboard'){const all=new Map([...photoBoards,...(circuit.customBoards||[])].map(b=>[b.id,b]));available.unshift(...[...all.values()].map(photoDefinition));}
+    const available=defs.filter(d=>d.shapes[mode].width>0);if(mode==='breadboard'){const all=new Map([...photoBoards,...(circuit.customBoards||[])].map(b=>[b.id,b]));available.unshift(...[...all.values()].map(photoDefinition));}
     const groups=[...new Set(available.map(d=>d.group))];
     let group='';for(const def of available.filter(d=>(d.title+' '+d.group).toLowerCase().includes(q)).sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group))){if(group!==def.group){group=def.group;const h=document.createElement('h3');h.textContent=group;target.append(h);}const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);b.innerHTML=`<span class="design-preview"><svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def.photo?{...def,photo:{...def.photo,image:def.photo.thumbnail}}:def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg></span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);}
   }

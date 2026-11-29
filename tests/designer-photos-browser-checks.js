@@ -3,7 +3,7 @@
  try{
   await wait(()=>$('#caption')?.textContent);$('#workspace-toggle').click();$('[data-workspace="build"]').click();await wait(()=>$('#designer:not([hidden]) .design-card'));
   for(const theme of ['dark','light']){
-   document.documentElement.dataset.theme=theme;$('[data-action="import-photo"]').click();await wait(()=>$('.photo-board-dialog[open]'));
+   document.documentElement.dataset.theme=theme;$('[data-action="import-photo"]').click();await wait(()=>$('.photo-ai-dialog[open]'));$('[data-original]').click();await wait(()=>$('.photo-board-dialog[open]:not(.photo-ai-dialog)'));
    const dialog=$('.photo-board-dialog'),preview=$('.photo-board-preview'),box=preview.getBoundingClientRect();
    assert(box.width>100&&box.height>100,'Photo preview is missing');
    preview.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:box.left+box.width*.2,clientY:box.top+box.height*.3}));
@@ -22,7 +22,7 @@
    $('[data-action=pcb]').click();assert(!$('#design-scene image'),'Photo board leaked into PCB');
    $('[data-action=breadboard]').click();assert($('#design-scene image'),'Returning to Breadboard lost the photo');
   }
-  $('[data-action=import-photo]').click();await wait(()=>$('.photo-board-dialog[open]'));$('.photo-board-dialog input[name=boardName]').value='';$('.photo-board-dialog button[value=cancel]').click();await wait(()=>!$('.photo-board-dialog'));
+  $('[data-action=import-photo]').click();await wait(()=>$('.photo-ai-dialog[open]'));$('[data-original]').click();await wait(()=>$('.photo-board-dialog[open]:not(.photo-ai-dialog)'));$('.photo-board-dialog input[name=boardName]').value='';$('.photo-board-dialog button[value=cancel]').click();await wait(()=>!$('.photo-board-dialog'));
   assert(!testErrors.length,testErrors.join('\n'));
   window.photoTestResult='PASS: photo import, automatic thumbnail, contacts, rotation, placement, embedded persistence, Breadboard-only scope and cancel in dark/light.';
  }catch(e){window.photoTestResult='FAIL: '+e.stack;}

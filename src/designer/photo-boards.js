@@ -28,33 +28,6 @@ export function removePhotoBackground({data,width,height},tolerance=42){
   while(head<tail){const n=queue[head++],x=n%width;pixels[n*4+3]=0;if(x)visit(n-1);if(x<width-1)visit(n+1);if(n>=width)visit(n-width);if(n+width<width*height)visit(n+width);}
   return {data:pixels,width,height};
 }
-// Flatten photographic texture into a component illustration with inked edges.
-export function illustratePhoto({data,width,height}){
-  const smooth=new Uint8ClampedArray(data),result=new Uint8ClampedArray(data);
-  for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
-    const i=(y*width+x)*4;if(data[i+3]<20)continue;
-    let count=0,r=0,g=0,b=0;
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-      const j=((y+dy)*width+x+dx)*4;
-      if(data[j+3]<20||Math.max(Math.abs(data[i]-data[j]),Math.abs(data[i+1]-data[j+1]),Math.abs(data[i+2]-data[j+2]))>50)continue;
-      r+=data[j];g+=data[j+1];b+=data[j+2];count++;
-    }
-    smooth[i]=r/count;smooth[i+1]=g/count;smooth[i+2]=b/count;
-  }
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const i=(y*width+x)*4;if(data[i+3]<20)continue;
-    // Six tones remove small lighting variations while keeping PCB and pin colours.
-    for(let k=0;k<3;k++)result[i+k]=Math.min(245,Math.round(smooth[i+k]/48)*48+8);
-    let edge=false;
-    for(const [dx,dy] of [[1,0],[0,1]]){
-      if(x+dx>=width||y+dy>=height){edge=true;continue;}
-      const j=((y+dy)*width+x+dx)*4;
-      if(data[j+3]<20||Math.max(Math.abs(smooth[i]-smooth[j]),Math.abs(smooth[i+1]-smooth[j+1]),Math.abs(smooth[i+2]-smooth[j+2]))>52)edge=true;
-    }
-    if(edge)for(let k=0;k<3;k++)result[i+k]=Math.round(result[i+k]*.48);
-  }
-  return {data:result,width,height};
-}
 function alphaBounds({data,width,height}){
   let l=width,t=height,r=-1,b=-1;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(data[(y*width+x)*4+3]>20){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);}
@@ -82,7 +55,7 @@ export async function editPhotoBoard(source){
   let quarter=0,trim=true,pins=[],current;
   const dialog=document.createElement('dialog');dialog.className='photo-board-dialog';
   dialog.setAttribute('aria-labelledby','photo-board-title');
-  dialog.innerHTML=`<form method="dialog"><header><div><span class="workspace-eyebrow">BREADBOARD · MY BOARDS</span><h2 id="photo-board-title">Create an illustrated board</h2></div><button value="cancel" formnovalidate aria-label="Close">×</button></header><div class="photo-board-layout"><section><div class="photo-board-preview"><img alt="Board preview"><svg aria-label="Board contacts" preserveAspectRatio="none"></svg></div><div class="photo-board-image-tools"><button type="button" data-rotate>Rotate 90°</button><label><input type="checkbox" checked data-trim> Remove background</label></div><label class="photo-background-strength">Background removal<input type="range" min="8" max="110" value="42" data-strength aria-label="Background removal strength"></label><p>Photo → illustrated component. Click the board to add contacts. Give each contact its pin name. Photo boards are available in Breadboard only.</p></section><section class="photo-board-fields"><label>Board name<input name="boardName" maxlength="100" required value="${xml(source.name.slice(0,100))}"></label><div class="photo-board-size"><label>Width (mm)<input name="width" type="number" min="2.54" max="508" step="0.01" value="50.8" required></label><label>Height (mm)<input name="height" type="number" min="2.54" max="508" step="0.01" required></label></div><p>Enter the actual dimensions for the 2.54 mm grid.</p><h3>Contacts <span data-count>0</span></h3><div class="photo-board-contacts"></div></section></div><p class="photo-board-error" role="alert"></p><footer><button value="cancel" formnovalidate>Cancel</button><button value="add" class="design-primary">Add to My boards</button></footer></form>`;
+  dialog.innerHTML=`<form method="dialog"><header><div><span class="workspace-eyebrow">BREADBOARD · MY BOARDS</span><h2 id="photo-board-title">Set up your board</h2></div><button value="cancel" formnovalidate aria-label="Close">×</button></header><div class="photo-board-layout"><section><div class="photo-board-preview"><img alt="Board preview"><svg aria-label="Board contacts" preserveAspectRatio="none"></svg></div><div class="photo-board-image-tools"><button type="button" data-rotate>Rotate 90°</button><label><input type="checkbox" checked data-trim> Remove background</label></div><label class="photo-background-strength">Background removal<input type="range" min="8" max="110" value="42" data-strength aria-label="Background removal strength"></label><p>Review the artwork, then click the board to add contacts. Verify pin names against the actual board. Give each contact its pin name. Photo boards are available in Breadboard only.</p></section><section class="photo-board-fields"><label>Board name<input name="boardName" maxlength="100" required value="${xml(source.name.slice(0,100))}"></label><div class="photo-board-size"><label>Width (mm)<input name="width" type="number" min="2.54" max="508" step="0.01" value="50.8" required></label><label>Height (mm)<input name="height" type="number" min="2.54" max="508" step="0.01" required></label></div><p>Enter the actual dimensions for the 2.54 mm grid.</p><h3>Contacts <span data-count>0</span></h3><div class="photo-board-contacts"></div></section></div><p class="photo-board-error" role="alert"></p><footer><button value="cancel" formnovalidate>Cancel</button><button value="add" class="design-primary">Add to My boards</button></footer></form>`;
   document.body.append(dialog);const $=s=>dialog.querySelector(s),form=$('form'),width=form.elements.width,height=form.elements.height;
   function renderPins(){
     const svg=$('.photo-board-preview svg');svg.setAttribute('viewBox','0 0 100 100');svg.innerHTML=pins.map((p,i)=>`<circle cx="${p.x*100}" cy="${p.y*100}" r="1.7"/><text x="${p.x*100+2.5}" y="${p.y*100-2}">${i+1}</text>`).join('');
@@ -100,10 +73,6 @@ export async function editPhotoBoard(source){
   function prepare(){
     prepared=original;crop={x:0,y:0,width:original.width,height:original.height};
     if(trim){const cutout=removePhotoBackground(originalPixels,Number($('[data-strength]').value));prepared=canvas(original.width,original.height);prepared.getContext('2d').putImageData(new ImageData(cutout.data,cutout.width,cutout.height),0,0);crop=alphaBounds(cutout);}
-    const scale=Math.min(1,800/Math.max(prepared.width,prepared.height)),illustration=canvas(Math.max(1,Math.round(prepared.width*scale)),Math.max(1,Math.round(prepared.height*scale)));
-    const ctx=illustration.getContext('2d');ctx.drawImage(prepared,0,0,illustration.width,illustration.height);
-    const painted=illustratePhoto(ctx.getImageData(0,0,illustration.width,illustration.height));ctx.putImageData(new ImageData(painted.data,painted.width,painted.height),0,0);
-    crop={x:Math.round(crop.x*scale),y:Math.round(crop.y*scale),width:Math.max(1,Math.round(crop.width*scale)),height:Math.max(1,Math.round(crop.height*scale))};prepared=illustration;
     pins=[];updateImage();
   }
   $('[data-trim]').onchange=e=>{trim=e.target.checked;$('[data-strength]').disabled=!trim;prepare();};

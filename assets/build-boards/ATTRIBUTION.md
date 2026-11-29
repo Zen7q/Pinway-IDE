@@ -1,0 +1,98 @@
+# Breadboard board illustrations
+
+Graphics and connector metadata adapted from Fritzing and Adafruit Fritzing Library under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). SVG artwork optimized with SVGO; coordinates, connector labels and packaging adapted for Pinway. This license applies to these assets, not to unrelated Pinway code.
+
+- [Adafruit Circuit Playground Bluefruit](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Circuit%20Playground%20Bluefruit.fzpz) — ladyada
+- [Adafruit Circuit Playground Dev Edition](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Circuit%20Playground%20Dev%20Edition.fzpz) — ladyada
+- [Adafruit Circuit Playground Express](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Circuit%20Playground%20Express.fzpz) — ladyada
+- [Adafruit Circuit Playground Express 4-H](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Circuit%20Playground%20Express%204-H.fzpz) — ladyada
+- [Adafruit Feather M0 Adalogger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M0%20Adalogger.fzpz) — ladyada
+- [Adafruit Feather M0 Basic Proto](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M0%20Basic%20Proto.fzpz) — ladyada
+- [Adafruit Feather M0 Bluefruit LE](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M0%20Bluefruit%20LE.fzpz) — ladyada
+- [Adafruit Feather M0 Express](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M0%20Express.fzpz) — ladyada
+- [Adafruit Feather M0 RFM69](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M0%20RFM69.fzpz) — ladyada
+- [Adafruit Feather M0 RFM9x LoRa](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M0%20RFM9x%20LoRa.fzpz) — ladyada
+- [Adafruit Feather M0 WINC1500](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M0%20WINC1500.fzpz) — ladyada
+- [Adafruit Feather M4 Express](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M4%20Express.fzpz) — ladyada
+- [Adafruit Feather M4 Express CAN](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20M4%20Express%20CAN.fzpz) — kattni
+- [Adafruit Feather RP2040](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2040.fzpz) — kattni
+- [Adafruit Feather RP2040 Adalogger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2040%20Adalogger.fzpz) — liz
+- [Adafruit Feather RP2040 DVI](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2040%20DVI.fzpz) — kattni
+- [Adafruit Feather RP2040 RFM](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2040%20RFM.fzpz) — kattni
+- [Adafruit Feather RP2040 SCORPIO](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2040%20Scorpio.fzpz) — Liz
+- [Adafruit Feather RP2040 ThinkInk](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2040%20ThinkInk.fzpz) — Liz
+- [Adafruit Feather RP2040 USB Host](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2040%20USB%20Host.fzpz) — liz
+- [Adafruit Feather RP2350](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20RP2350.fzpz) — liz
+- [Adafruit Feather nRF52](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20nRF52.fzpz) — ladyada
+- [Adafruit Feather nRF52840](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20nRF52840.fzpz) — Adafruit
+- [Adafruit Feather nRF52840 Sense](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20nRF52840%20Sense.fzpz) — kattni
+- [Adafruit ItsyBitsy M4](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ItsyBitsy%20M4.fzpz) — ladyada
+- [Adafruit ItsyBitsy RP2040](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ItsyBitsy%20RP2040.fzpz) — kattni
+- [Adafruit ItsyBitsy nRF52840](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ItsyBitsy%20nRF52840.fzpz) — kattni
+- [Adafruit Metro M0 Express](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20M0%20Express.fzpz) — ladyada
+- [Adafruit Metro M4 AirLift Lite](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20M4%20AirLift%20Lite.fzpz) — kattni
+- [Adafruit Metro M4 Express](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20M4%20Express.fzpz) — ladyada
+- [Adafruit Metro M7 iMX RT1011 with AirLift](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20M7%20iMX%20RT1011%20with%20AirLift.fzpz) — Liz
+- [Adafruit Metro M7 microSD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20M7%20microSD.fzpz) — kattni
+- [Adafruit Metro Mini](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20Mini.fzpz) — ladyada
+- [Adafruit Metro Mini 328 V2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20Mini%20328%20V2.fzpz) — Liz
+- [Adafruit Metro RP2040](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20RP2040.fzpz) — kattni
+- [Adafruit Metro RP2350](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20RP2350.fzpz) — liz
+- [Adafruit Metro Without Headers](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20Without%20Headers.fzpz) — ladyada
+- [Adafruit Metro with Headers](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20with%20Headers.fzpz) — ladyada
+- [Adafruit Pro Trinket 3.3V 12MHz](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Pro%20Trinket%203.3V%2012MHz.fzpz) — ladyada
+- [Adafruit Pro Trinket 5V 16MHz](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Pro%20Trinket%205V%2016MHz.fzpz) — ladyada
+- [Adafruit QT Py](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20QT%20Py.fzpz) — kattni
+- [Adafruit QT Py CH32V203](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20QT%20Py%20CH32V203.fzpz) — liz
+- [Adafruit QT Py RP2040](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20QT%20Py%20RP2040.fzpz) — kattni
+- [Adafruit Trinket 3V](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Trinket%203V.fzpz) — ladyada
+- [Adafruit Trinket 5V](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Trinket%205V.fzpz) — ladyada
+- [Adafruit Trinket M0](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Trinket%20M0.fzpz) — ladyada
+- [Arduino Board Ethernet](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino_Ethernet.fzp) — althaus
+- [Arduino Due (Rev2b)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino_DUE_V02b.fzp) — althaus
+- [Arduino Fio (Funnel I/O)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino-Fio-v22%28fix%29.fzp) — althaus
+- [Arduino Leonardo (Rev3b)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino_Leonardo_Rev3%28fix%29.fzp) — althaus
+- [Arduino Mega 2560 (Rev3)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino_MEGA_2560-Rev3%28fix%29.fzp) — althaus
+- [Arduino Micro (Rev3)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino_Micro_Rev03%28fix%29.fzp) — althaus
+- [Arduino Mini (Rev5)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino-Mini-v5.fzp) — althaus
+- [Arduino Nano (Rev3.0)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino%20Nano3%28fix%29.fzp) — Althaus
+- [Arduino Pro](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino_Pro.fzp) — Fabian Althaus
+- [Arduino Pro Mini (3.3V)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino-Pro-Mini_3.3v-v14.fzp) — f.althaus
+- [Arduino Pro Mini (5V)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino-Pro-Mini_5v-v14.fzp) — f.althaus
+- [Arduino Uno (Rev3)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/arduino_Uno_Rev3%28fix%29.fzp) — althaus
+- [Arduino Yun](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/arduino_Yun%28rev1%29_v1.fzp) — fabian althaus
+- [LilyPad Arduino Simple Board](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/LilyPad-Simple-v25.fzp) — althaus
+- [LilyPad Arduino USB](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/LilyPad_Arduino_USB.fzp) — althaus
+- [Adafruit ESP32 Feather V2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32%20Feather%20V2.fzpz) — ladyada
+- [Adafruit ESP32-S2 Reverse TFT Feather](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32-S2%20Reverse%20TFT%20Feather.fzpz) — Liz
+- [Adafruit ESP32-S2 TFT Feather](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32-S2%20TFT%20Feather.fzpz) — kattni
+- [Adafruit ESP32-S3 Reverse TFT Feather](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32-S3%20Reverse%20TFT%20Feather.fzpz) — kattni
+- [Adafruit ESP32-S3 TFT Feather](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32-S3%20TFT%20Feather.fzpz) — kattni
+- [Adafruit Feather ESP32-C6](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20ESP32-C6.fzpz) — liz
+- [Adafruit Feather ESP32-S2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%20ESP32-S2.fzpz) — kattni
+- [Adafruit HUZZAH ESP8266 Breakout](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/huzzah_esp8266.fzp) — pkurtans
+- [Adafruit ItsyBitsy ESP32](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ItsyBitsy%20ESP32.fzpz) — liz
+- [Adafruit Metro ESP32-P4 Hydra - with 16 MB PSRAM - v1 Chipset](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20ESP32-P4%20Hydra%20-%20with%2016%20MB%20PSRAM%20-%20v1%20Chipset.fzpz) — liz
+- [Adafruit Metro ESP32-S2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20ESP32-S2.fzpz) — kattni
+- [Adafruit Metro ESP32-S3](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Metro%20ESP32-S3.fzpz) — kattni
+- [Adafruit QT Py ESP32 Pico](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20QT%20Py%20ESP32%20Pico.fzpz) — kattni
+- [Adafruit QT Py ESP32-C3 rev A](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20QT%20Py%20ESP32-C3.fzpz) — ladyada
+- [Adafruit QT Py ESP32-S2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20QT%20Py%20ESP32-S2.fzpz) — ladyada
+- [Adafruit QT Py ESP32-S3](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20QT%20Py%20ESP32-S3.fzpz) — Liz
+- [Arduino Esplora (Rev4)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Arduino_Esplora.fzp) — althaus
+- [ESP32 Huzzah Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32%20Huzzah%20Breakout.fzpz) — kattni
+- [ESP8266 WiFi Module](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/ESP8266_module.fzp) — YDonnelly fixed f.althaus
+- [Gizwits WiFi Witty ESP-12F](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Gizwits_WiFi_Witty_ESP_12F.fzp) — Mike Causer
+- [SparkFun ESP8266 Thing](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/ESP8266-Thing-Dev.fzp) — f.althaus
+- [WeMos D1 Mini](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/WeMos-D1-mini-female-headers-above_fixed.fzp) — Mike Causer, fixed:f.althaus
+- [Photon](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/PHOTON_fix.fzp) — Brett Walach,Fabian Althaus
+- [STM32 Nucleo boards](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/STM32_Nucleo_board.fzp) — fabian althaus
+- [STM32F103C8T6 blue mini board](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/STM32F103C8T6%20blue%20mini%20board.fzp) — Jungho Park (modified by vanepp jan 2019)
+- [Teensy 2.0](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Teensy%202.0.fzp) — Lionel Michel
+- [Teensy 3.0](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Teensy%203.0.fzp) — Fabian Althaus
+- [Teensy 3.1](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/teensy_3.1.fzp) — Fabian Althaus modified by Ouinouin
+- [Teensy++ 2.0](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Teensy%202.0%20%2B%2B.fzp) — lionelmichel
+- [Raspberry Pi 2](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry_Pi_2_v1.1.fzp) — Fabian Althaus
+- [Raspberry Pi 3](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry%20Pi%203.fzp) — Anudit Nagar
+- [Raspberry Pi B+](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry_Pi_B%2B.fzp) — Fabian Althaus
+- [Raspberry Pi Zero](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry_Pi_Zero_1.fzp) — Anudit Nagar (modifed by Peter Van Epp Jan 2018
