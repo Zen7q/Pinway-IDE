@@ -60,7 +60,11 @@ Updates are optional. **Update IDE** downloads and verifies the platform install
 
 ![Pinway IDE home screen](docs/images/home.png)
 
-![Pinway IDE first-launch setup](docs/images/setup.png)
+![Pinway Code editor](docs/images/code.png)
+
+![Pinway Build breadboard workspace](docs/images/build.png)
+
+![Pinway Display editor](docs/images/display.png)
 
 ## Why Pinway?
 
