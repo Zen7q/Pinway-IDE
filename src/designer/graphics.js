@@ -1,5 +1,6 @@
 import boardArtwork from './board-artwork';
 // Visuals are independent of the electrical model supplied by the Rust host.
+export const artworkSource = kind => boardArtwork[kind];
 export const xml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const tag = (name, attrs, content = '') => `<${name} ${Object.entries(attrs).map(([k,v])=>`${k}="${xml(v)}"`).join(' ')}>${content}</${name}>`;
 const box=(x,y,width,height,fill,rx=2,stroke='none')=>tag('rect',{x,y,width,height,fill,rx,stroke});

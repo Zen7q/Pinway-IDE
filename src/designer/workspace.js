@@ -3,7 +3,7 @@ import {choosePhotoSource} from './photo-ai';
 import {photoDefinition,editPhotoBoard} from './photo-boards';
 import {partBounds,terminalExit,wireRoute} from './routing.mjs';
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
-import { component, contactTargets, artwork, xml, tag } from './graphics';
+import { component, contactTargets, artwork, artworkSource, xml, tag } from './graphics';
 const MODES=['breadboard','schematic','pcb'];
 const clone=value=>structuredClone(value);
 const key=ref=>ref.part+'/'+ref.pin;
@@ -245,7 +245,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     root.querySelector('.design-import-photo').hidden=mode!=='breadboard';
     const available=defs.filter(d=>d.shapes[mode].width>0);if(mode==='breadboard'){const all=new Map([...photoBoards,...(circuit.customBoards||[])].map(b=>[b.id,b]));available.unshift(...[...all.values()].map(photoDefinition));}
     const groups=[...new Set(available.map(d=>d.group))];
-    let group='';for(const def of available.filter(d=>(d.title+' '+d.group).toLowerCase().includes(q)).sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group))){if(group!==def.group){group=def.group;const h=document.createElement('h3');h.textContent=group;target.append(h);}const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);b.innerHTML=`<span class="design-preview"><svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def.photo?{...def,photo:{...def.photo,image:def.photo.thumbnail}}:def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg></span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);}
+    let group='';for(const def of available.filter(d=>(d.title+' '+d.group).toLowerCase().includes(q)).sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group))){if(group!==def.group){group=def.group;const h=document.createElement('h3');h.textContent=group;target.append(h);}const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);const image=def.photo?.thumbnail||artworkSource(def.kind);b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);}
   }
   root.querySelector('.design-search input').oninput=catalog;
   root.addEventListener('dragstart',e=>{const b=e.target.closest('[data-kind]');if(b){e.dataTransfer.setData('application/x-pinway-part',b.dataset.kind);e.dataTransfer.effectAllowed='copy';}});

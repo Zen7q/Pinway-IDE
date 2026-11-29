@@ -1,4 +1,4 @@
-# Breadboard board illustrations
+# Breadboard component illustrations
 
 Graphics and connector metadata adapted from Fritzing and Adafruit Fritzing Library under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). SVG artwork optimized with SVGO; coordinates, connector labels and packaging adapted for Pinway. This license applies to these assets, not to unrelated Pinway code.
 
@@ -63,6 +63,113 @@ Graphics and connector metadata adapted from Fritzing and Adafruit Fritzing Libr
 - [Arduino Yun](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/arduino_Yun%28rev1%29_v1.fzp) — fabian althaus
 - [LilyPad Arduino Simple Board](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/LilyPad-Simple-v25.fzp) — althaus
 - [LilyPad Arduino USB](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/LilyPad_Arduino_USB.fzp) — althaus
+- [Adafruit Audio FX Mini Sound Board](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Audio%20FX%20Mini%20Sound%20Board.fzpz) — ladyada
+- [Adafruit I2S MEMS Microphone Breakout - ICS-43434](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20I2S%20MEMS%20Microphone%20Breakout%20-%20ICS-43434.fzpz) — liz
+- [Adafruit ICS43434 I2S Microphone - Reverse View](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ICS43434%20I2S%20Microphone%20-%20Reverse%20View.fzpz) — liz
+- [Adafruit MAX4466 Electret Microphone Amplifier](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MAX4466%20Electret%20Microphone%20Amplifier.fzpz) — andydoro
+- [Adafruit MAX9814 Electret Microphone Amplifier](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MAX9814%20Electret%20Microphone%20Amplifier.fzpz) — andydoro
+- [LilyPad Buzzer](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Buzzer-v15.fzp) — Fabian Althaus
+- [Adafruit Feather 32u4 RFM69 433/900MHz](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%2032u4%20RFM9x.fzpz) — ladyada
+- [Adafruit Feather 32u4 RFM69 433/900MHz](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%2032u4%20RFM69.fzpz) — ladyada
+- [Adafruit Feather 32u4 RFM9xW LoRa](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Feather%2032u4%20RFM9xW%20LoRa.fzpz) — ladyada
+- [Adafruit GPS FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20GPS%20FeatherWing.fzpz) — ladyada
+- [Adafruit PA1010D Mini GPS Module](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PA1010D%20Mini%20GPS%20Module.fzpz) — kattni
+- [Adafruit PN532 Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PN532%20Breakout.fzpz) — ladyada
+- [Adafruit PN532 NFC RFID Controller Shield](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PN532%20NFC%20RFID%20Controller%20Shield.fzpz) — ladyada
+- [Adafruit RFM69HCW Transceiver Radio](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20RFM69HCW%20Transceiver%20Radio.fzpz) — ladyada
+- [Adafruit RFM9x LoRa Radio](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20RFM9x%20LoRa%20Radio.fzpz) — ladyada
+- [Adafruit Ultimate GPS HAT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Ultimate%20GPS%20HAT.fzpz) — ladyada
+- [Adafruit Ultimate GPS Logger Shield](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Ultimate%20GPS%20Logger%20Shield.fzpz) — ladyada
+- [Adafruit Ultimate GPS USB](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Ultimate%20GPS%20USB.fzpz) — kattni
+- [Adafruit Ultimate GPS v3](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Ultimate%20GPS%20v3.fzpz) — ladyada
+- [Flora GPS](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Flora%20GPS.fzpz) — Adafruit
+- [NRF24L01+ Breakout Board](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/NRF24L01%2B_breakout.fzp) — Richard Bruneau, Fabian Althaus
+- [Adafruit ADS1015 12-Bit ADC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADS1015%2012-Bit%20ADC%20STEMMA.fzpz) — Liz
+- [Adafruit ADS1015 12Bit I2C ADC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADS1015%2012Bit%20I2C%20ADC.fzpz) — andydoro
+- [Adafruit ADS1115 16-Bit ADC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADS1115%2016-Bit%20ADC%20STEMMA.fzpz) — Liz
+- [Adafruit ADS1115 16Bit I2C ADC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADS1115%2016Bit%20I2C%20ADC.fzpz) — andydoro
+- [Adafruit ADS122C04 24-Bit ADC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADS122C04%2024-Bit%20ADC.fzpz) — Liz
+- [Adafruit MCP23017 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MCP23017%20STEMMA%20QT.fzpz) — kattni
+- [Adafruit MCP4725](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MCP4725.fzpz) — kattni
+- [Adafruit MCP4725 Breakout Board - 12-Bit DAC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MCP4725%20Breakout%20Board%20-%2012-Bit%20DAC.fzpz) — andydoro
+- [Adafruit MCP4728](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MCP4728.fzpz) — bs
+- [TXB0104 4-channel Bi-Directional Level Shifter](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TXB0104%204-channel%20Bi-Directional%20Level%20Shifter.fzpz) — Adafruit
+- [1.2 Inch 8x8 LED Matrix Backpack](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.2%20Inch%208x8%20LED%20Matrix%20Backpack%20Red.fzpz) — Adafruit
+- [1.27 inch 16-bit Color OLED w microSD holder](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.27%20inch%2016-bit%20Color%20OLED%20w%20microSD%20holder.fzpz) — Adafruit
+- [16x8 LED Matrix Backpack](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2016x8%20LED%20Matrix%20Backpack%20Red.fzpz) — Adafruit
+- [2.4 Touchscreen TFT Breakout w:MicroSD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.4%20Touchscreen%20TFT%20Breakout%20w%20MicroSD.fzpz) — Adafruit
+- [40-pin TFT Friend](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2040-pin%20TFT%20Friend.fzpz) — Adafruit
+- [Adafruit 1.3" Color TFT Bonnet for Raspberry Pi - 240x240 TFT + Joystick Add-on](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.3%20Color%20TFT%20Bonnet%20for%20Raspberry%20Pi%20-%20240x240%20TFT%20%2B%20Joystick%20Add-on.fzpz) — ladyada
+- [Adafruit 1.3in 240x240 IPS TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.3in%20240x240%20IPS%20TFT.fzpz) — kattni
+- [Adafruit 1.44 inch TFT Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.44%20inch%20TFT%20Breakout.fzpz) — ladyada
+- [Adafruit 1.47in 320x172 Round Rectangle TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.47in%20320x172%20Round%20Rectangle%20TFT.fzpz) — kattni
+- [Adafruit 1.54inch 240x240 IPS TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.54inch%20240x240%20IPS%20TFT.fzpz) — kattni
+- [Adafruit 1.69inch 240x280 Round Rectangle TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.69inch%20240x280%20Round%20Rectangle%20TFT.fzpz) — kattni
+- [Adafruit 1.8 Color TFT Shield w/microSD and Joystick - v2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.8%20Color%20TFT%20Shield%20with%20microSD%20and%20Joystick%20-%20v2.fzpz) — liz
+- [Adafruit 1.8 inch TFT Shield](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.8%20inch%20TFT%20Shield.fzpz) — ladyada
+- [Adafruit 1.9in 320x170 TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%201.9in%20320x170%20TFT.fzpz) — kattni
+- [Adafruit 128x32 Pi OLED](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20128x32%20Pi%20OLED.fzpz) — ladyada
+- [Adafruit 128x64 OLED Bonnet](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20128x64%20OLED%20Bonnet.fzpz) — ladyada
+- [Adafruit 128x64 OLED FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20128x64%20OLED%20FeatherWing.fzpz) — kattni
+- [Adafruit 2.0 inch 240x320 IPS TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.0%20inch%20240x320%20IPS%20TFT.fzpz) — kattni
+- [Adafruit 2.23" Monochrome OLED Bonnet for Raspberry Pi](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.23in%20Monochrome%20OLED%20Bonnet%20for%20Raspberry%20Pi.fzpz) — ladyada
+- [Adafruit 2.2in PiTFT HAT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.2in%20PiTFT%20HAT.fzpz) — ladyada
+- [Adafruit 2.4 inch TFT FeatherWing V2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.4%20inch%20TFT%20FeatherWing%20V2.fzpz) — liz
+- [Adafruit 2.4in TFT FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.4in%20TFT%20FeatherWing.fzpz) — ladyada
+- [Adafruit 2.8 inch Captouch TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.8%20inch%20Captouch%20TFT.fzpz) — ladyada
+- [Adafruit 2.8inch Resistive TFT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%202.8inch%20Resistive%20TFT.fzpz) — ladyada
+- [Adafruit 3.5in 480x320 TFT FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%203.5in%20480x320%20TFT%20FeatherWing.fzpz) — ladyada
+- [Adafruit 3.5in Capacitive Touch TFT FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%203.5in%20Capacitive%20Touch%20TFT%20FeatherWing.fzpz) — liz
+- [Adafruit 8x16 LED Matrix FeatherWing - Red](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%208x16%20LED%20Matrix%20FeatherWing%20-%20Red.fzpz) — ladyada
+- [Adafruit Circuit Playground TFT Gizmo](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Circuit%20Playground%20TFT%20Gizmo.fzpz) — ladyada
+- [Adafruit Color Newxie TFT Display](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Color%20Newxie%20TFT%20Display.fzpz) — liz
+- [Adafruit Grayscale 1.5" 128x128 OLED Graphic Display - STEMMA QT / Qwiic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Grayscale%201.5in%20128x128%20OLED%20Graphic%20Display.fzpz) — ladyada
+- [Adafruit I2C SPI LCD STEMMA Backpack](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20I2C%20SPI%20LCD%20STEMMA%20Backpack.fzpz) — Liz
+- [Adafruit I2C+SPI LCD Backpack](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20I2C%2BSPI%20LCD%20Backpack.fzpz) — ladyada
+- [Adafruit Mini PiTFT - 135x240 Color TFT Add-on for Raspberry Pi](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Mini%20PiTFT%20-%20135x240%20Color%20TFT%20Add-on%20for%20Raspberry%20Pi.fzpz) — liz
+- [Adafruit Mini TFT Display - 0.96in 160x80](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%200.96in%20160x80%20TFT%20Display.fzpz) — ladyada
+- [Adafruit Monochrome 1.12in 128x128 OLED](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Monochrome%201.12in%20128x128%20OLED.fzpz) — kattni
+- [Adafruit Negative RGB 2x16 LCD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Negative%20RGB%202x16%20LCD.fzpz) — John De Cristofaro for Adafruit Industries
+- [Adafruit OLED FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20FeatherWing.fzpz) — ladyada
+- [Adafruit OLED Monochrome 0.91in I2C with STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Monochrome%200.91in%20I2C%20with%20STEMMA%20QT.fzpz) — ladyada
+- [Adafruit OLED Monochrome 1.3in 128x64 with STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Monochrome%201.3in%20128x64%20with%20STEMMA%20QT.fzpz) — ladyada
+- [Adafruit PiTFT 2.4 inch HAT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PiTFT%202.4%20inch%20HAT.fzpz) — ladyada
+- [Adafruit PiTFT Plus 2.8inch](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PiTFT%20Plus%202.8inch.fzpz) — ladyada
+- [Adafruit Positive RGB 2x16 LCD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Positive%20RGB%202x16%20LCD.fzpz) — John De Cristofaro for Adafruit Industries
+- [Adafruit RA8875 Driver Board for 40-pin TFT Touch Displays](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20RA8875%20Driver%20Board%20for%2040-pin%20TFT%20Touch%20Displays.fzpz) — andydoro
+- [Adafruit RGB LCD Pi Plate](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20RGB%20LCD%20Pi%20Plate.fzpz) — ladyada
+- [Adafruit RGB LCD Shield](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20RGB%20LCD%20Shield.fzpz) — ladyada
+- [Adafruit RGB LCD Shield Rev B](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20RGB%20LCD%20Shield%20Rev%20B.fzpz) — liz
+- [Adafruit TFP401 to 40 pin TFT (no Touch)](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TFP401%20to%2040%20pin%20TFT%20no%20Touch.fzpz) — ladyada
+- [Adafruit TFP401 to 40 pin TFT with Touch](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TFP401%20to%2040%20pin%20TFT%20with%20Touch.fzpz) — ladyada
+- [Adafruit TFT 2.8in Resistive Touchshield rev E](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TFT%202.8in%20Resistive%20Touchshield%20rev%20E.fzpz) — liz
+- [Adafruit TFT FeatherWing - 3.5 inch 480x320 - V2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TFT%20FeatherWing%20-%203.5%20inch%20480x320%20-%20V2.fzpz) — liz
+- [Adafruit Triple LED Matrix Bonnet](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Triple%20LED%20Matrix%20Bonnet.fzpz) — liz
+- [Adafruit USB Serial Char LCD Backpack](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20USB%20Serial%20Char%20LCD%20Backpack.fzpz) — ladyada
+- [Bicolor 8x8 LED Matrix Backpack](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Bicolor%208x8%20LED%20Matrix%20Backpack.fzpz) — Adafruit
+- [HT16K33 Breakout 16x8 LED Matrix Driver](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20HT16K33%20Breakout%2016x8%20LED%20Matrix%20Driver.fzpz) — Adafruit
+- [LCD screen](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/lcd-GDM1602K.fzp) — Lionel Michel
+- [Mini 8x8 LED Matrix Backpack](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Mini%208x8%20LED%20Matrix%20Backpack%20Red.fzpz) — Adafruit
+- [Mono 0.96in 128x64 OLED with STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Mono%200.96in%20128x64%20OLED%20with%20STEMMA%20QT.fzpz) — ladyada
+- [OLED Color 0.96 inch 96x64 w microSD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Color%200.96%20inch%2096x64%20w%20microSD.fzpz) — Adafruit
+- [OLED Color 1.5 inch 128x128 w microSD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Color%201.5%20inch%20128x128%20w%20microSD.fzpz) — Adafruit
+- [OLED Monochrome 128x32 I2C](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Monochrome%20128x32%20I2C.fzpz) — Adafruit
+- [OLED Monochrome 128x32 SPI](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Monochrome%20128x32%20SPI.fzpz) — Adafruit
+- [OLED Monochrome 128x64 0.96 inch](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Monochrome%20128x64%200.96%20inch.fzpz) — Adafruit
+- [OLED Monochrome 128x64 1.3 inch](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20OLED%20Monochrome%20128x64%201.3%20inch.fzpz) — Adafruit
+- [Standard LCD 16x2 white on blue](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Standard%20LCD%2016x2%20white%20on%20blue.fzpz) — Adafruit + Lionel Michel
+- [TFT 1.8 inch 160x128 w microSD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TFT%201.8%20inch%20160x128%20w%20microSD.fzpz) — Adafruit
+- [TFT 2.2 inch 320x240 w microSD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TFT%202.2%20inch%20320x240%20w%20microSD.fzpz) — Adafruit
+- [TFT 2.8 inch 320x240 Touch w microSD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TFT%202.8%20inch%20320x240%20Touch%20w%20microSD.fzpz) — Adafruit
+- [Adafruit APDS9960 Proximity Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20APDS9960%20Proximity%20Sensor.fzpz) — kattni
+- [Adafruit APDS9999 Proximity Light Color Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20APDS9999%20Proximity%20Light%20Color%20Sensor.fzpz) — Liz
+- [Adafruit VL530X Time of Flight Distance Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VL53L0X%20Time%20of%20Flight%20Distance%20Sensor.fzpz) — kattni
+- [Adafruit VL53L1X](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VL53L1X%20Time%20of%20Flight%20Sensor.fzpz) — kattni
+- [Adafruit VL53L4CD](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VL53L4CD.fzpz) — kattni
+- [Adafruit VL53L4CX](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VL53L4CX.fzpz) — kattni
+- [Adafruit VL53L5CX Time-of-Flight Distance 8x8 Pixel Camera](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VL53L5CX%20Time-of-Flight%20Distance%208x8%20Pixel%20Camera.fzpz) — liz
+- [HC-SR04 Ultrasonic Distance Sensor](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/HC-SR04%20Ultrasonic%20Distance%20Sensor.fzp) — Richard Bruneau
+- [Infrared Proximity Sensor](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/infrared_proximity_sensor.fzp) — Lionel Michel
 - [Adafruit ESP32 Feather V2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32%20Feather%20V2.fzpz) — ladyada
 - [Adafruit ESP32-S2 Reverse TFT Feather](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32-S2%20Reverse%20TFT%20Feather.fzpz) — Liz
 - [Adafruit ESP32-S2 TFT Feather](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ESP32-S2%20TFT%20Feather.fzpz) — kattni
@@ -85,6 +192,163 @@ Graphics and connector metadata adapted from Fritzing and Adafruit Fritzing Libr
 - [Gizwits WiFi Witty ESP-12F](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Gizwits_WiFi_Witty_ESP_12F.fzp) — Mike Causer
 - [SparkFun ESP8266 Thing](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/ESP8266-Thing-Dev.fzp) — f.althaus
 - [WeMos D1 Mini](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/WeMos-D1-mini-female-headers-above_fixed.fzp) — Mike Causer, fixed:f.althaus
+- [10-DOF IMU L3GD20H + LSM303 + BMP180](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2010-DOF%20IMU%20L3GD20H%20%2B%20LSM303%20%2B%20BMP180.fzpz) — Adafruit
+- [Adafruit AHT20 Temperature and Humidity Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20AHT20%20Temperature%20and%20Humidity%20Sensor.fzpz) — kattni
+- [Adafruit BME280](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BME280.fzpz) — kattni
+- [Adafruit BME680](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BME680.fzpz) — kattni
+- [Adafruit BMP085](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP085.fzpz) — ladyada
+- [Adafruit BMP180](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP180.fzpz) — ladyada
+- [Adafruit BMP183](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP183.fzpz) — ladyada
+- [Adafruit BMP280](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP280.fzpz) — kattni
+- [Adafruit BMP388](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP388.fzpz) — kattni
+- [Adafruit BMP390](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP390.fzpz) — kattni
+- [Adafruit BMP580 Temperature and Pressure Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP580%20Temperature%20and%20Pressure%20Sensor.fzpz) — liz
+- [Adafruit BMP581 Temperature and Pressure Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP581%20Temperature%20and%20Pressure%20Sensor.fzpz) — liz
+- [Adafruit BMP585 Temperature and Pressure Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BMP585%20Temperature%20and%20Pressure%20Sensor.fzpz) — liz
+- [Adafruit BNO055 and BMP280 BFF](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BNO055%20and%20BMP280%20BFF.fzpz) — liz
+- [Adafruit Chainable DS18B20 Extender Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Chainable%20DS18B20%20Extender%20Breakout.fzpz) — liz
+- [Adafruit DS1841](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20DS1841.fzpz) — bs
+- [Adafruit HTU21D-F Temperature & Humidity Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20HTU21D-F%20Temperature%20%26%20Humidity%20Sensor.fzpz) — kattni
+- [Adafruit MAX31856 Thermocouple Amp](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MAX31856%20Thermocouple%20Amp.fzpz) — ladyada
+- [Adafruit MAX31865 RTD Sensor Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MAX31865%20RTD%20Sensor%20Breakout.fzpz) — ladyada
+- [Adafruit MCP9808](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MCP9808.fzpz) — kattni
+- [Adafruit SCD30](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SCD30.fzpz) — ladyada
+- [Adafruit SCD4x](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SCD4x.fzpz) — kattni
+- [Adafruit SEN54 or SEN55 Adapter Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SEN54%20or%20SEN55%20Adapter%20Breakout.fzpz) — liz
+- [Adafruit SGP30](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SGP30.fzpz) — kattni
+- [Adafruit SGP40](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SGP40.fzpz) — kattni
+- [Adafruit SGP41 Multi-Pixel Gas Sensor Breakout - VOC & NOx - STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SGP41%20Multi-Pixel%20Gas%20Sensor%20Breakout%20-%20VOC%20%26%20NOx%20-%20STEMMA%20QT.fzpz) — liz
+- [Adafruit SHT31-D](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SHT31-D.fzpz) — kattni
+- [Adafruit SHT4x](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SHT4x.fzpz) — kattni
+- [Adafruit SHT4x Trinkey](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SHT4x%20Trinkey.fzpz) — liz
+- [Adafruit SHTC3 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20SHTC3%20STEMMA%20QT.fzpz) — kattni
+- [Adafruit STCC4 and SHT41 CO2 Temperature and Humidity Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20STCC4%20and%20SHT41%20CO2%20Temperature%20and%20Humidity%20Sensor.fzpz) — liz
+- [Adafruit STMPE610 Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20STMPE610%20Breakout.fzpz) — andydoro
+- [Adafruit TMP117](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TMP117.fzpz) — bs
+- [Adafruit TMP119 High-Precision Temperature Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TMP119%20High-Precision%20Temperature%20Sensor.fzpz) — Liz
+- [Adafruit Thermocouple Amplifier MAX31855](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Thermocouple%20Amplifier%20MAX31855.fzpz) — andydoro
+- [Adafruit Thermocouple Amplifier with 1-Wire Breakout Board - MAX31850K](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Thermocouple%20Amplifier%20with%201-Wire%20Breakout%20Board%20-%20MAX31850K.fzpz) — andydoro
+- [BME280 Breakout](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/SparkFun_BME280_Breakout.fzp) — f.althaus
+- [Barometric Pressure Sensor - BMP085 Breakout](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/BMP085%20Breakout-v13.fzp) — SparkFun
+- [Barometric Pressure Sensor - BMP180 Breakout (GY-68)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/bmp180_breakout.fzp) — Richard Bruneau fixed by f.althaus
+- [DHT22 Humidity and Temperature Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/DHT22%20Humidity%20and%20Temperature%20Sensor.fzpz) — John De Cristofaro for Adafruit Industries, based on the RHT03 by Martha Maldonado
+- [DS18B20 1-Wire Temperature Sensor](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/DS18B20.fzp) — John De Cristofaro for Adafruit Industries, fixed by f.althaus
+- [DS18B20 1-Wire Temperature Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/DS18B20.fzpz) — John De Cristofaro for Adafruit Industries
+- [DS18B20 1-Wire Temperature Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/DS18B20%201-Wire%20Temperature%20Sensor.fzpz) — John De Cristofaro for Adafruit Industries
+- [Humidity Temperature Sensor SHT15](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Humidity_Sensor_SHT15.fzp) — wreutz
+- [Humidity and Temperature Sensor RHT03](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Humidity_and_Temperature_Sensor_RHT03.fzp) — Martha Maldonado
+- [TMP006 Thermopile Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/TMP006%20Thermopile%20Sensor.fzpz) — Adafruit
+- [TMP007 Thermopile Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/TMP007%20Thermopile%20Sensor.fzpz) — Adafruit
+- [Temperature Sensor (Thermistor)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/thermistor_300mil.fzp) — Brendan Howell
+- [AD5206 Digital Potentiometer](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/AD5206%20Digital%20Potentiometer.fzp) — tigoe
+- [Adafruit 3.5 inch 480x320 Capacitive Touch Display](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%203.5%20inch%20480x320%20Capacitive%20Touch%20Display.fzpz) — liz
+- [Adafruit ANO Rotary Encoder to I2C Adapter - No Encoder](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ANO%20Rotary%20Encoder%20to%20I2C%20Adapter%20-%20No%20Encoder.fzpz) — liz
+- [Adafruit ANO Rotary Navigation Encoder Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ANO%20Rotary%20Navigation%20Encoder%20Breakout.fzpz) — kattni
+- [Adafruit ANO Rotary Navigation Encoder to I2C Stemma QT Adapter - with Encoder](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ANO%20Rotary%20Encoder%20to%20I2C%20Adapter%20-%20with%20Encoder.fzpz) — liz
+- [Adafruit AT42QT1010 Standalone Momentary Capacitive Touch Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20AT42QT1010%20Standalone%20Momentary%20Capacitive%20Touch%20Sensor.fzpz) — ladyada
+- [Adafruit AT42QT1012 Standalone Toggle Capacitive Touch Sensor Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20AT42QT1012%20Standalone%20Toggle%20Capacitive%20Touch%20Sensor%20Breakout.fzpz) — ladyada
+- [Adafruit Analog 2-Axis Joystick](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Analog%202-Axis%20Joystick.fzpz) — ladyada
+- [Adafruit CAP1188 - 8-Key Capacitive Touch Sensor Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20CAP1188%20-%208-Key%20Capacitive%20Touch%20Sensor%20Breakout.fzpz) — andydoro
+- [Adafruit I2C QT Rotary Encoder](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20I2C%20QT%20Rotary%20Encoder.fzpz) — kattni
+- [Adafruit I2C Quad Rotary Encoder Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20I2C%20Quad%20Rotary%20Encoder%20Breakout.fzpz) — liz
+- [Adafruit IoT Button with NeoPixel BFF](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20IoT%20Button%20with%20NeoPixel%20BFF.fzpz) — Liz
+- [Adafruit LED Arcade Button 1x4 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LED%20Arcade%20Button%201x4%20STEMMA%20QT.fzpz) — kattni
+- [Adafruit MPR121 Capacitive Touch Shield](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MPR121%20Capacitive%20Touch%20Shield.fzpz) — ladyada
+- [Adafruit PC Joystick seesaw Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PC%20Joystick%20seesaw%20Breakout.fzpz) — liz
+- [Adafruit Push Button Powerswitch](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Push%20Button%20Powerswitch.fzpz) — ladyada
+- [Adafruit Rotary Trinkey](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Rotary%20Trinkey.fzpz) — kattni
+- [Adafruit Standalone 5-Pad Capacitive Touch Sensor Breakout - AT42QT1070](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Standalone%205-Pad%20Capacitive%20Touch%20Sensor%20Breakout%20-%20AT42QT1070.fzpz) — andydoro
+- [Dial Potentiometer with switch](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Dial%20Potentiometer%20with%20switch.fzp) — Dirk van Oosterbosch
+- [LED Tactile Button Breakout v10](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/LED%20Tactile%20Button%20Breakout%20v10.fzp) — SFE and Fritzing
+- [Reed switch](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/reedSwitch_500mil.fzp) — Lionel Michel
+- [Rotary Encoder](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Rotary_Encoder_fix.fzp) — Fabian Althaus
+- [Round Pushbutton](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Pushbutton.fzp) — tigoe
+- [Square Pushbutton](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Round%20Pushbutton.fzp) — tigoe
+- [Tactile Switch Buttons - 12mm Square](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Tactile%20Switch%20Buttons%20-%2012mm%20Square.fzpz) — www.fritzing.org
+- [Thumb Joystick](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Joystick-Breakout-v11.fzp) — SparkFun
+- [12 NeoPixel Ring](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2012%20NeoPixel%20Ring.fzpz) — Adafruit
+- [16 NeoPixel Ring](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2016%20NeoPixel%20Ring.fzpz) — Adafruit
+- [24 NeoPixel Ring](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2024%20NeoPixel%20Ring.fzpz) — Adafruit
+- [Adafruit 5x5 NeoPixel Grid BFF](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%205x5%20NeoPixel%20Grid%20BFF.fzpz) — Liz
+- [Adafruit Breadboard-Friendly NeoPixel](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Breadboard%20NeoPixel.fzpz) — ladyada
+- [Adafruit NeoPixel Driver BFF](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20Driver%20BFF.fzpz) — Liz
+- [Adafruit NeoPixel FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20FeatherWing.fzpz) — ladyada
+- [Adafruit NeoPixel JST SH Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20JST%20SH%20Breakout.fzpz) — liz
+- [Adafruit NeoPixel Shield](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20Shield.fzpz) — ladyada
+- [Adafruit NeoPixel Stick - 8 x 5050 WWA White LEDs with Integrated Drivers](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20Stick%20-%208%20x%205050%20WWA%20White%20LEDs%20with%20Integrated%20Drivers.fzpz) — liz
+- [FadeCandy USB NeoPixel Driver](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/FadeCandy%20USB%20NeoPixel%20Driver.fzpz) — Adafruit
+- [NeoPixel Jewel](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20Jewel.fzpz) — Adafruit
+- [NeoPixel Jewel](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/NeoPixel%20Jewel.fzpz) — Dean Cording
+- [NeoPixel NeoMatrix 8x8](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20NeoMatrix%208x8.fzpz) — Adafruit
+- [NeoPixel Stick](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20NeoPixel%20Stick.fzpz) — Adafruit
+- [Quarter 60 NeoPixel Ring](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Quarter%2060%20NeoPixel%20Ring.fzpz) — Adafruit
+- [RGB LED (com. cathode, rgb)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/led-rgb-4pin-cathode.fzp) — stefanhermann
+- [RGB LED - (4 legs)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/led-rgb-4pin-anode.fzp) — Adafruit Industries
+- [Adafruit APDS-9960](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20APDS-9960.fzpz) — ladyada
+- [Adafruit AS7341](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20AS7341.fzpz) — kattni
+- [Adafruit AS7343 14 Channel Light Color Sensor Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20AS7343%2014%20Channel%20Light%20Color%20Sensor%20Breakout.fzpz) — Liz
+- [Adafruit TCS3448 14-Channel Light Color Sensor Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TCS3448%2014-Channel%20Light%20Color%20Sensor%20Breakout.fzpz) — Liz
+- [Adafruit TCS34725 RGB Color Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TCS34725%20RGB%20Color%20Sensor.fzpz) — Adafruit
+- [Adafruit TSL2561](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TSL2561.fzpz) — ladyada
+- [Adafruit TSL2585 Digital UVA and Ambient Light Sensor - STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TSL2585%20Digital%20UVA%20and%20Ambient%20Light%20Sensor%20-%20STEMMA%20QT.fzpz) — liz
+- [Adafruit TSL2591 High Dynamic Range Digital Light Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TSL2591%20High%20Dynamic%20Range%20Digital%20Light%20Sensor.fzpz) — kattni
+- [Adafruit VEML6075 UV Sensor Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VEML6075%20UV%20Sensor%20Breakout.fzpz) — adafruit
+- [Adafruit VEML7700 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VEML7700%20STEMMA%20QT.fzpz) — kattni
+- [Flora TCS34725 Color Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Flora%20TCS34725%20Color%20Sensor.fzpz) — Adafruit
+- [Flora TSL2561 Lux Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Flora%20TSL2561%20Lux%20Sensor.fzpz) — Adafruit
+- [Photocell (LDR)](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/LDR_photocell_300mil.fzp) — fritzing
+- [VEML6070](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/VEML6070.fzpz) — ladyada
+- [VEML7700](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20VEML7700.fzpz) — kattni
+- [3-Axis Accelerometer Breakout - MMA8452Q](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/3_Axis_Accelerometer_Breakout___MMA8452Q.fzp) — Azharul Haque
+- [ADXL343 Rev B](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL343.fzpz) — kattni
+- [Adafruit ADXL326](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL326.fzpz) — ladyada
+- [Adafruit ADXL335](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL335.fzpz) — ladyada
+- [Adafruit ADXL343 + ADT7410 Sensor FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL343%20%2B%20ADT7410%20Sensor%20FeatherWing.fzpz) — kattni
+- [Adafruit ADXL343 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL343%20STEMMA%20QT.fzpz) — kattni
+- [Adafruit ADXL343/ADT7410 FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL343%20ADT7410%20FeatherWing.fzpz) — kattni
+- [Adafruit ADXL345](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL345.fzpz) — ladyada
+- [Adafruit ADXL345 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL345%20STEMMA%20QT.fzpz) — kattni
+- [Adafruit ADXL375](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL375.fzpz) — kattni
+- [Adafruit ADXL377](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20ADXL377.fzpz) — ladyada
+- [Adafruit BNO055 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BNO055%20STEMMA%20QT.fzpz) — kattni
+- [Adafruit BNO085 9-DOF Orientation IMU Fusion](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BNO085%209-DOF%20Orientation%20IMU%20Fusion.fzpz) — kattni
+- [Adafruit H3LIS331 Triple-Axis Accelerometer](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20H3LIS331%20Triple-Axis%20Accelerometer.fzpz) — kattni
+- [Adafruit LIS3DH Triple-Axis Accelerometer](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LIS3DH%20Triple-Axis%20Accelerometer.fzpz) — kattni
+- [Adafruit LIS3MDL + LSM6DS33 - 9 DoF IMU with Accel + Gyro + Mag](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LIS3MDL%20%2B%20LSM6DS33%20-%209%20DoF%20IMU%20with%20Accel%20%2B%20Gyro%20%2B%20Mag.fzpz) — kattni
+- [Adafruit LIS3MDL Triple-axis Magnetometer](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LIS3MDL%20Triple-axis%20Magnetometer.fzpz) — kattni
+- [Adafruit LSM6DS33 6-DoF Accel + Gyro IMU](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LSM6DS33%206-DoF%20Accel%20%2B%20Gyro%20IMU.fzpz) — kattni
+- [Adafruit LSM6DS3TR-C](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LSM6DS3TR-C.fzpz) — Liz
+- [Adafruit LSM6DS3TR-C + LIS3MDL - Precision 9 DoF IMU - STEMMA QT / Qwiic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LSM6DS3TR-C%20%2B%20LIS3MDL%20STEMMA.fzpz) — Liz
+- [Adafruit LSM6DSO32](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LSM6DSO32.fzpz) — kattni
+- [Adafruit MPU6050](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MPU6050.fzpz) — bs
+- [Adafruit Precision 9-DoF ISM330DHCX + LIS3MDL FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Precision%209-DoF%20ISM330DHCX%20%2B%20LIS3MDL%20FeatherWing.fzpz) — kattni
+- [Adafruit Precision 9-DoF LIS3MDL + LSM6DSOX](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Precision%209-DoF%20LIS3MDL%20%2B%20LSM6DSOX.fzpz) — kattni
+- [Adafruit Precision 9-DoF LSM6DSOX + LIS3MDL FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Precision%209-DoF%20LSM6DSOX%20%2B%20LIS3MDL%20FeatherWing.fzpz) — kattni
+- [Adafruit TCS3430 Ambient Tri-Stimulus Color Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TCS3430%20Ambient%20Tri-Stimulus%20Color%20Sensor.fzpz) — liz
+- [Adafruit_LIS331](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LIS331.fzpz) — bs
+- [Adafruit_LSM6DSOX](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LSM6DSOX.fzpz) — bs
+- [InvenSense MPU6050](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/InvenSense_MPU6050.fzp) — KingDarBoja
+- [SparkFun IMU Breakout - MPU-9250](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Sparkfun_IMU_Breakout_MPU-9250.fzp) — fredrmag
+- [Tilt Switch](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Tilt%20switch.fzp) — Lionel Michel
+- [16-Channel 12-bit PWM Servo Driver - I2C](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2016-Channel%2012-bit%20PWM%20Servo%20Driver%20-%20I2C.fzpz) — Adafruit
+- [16-Channel 12-bit PWM Servo Shield - I2C](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2016-Channel%2012-bit%20PWM%20Servo%20Shield%20-%20I2C.fzpz) — Adafruit
+- [Adafruit 16-Channel PWM + Servo HAT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%2016-Channel%20PWM%20%2B%20Servo%20HAT.fzpz) — ladyada
+- [Adafruit A4988 Stepper Motor Driver Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20A4988%20Stepper%20Motor%20Driver%20Breakout.fzpz) — liz
+- [Adafruit DC+Stepper Motor HAT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20DC%2BStepper%20Motor%20HAT.fzpz) — ladyada
+- [Adafruit DRV2605L Haptic Motor Controller - STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20DRV2605L%20Haptic%20Motor%20Controller%20-%20STEMMA%20QT.fzpz) — Liz
+- [Adafruit DRV8833 DC/Stepper Motor Driver](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20DRV8833%20DC-Stepper%20Motor%20Driver.fzpz) — ladyada
+- [Adafruit Motor Bonnet](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Motor%20Bonnet.fzpz) — kattni
+- [Adafruit Motor/Stepper/Servo Shield](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Motor%2C%20Stepper%20%26%20Servo%20Shield.fzpz) — ladyada
+- [Adafruit PCA9685 PWM/Servo Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PCA9685%20PWM%20Servo%20Breakout.fzpz) — adafruit
+- [Adafruit PWM Servo Featherwing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PWM%20Servo%20Featherwing.fzpz) — ladyada
+- [Adafruit PWM/Servo Bonnet](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PWM%20Servo%20Bonnet.fzpz) — Adafruit
+- [Adafruit STSPIN220 Stepper Motor Driver](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20STSPIN220%20Stepper%20Motor%20Driver.fzpz) — Liz
+- [Adafruit TB6612 DC and Stepper Motor Driver](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TB6612%20DC%20and%20Stepper%20Motor%20Driver.fzpz) — Adafruit
+- [Adafruit TMC2209 Stepper Motor Driver](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20TMC2209%20Stepper%20Motor%20Driver.fzpz) — Liz
+- [Basic Servo](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/servo.fzp) — Stefan Hermann
+- [H-Bridge](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/h-bridge.fzp) — Dirk van Oosterbosch
+- [L293D](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/L293D.fzp) — Revolution Education Ltd
+- [Stepper Motor - Unipolar](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/stepper_motor_unipolar.fzp) — Peter Boman
 - [Photon](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/PHOTON_fix.fzp) — Brett Walach,Fabian Althaus
 - [STM32 Nucleo boards](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/STM32_Nucleo_board.fzp) — fabian althaus
 - [STM32F103C8T6 blue mini board](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/STM32F103C8T6%20blue%20mini%20board.fzp) — Jungho Park (modified by vanepp jan 2019)
@@ -92,7 +356,55 @@ Graphics and connector metadata adapted from Fritzing and Adafruit Fritzing Libr
 - [Teensy 3.0](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Teensy%203.0.fzp) — Fabian Althaus
 - [Teensy 3.1](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/teensy_3.1.fzp) — Fabian Althaus modified by Ouinouin
 - [Teensy++ 2.0](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Teensy%202.0%20%2B%2B.fzp) — lionelmichel
+- [Adafruit PiRTC PCF8523](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PiRTC%20PCF8523.fzpz) — ladyada
+- [Adafruit STEMMA Soil Sensor - I2C Capacitive Moisture Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20STEMMA%20Soil%20Sensor.fzpz) — ladyada
+- [Adafruit Simple Soil Moisture Sensor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Simple%20Soil%20Moisture%20Sensor.fzpz) — liz
+- [Adafruit BQ24074 Solar-DC-USB Lipo Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20BQ24074%20Solar-DC-USB%20Lipo%20Charger.fzpz) — kattni
+- [Adafruit INA219](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20INA219.fzpz) — kattni
+- [Adafruit INA219 Current Sensor FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20INA219%20Current%20Sensor%20FeatherWing.fzpz) — Adafruit
+- [Adafruit INA228 I2C Power Monitor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20INA228%20I2C%20Power%20Monitor.fzpz) — liz
+- [Adafruit INA237 85V 10A 16-bit DC Current Voltage Power Monitor - STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20INA237%2085V%2010A%2016-bit%20DC%20Current%20Voltage%20Power%20Monitor%20-%20STEMMA%20QT.fzpz) — liz
+- [Adafruit LC709203F Fuel Gauge and Battery Monitor](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LC709203F%20Fuel%20Gauge%20and%20Battery%20Monitor.fzpz) — kattni
+- [Adafruit LiPoly Charger BFF for QT Py](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LiPoly%20Charger%20BFF%20for%20QT%20Py_rev%20A.fzpz) — kattni
+- [Adafruit LiPoly Charger BFF for QT Py](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20LiPoly%20Charger%20BFF%20for%20QT%20Py_rev%20C.fzpz) — liz
+- [Adafruit MicroLipo Charger USB Type C](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MicroLipo%20Charger%20USB%20Type%20C.fzpz) — kattni
+- [Adafruit MicroLipo Charger v2](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20MicroLipo%20Charger%20v2.fzpz) — Liz
+- [Adafruit PowerBoost 1000C](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PowerBoost%201000C.fzpz) — ladyada
+- [Adafruit PowerBoost 1000C with Terminal Block](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PowerBoost%201000C%20with%20Terminal%20Block.fzpz) — ladyada
+- [Adafruit PowerBoost 1000C with USB Port](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PowerBoost%201000C%20with%20USB%20Port.fzpz) — ladyada
+- [Adafruit USB DC Solar LiPo Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20USB%20DC%20Solar%20LiPo%20Charger.fzpz) — ladyada
+- [Adafruit USB LiIon/LiPoly Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20USB%20LiPoly%20Charger.fzpz) — andydoro
+- [Adafruit bq25185 USB - DC - Solar Lithium Ion Polymer Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20bq25185%20USB%20-%20DC%20-%20Solar%20Lithium%20Ion%20Polymer%20Charger.fzpz) — Liz
+- [INA 260](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20INA260.fzpz) — bsiepert
+- [Micro Lipo Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Micro%20Lipo%20Charger.fzpz) — Adafruit
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20JST%20Pad.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20JST%20Terminal.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20JST%20USB.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20Pad%20Pad.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20Pad%20USB.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20Pad%20Terminal.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20Terminal%20Pad.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20Terminal%20Terminal.fzpz) — Dean Cording
+- [PowerBoost 1000 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%201000%20Basic%20Terminal%20USB.fzpz) — Dean Cording
+- [PowerBoost 500 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%20500%20Basic%20Pad.fzpz) — Dean Cording
+- [PowerBoost 500 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%20500%20Basic%20Terminal.fzpz) — Dean Cording
+- [PowerBoost 500 Basic](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%20500%20Basic%20USB.fzpz) — Dean Cording
+- [PowerBoost 500 Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%20500%20Charger%20Pad.fzpz) — Dean Cording
+- [PowerBoost 500 Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%20500%20Charger%20Terminal.fzpz) — Dean Cording
+- [PowerBoost 500 Charger](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/PowerBoost%20500%20Charger%20USB.fzpz) — Dean Cording
 - [Raspberry Pi 2](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry_Pi_2_v1.1.fzp) — Fabian Althaus
 - [Raspberry Pi 3](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry%20Pi%203.fzp) — Anudit Nagar
 - [Raspberry Pi B+](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry_Pi_B%2B.fzp) — Fabian Althaus
 - [Raspberry Pi Zero](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/Raspberry_Pi_Zero_1.fzp) — Anudit Nagar (modifed by Peter Van Epp Jan 2018
+- [Adafruit Latching Mini Relay FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Latching%20Mini%20Relay%20FeatherWing.fzpz) — ladyada
+- [Adafruit Mini Relay FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Mini%20Relay%20FeatherWing.fzpz) — ladyada
+- [Adafruit PowerRelay Feather Wing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PowerRelay%20Feather%20Wing.fzpz) — ladyada
+- [Adafruit STEMMA Non-Latching Relay Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20STEMMA%20Non-Latching%20Relay%20Breakout.fzpz) — kattni
+- [RELAY](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/TE_RELAY.fzp) — www.squarewolf.nl, f.althaus
+- [npn-Powertransistor](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/basic_power_transistor_npn.fzp) — Stefan Hermann
+- [pnp-Powertransistor](https://github.com/fritzing/fritzing-parts/blob/e64ffe973e92176b989ab390ab668638a85ee305/core/basic_power_transistor_pnp.fzp) — Stefan Hermann
+- [Adafruit DS1307 RTC Breakout](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20DS1307%20RTC%20Breakout.fzpz) — ladyada
+- [Adafruit DS3231](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adaruit%20DS3231.fzpz) — Adafruit
+- [Adafruit DS3231 STEMMA QT](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20DS3231%20STEMMA%20QT.fzpz) — kattni
+- [Adafruit PCF8523 RTC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PCF8523%20RTC.fzpz) — ladyada
+- [Adafruit Precision RTC FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Precision%20RTC%20FeatherWing.fzpz) — ladyada
