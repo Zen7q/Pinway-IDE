@@ -142,3 +142,5 @@
 @media(max-width:650px){.photo-board-dialog{padding:16px}.photo-board-layout{grid-template-columns:1fr}.photo-board-preview{max-width:min(100%,calc(260px * var(--photo-ratio,1)))}.photo-board-contacts{max-height:140px}}
 
 .photo-board-image-tools label{white-space:nowrap;flex:none}.photo-board-image-tools input[type=checkbox]{width:16px;height:16px;min-width:16px;margin:0;flex:none;padding:0}
+
+.photo-board-preview{background-color:var(--surface);background-image:linear-gradient(45deg,var(--border) 25%,transparent 25%),linear-gradient(-45deg,var(--border) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--border) 75%),linear-gradient(-45deg,transparent 75%,var(--border) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}.photo-background-strength{margin-top:12px}.photo-board-dialog input[type=range]{height:22px;padding:0;border:0;accent-color:var(--accent);background:none}.photo-board-dialog input[type=range]:disabled{opacity:.4}

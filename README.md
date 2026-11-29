@@ -49,7 +49,7 @@ For a Nano with the old bootloader, select **Tools → Processor → ATmega328P 
 - Standard `.ino` projects, file navigation, recent projects and draft recovery.
 - Arduino CLI compilation and upload, with board and port settings in Tools.
 - Library Manager, Serial Monitor and Plotter.
-- **Build** — breadboards, schematics and PCB planning. In Breadboard, use **Import board photo** to create a reusable miniature from a local PNG or JPEG, set its physical size and mark contacts for wiring. Imported boards appear in **My boards** and travel with the project; photo boards currently support Breadboard only. Current PCB footprints are illustrative. Fabrication export is still pending.
+- **Build** — breadboards, schematics and PCB planning. In Breadboard, use **Import board photo** to create a reusable illustrated miniature with a transparent background from a local PNG or JPEG, set its physical size and mark contacts for wiring. Imported boards appear in **My boards** and travel with the project; photo boards currently support Breadboard only. Current PCB footprints are illustrative. Fabrication export is still pending.
 - **Display** — device interface layouts, local previews and firmware generation for supported displays. See the [display catalog](docs/display-catalog.md) for supported profiles and implementation limits.
 - Optional packages and user-controlled application updates.
 - Light, dark and system themes, a green default accent and interface scaling.
