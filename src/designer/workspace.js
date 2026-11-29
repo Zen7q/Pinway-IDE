@@ -1,3 +1,4 @@
+import {catalogSections,catalogItems,catalogTitle} from './catalog.mjs';
 import {boardCredits} from './board-artwork';
 import {choosePhotoSource} from './photo-ai';
 import {photoDefinition,editPhotoBoard} from './photo-boards';
@@ -42,7 +43,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const $=id=>root.querySelector('#'+id)||controls.querySelector('#'+id), viewport=root.querySelector('.design-viewport'), scene=$('design-scene');
   let circuit=fresh(), defs=[], photoBoards=[], nets=[], owner=null, selection='', mode='breadboard', tool='select', enabled=false, ready=false,busy=false;
   let history=[],future=[],clipboard=null,pending=null,drag=null,space=false,hover=new Set(),revision=0,draftTimer,analysisTimer;
-  let draftQueue=Promise.resolve();
+  let draftQueue=Promise.resolve(),catalogTrail=[];
   const cameras=Object.fromEntries(MODES.map(m=>[m,{x:-40,y:-40,scale:1}]));
   const camera=()=>cameras[mode], snapshot=()=>JSON.stringify(circuit);
   const definition=kind=>defs.find(d=>d.kind===kind)||[...(circuit.customBoards||[]),...photoBoards].map(photoDefinition).find(d=>d.kind===kind);
@@ -205,7 +206,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       if(mode!=='breadboard')return;
       busy=true;
       try{const source=await run('photoImport');if(!source)return;const chosen=await choosePhotoSource(source,p=>run('photoGenerate',p));if(!chosen)return;const board=await editPhotoBoard(chosen);if(!board)return;
-        photoBoards=await run('photoSave',{board});catalog();notice('Board added to My boards. Click it or drag it onto the canvas.');
+        photoBoards=await run('photoSave',{board});catalogTrail=['mine','imported'];root.querySelector('.design-search input').value='';catalog();notice('Board added to My boards. Click it or drag it onto the canvas.');
       }finally{busy=false;}return;
     }
     if(action==='export'){const b=bounds();const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" style="--accent:#6ba5e6">${tag('rect',{x:b.x,y:b.y,width:b.w,height:b.h,fill:'#111a20'})}${drawing(false)}${tag('metadata',{},xml(JSON.stringify({license:'Board illustrations: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',sources:[...new Set(circuit.parts.map(p=>p.kind))].filter(k=>boardCredits[k]).map(k=>boardCredits[k])})))}</svg>`;busy=true;try{if(await run('export',{svg}))notice('SVG image exported.');}finally{busy=false;}return;}
@@ -234,6 +235,9 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   }
   function handleClick(e){
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.catalogOpen!==undefined){catalogTrail=b.dataset.catalogOpen.split('/').filter(Boolean);root.querySelector('.design-search input').value='';catalog();return;}
+    if(b.dataset.catalogBack!==undefined){const search=root.querySelector('.design-search input');if(search.value)search.value='';else catalogTrail.pop();catalog();return;}
+    if(b.dataset.catalogClear!==undefined){root.querySelector('.design-search input').value='';catalog();return;}
     if(b.dataset.kind){const c=camera();addPart(b.dataset.kind,{x:c.x+80/c.scale,y:c.y+80/c.scale});return;}
     if(b.dataset.select){selection=b.dataset.select;render();return;}
     if(b.dataset.terminal){wireTerminal({part:b.dataset.terminal,pin:b.dataset.pin});return;}
@@ -241,11 +245,28 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   }
   root.addEventListener('click',handleClick);
   controls.addEventListener('click',handleClick);
-  function catalog(){const q=root.querySelector('.design-search input').value.toLowerCase(),target=root.querySelector('.design-catalog');target.replaceChildren();
+  function catalog(){
+    const search=root.querySelector('.design-search input'),q=search.value.trim(),target=root.querySelector('.design-catalog');target.replaceChildren();target.scrollTop=0;
     root.querySelector('.design-import-photo').hidden=mode!=='breadboard';
     const available=defs.filter(d=>d.shapes[mode].width>0);if(mode==='breadboard'){const all=new Map([...photoBoards,...(circuit.customBoards||[])].map(b=>[b.id,b]));available.unshift(...[...all.values()].map(photoDefinition));}
-    const groups=[...new Set(available.map(d=>d.group))];
-    let group='';for(const def of available.filter(d=>(d.title+' '+d.group).toLowerCase().includes(q)).sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group))){if(group!==def.group){group=def.group;const h=document.createElement('h3');h.textContent=group;target.append(h);}const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);const image=def.photo?.thumbnail||artworkSource(def.kind);b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);}
+    while(catalogTrail.length&&!catalogItems(available,catalogTrail).length)catalogTrail.pop();
+    const matches=catalogItems(available,catalogTrail,q),nav=document.createElement('div');nav.className='design-catalog-nav';nav.setAttribute('aria-label','Component categories');
+    nav.innerHTML=`<button type="button" data-catalog-back aria-label="Back to categories" title="Back" ${!catalogTrail.length&&!q?'disabled':''}>${icon('left')}</button><div class="design-catalog-path"><button type="button" data-catalog-open="">All components</button>${catalogTrail.map((id,i)=>`<span>›</span><button type="button" data-catalog-open="${catalogTrail.slice(0,i+1).join('/')}">${xml(catalogTitle(catalogTrail.slice(0,i+1))||id)}</button>`).join('')}</div>`;
+    target.append(nav);
+    const heading=document.createElement('div');heading.className='design-catalog-title';heading.innerHTML=`<strong>${xml(q?'Search results':catalogTitle(catalogTrail)||'Browse components')}</strong><span>${matches.length}</span>`;target.append(heading);
+    if(q){const clear=document.createElement('button');clear.type='button';clear.className='design-catalog-clear';clear.dataset.catalogClear='';clear.textContent='Clear search';heading.append(clear);}
+    if(!q&&catalogTrail.length<2){
+      for(const section of catalogSections(available,catalogTrail)){
+        const card=document.createElement('button');card.type='button';card.className='design-category-card';card.dataset.catalogOpen=section.path.join('/');card.setAttribute('aria-label','Open '+section.title);
+        card.innerHTML=`<span class="design-category-icon">${icon(section.glyph)}</span><span class="design-category-copy"><strong>${xml(section.title)}</strong>${section.description?`<small>${xml(section.description)}</small>`:''}</span><span class="design-category-count">${section.count}</span>${icon('right')}`;target.append(card);
+      }
+      return;
+    }
+    if(!matches.length){const empty=document.createElement('p');empty.className='design-catalog-empty';empty.textContent='No components found. Try a model name, such as BME280 or ESP32.';target.append(empty);return;}
+    for(const def of matches.sort((a,b)=>a.title.localeCompare(b.title))){
+      const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);const image=def.photo?.thumbnail||artworkSource(def.kind);
+      b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);
+    }
   }
   root.querySelector('.design-search input').oninput=catalog;
   root.addEventListener('dragstart',e=>{const b=e.target.closest('[data-kind]');if(b){e.dataTransfer.setData('application/x-pinway-part',b.dataset.kind);e.dataTransfer.effectAllowed='copy';}});

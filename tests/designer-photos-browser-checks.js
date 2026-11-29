@@ -1,7 +1,7 @@
 (async()=>{
  const $=s=>document.querySelector(s),assert=(v,m)=>{if(!v)throw Error(m);},wait=async fn=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,25));}throw Error('Timed out');};
  try{
-  await wait(()=>$('#caption')?.textContent);$('#workspace-toggle').click();$('[data-workspace="build"]').click();await wait(()=>$('#designer:not([hidden]) .design-card'));
+  await wait(()=>$('#caption')?.textContent);$('#workspace-toggle').click();$('[data-workspace="build"]').click();await wait(()=>$('#designer:not([hidden]) .design-category-card'));
   for(const theme of ['dark','light']){
    document.documentElement.dataset.theme=theme;$('[data-action="import-photo"]').click();await wait(()=>$('.photo-ai-dialog[open]'));$('[data-original]').click();await wait(()=>$('.photo-board-dialog[open]:not(.photo-ai-dialog)'));
    const dialog=$('.photo-board-dialog'),preview=$('.photo-board-preview'),box=preview.getBoundingClientRect();
