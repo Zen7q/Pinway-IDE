@@ -1269,14 +1269,14 @@ const displayOptions = { call, preferences: () => preferences,
 };
 const workspaceSwitch = document.createElement('div');
 workspaceSwitch.className = 'workspace-switch';
-workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Prototype on a breadboard</small></span><span class="workspace-check"></span></button><button data-workspace="pcb" role="menuitem" disabled aria-disabled="true"><span>Pinway PCB<small>Coming soon</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button></div>';
+workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Prototype on a breadboard</small></span><span class="workspace-check"></span></button><button data-workspace="pcb" role="menuitem" disabled aria-disabled="true"><span>Pinway PCB<small>Coming soon</small></span><span class="workspace-check"></span></button><button data-workspace="web" role="menuitem" disabled aria-disabled="true"><span>Pinway Web<small>Coming soon</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button></div>';
 document.querySelector('.title').before(workspaceSwitch);
 $('caption').textContent = '';
 const workspaceClose = () => { $('workspace-options').hidden = true; $('workspace-toggle').setAttribute('aria-expanded', 'false'); };
 $('workspace-toggle').onclick = () => { const opening = $('workspace-options').hidden; closeMenus(); $('workspace-options').hidden = !opening; $('workspace-toggle').setAttribute('aria-expanded', String(opening)); };
 let switchingWorkspace = false;
 async function switchWorkspace(id) {
-  if (id === 'pcb') return;
+  if (id === 'pcb' || id === 'web') return;
   if (switchingWorkspace || task || changing) return;
   switchingWorkspace = true;
   try {
