@@ -169,3 +169,4 @@
 .design-category-count{font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums}
 .design-category-card>svg{width:12px;height:12px;color:var(--sub)}
 .design-catalog-empty{padding:8px 4px;font-size:11px;line-height:1.6;color:var(--sub)}
+.photo-ai-content section>label{margin-top:12px}.photo-ai-credentials{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.photo-ai-credentials [data-saved]{font-size:11px;color:var(--sub)}.photo-ai-dialog [hidden]{display:none}.photo-ai-dialog [data-status]{overflow-wrap:anywhere}.photo-ai-dialog .photo-ai-help{font-size:11px}

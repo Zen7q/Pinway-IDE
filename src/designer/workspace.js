@@ -205,7 +205,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(action==='import-photo'){
       if(mode!=='breadboard')return;
       busy=true;
-      try{const source=await run('photoImport');if(!source)return;const chosen=await choosePhotoSource(source,p=>run('photoGenerate',p));if(!chosen)return;const board=await editPhotoBoard(chosen);if(!board)return;
+      try{const source=await run('photoImport');if(!source)return;const chosen=await choosePhotoSource(source,p=>run('photoGenerate',p),(op,p)=>run(op,p));if(!chosen)return;const board=await editPhotoBoard(chosen);if(!board)return;
         photoBoards=await run('photoSave',{board});catalogTrail=['mine','imported'];root.querySelector('.design-search input').value='';catalog();notice('Board added to My boards. Click it or drag it onto the canvas.');
       }finally{busy=false;}return;
     }
