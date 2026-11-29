@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/license-source--available-75dfbc)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/Zen7q/Pinway-IDE/total)](https://github.com/Zen7q/Pinway-IDE/releases)
 
-A desktop IDE for Arduino C++ and ESP32, with a familiar editor layout and a macOS-inspired interface. Write firmware in Code, then add the Build circuit editor and Display interface designer when you need them.
+**The Swiss Army knife for IoT development.** Pinway brings firmware editing, flashing, serial monitoring, data plotting, breadboard prototyping, schematic and PCB planning, and device display design into one modular desktop workspace. Start with Arduino C++ and ESP32 in Code, then open Build, PCB or Display as your project grows.
 
 **[Download Pinway IDE](https://github.com/Zen7q/Pinway-IDE/releases/tag/v0.3.4)** · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/Zen7q/Pinway-IDE/issues)
 
@@ -68,7 +68,7 @@ Updates are optional. **Update IDE** downloads and verifies the platform install
 
 ## Why Pinway?
 
-Pinway brings firmware, circuits and device screens into one project. The base installation provides an Arduino starting point, while optional tools let each user choose what to install.
+One project, many tools. Move between firmware, circuits and device screens without starting over in a separate application. Pinway is built to grow into a versatile IoT toolkit: Code is included, and optional workspaces let you add the tools you need.
 
 | Environment | Workflow |
 |---|---|
