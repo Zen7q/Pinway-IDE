@@ -3,15 +3,15 @@
 # Pinway IDE
 
 [![Build and test](https://github.com/Zen7q/Pinway-IDE/actions/workflows/build.yml/badge.svg)](https://github.com/Zen7q/Pinway-IDE/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.3.3_alpha-75dfbc)](https://github.com/Zen7q/Pinway-IDE/releases)
+[![Version](https://img.shields.io/badge/version-0.3.4_alpha-75dfbc)](https://github.com/Zen7q/Pinway-IDE/releases)
 [![License](https://img.shields.io/badge/license-source--available-75dfbc)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/Zen7q/Pinway-IDE/total)](https://github.com/Zen7q/Pinway-IDE/releases)
 
 A desktop IDE for Arduino C++ and ESP32, with a familiar editor layout and a macOS-inspired interface. Write firmware in Code, then add the Build circuit editor and Display interface designer when you need them.
 
-**[Download Pinway IDE](https://github.com/Zen7q/Pinway-IDE/releases/tag/v0.3.3)** · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/Zen7q/Pinway-IDE/issues)
+**[Download Pinway IDE](https://github.com/Zen7q/Pinway-IDE/releases/tag/v0.3.4)** · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/Zen7q/Pinway-IDE/issues)
 
-**0.3.3 alpha** is an early preview published as a regular release. Code, Build and Display share a resizable sidebar that keeps its width across workspaces and restarts. This release restores the Build dot grid, fixes the initial Display screen and removes the logo from the welcome screen. Numeric update versions let existing installations discover releases through Settings.
+**0.3.4 alpha** adds a categorized component library, reusable custom components with editing and deletion, Cloudflare Workers AI photo redraw, and a separate Pinway PCB workspace. New projects start with a serial Hello from Pinway sketch. This early preview is published as a regular release so existing installations can discover it through Settings.
 
 ## Install
 
