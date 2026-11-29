@@ -245,10 +245,33 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   }
   root.addEventListener('click',handleClick);
   controls.addEventListener('click',handleClick);
+  async function managePhoto(id,action){
+    if(busy)return;const source=photoBoards.find(b=>b.id===id);if(!source)return;busy=true;
+    try{
+      if(action==='delete'){
+        const dialog=document.createElement('dialog');dialog.className='photo-board-dialog photo-delete-dialog';
+        dialog.innerHTML=`<form method="dialog"><h2>Delete component?</h2><p>Remove <strong>${xml(source.name)}</strong> from My components? Components already placed in projects will remain.</p><footer><button value="cancel">Cancel</button><button value="delete" class="design-primary">Delete component</button></footer></form>`;
+        document.body.append(dialog);dialog.showModal();
+        const confirmed=await new Promise(resolve=>{let done=false;const finish=value=>{if(done)return;done=true;dialog.close();dialog.remove();resolve(value);};dialog.querySelector('form').onsubmit=e=>{e.preventDefault();finish(e.submitter?.value==='delete');};dialog.oncancel=e=>{e.preventDefault();finish(false);};});
+        if(!confirmed)return;photoBoards=await run('photoDelete',{id});catalog();notice('Component removed from My components. Placed components remain in your projects.');
+      }else{
+        const board=await editPhotoBoard(source,{validate:next=>{
+          const used=new Set(circuit.parts.filter(p=>p.kind===id).map(p=>p.uid)),pins=new Set(next.pins.map(p=>p.id));
+          if(new TextEncoder().encode(JSON.stringify(circuit.customBoards.map(b=>b.id===id?next:b))).length>6000000)throw Error('This project has reached its photo-component size limit. Use a smaller image.');
+          for(const wire of circuit.links)for(const ref of [wire.a,wire.b])if(used.has(ref.part)&&!pins.has(ref.pin))throw Error(`Contact ${ref.pin} is connected in this project. Keep its name or disconnect its wires before removing it.`);
+        }});if(!board)return;
+        photoBoards=await run('photoSave',{board});
+        if(circuit.customBoards.some(b=>b.id===id)){
+          const before=snapshot();circuit.customBoards=circuit.customBoards.map(b=>b.id===id?clone(board):b);commit(before);await flush();
+        }
+        catalog();render();notice('Component updated.');
+      }
+    }finally{busy=false;}
+  }
   function catalog(){
     const search=root.querySelector('.design-search input'),q=search.value.trim(),target=root.querySelector('.design-catalog');target.replaceChildren();target.scrollTop=0;
     root.querySelector('.design-import-photo').hidden=mode!=='breadboard';
-    const available=defs.filter(d=>d.shapes[mode].width>0);if(mode==='breadboard'){const all=new Map([...photoBoards,...(circuit.customBoards||[])].map(b=>[b.id,b]));available.unshift(...[...all.values()].map(photoDefinition));}
+    const available=defs.filter(d=>d.shapes[mode].width>0);if(mode==='breadboard'){available.unshift(...photoBoards.map(photoDefinition));}
     while(catalogTrail.length&&!catalogItems(available,catalogTrail).length)catalogTrail.pop();
     const matches=catalogItems(available,catalogTrail,q),nav=document.createElement('div');nav.className='design-catalog-nav';nav.setAttribute('aria-label','Component categories');
     nav.innerHTML=`<button type="button" data-catalog-back aria-label="Back to categories" title="Back" ${!catalogTrail.length&&!q?'disabled':''}>${icon('left')}</button><div class="design-catalog-path"><button type="button" data-catalog-open="">All components</button>${catalogTrail.map((id,i)=>`<span>›</span><button type="button" data-catalog-open="${catalogTrail.slice(0,i+1).join('/')}">${xml(catalogTitle(catalogTrail.slice(0,i+1))||id)}</button>`).join('')}</div>`;
@@ -265,7 +288,12 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(!matches.length){const empty=document.createElement('p');empty.className='design-catalog-empty';empty.textContent='No components found. Try a model name, such as BME280 or ESP32.';target.append(empty);return;}
     for(const def of matches.sort((a,b)=>a.title.localeCompare(b.title))){
       const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);const image=def.photo?.thumbnail||artworkSource(def.kind);
-      b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);
+      b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small>+</small>`;if(def.photo){
+        const row=document.createElement('div');row.className='design-custom-card';
+        const actions=document.createElement('div');actions.className='design-custom-actions';
+        for(const [action,label] of [['edit','Edit'],['delete','Delete']]){const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-label',label+' '+def.title);button.onclick=()=>attempt(managePhoto(def.kind,action));actions.append(button);}
+        row.append(b,actions);target.append(row);
+      }else target.append(b);
     }
   }
   root.querySelector('.design-search input').oninput=catalog;

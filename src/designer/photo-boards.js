@@ -45,17 +45,18 @@ function encode(source,maxSide,maxBytes){
   }
   throw Error('This photo is too large. Choose a smaller photo.');
 }
-export async function editPhotoBoard(source){
+export async function editPhotoBoard(source,{validate=()=>{}}={}){
+  const editing=!!source.id;
   const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('This image could not be read. Choose a PNG or JPEG photo.'));image.src=source.image;});
   // Work on a bounded raster even for large camera originals.
   const ratio=Math.min(1,1200/Math.max(image.naturalWidth,image.naturalHeight));
   const original=canvas(Math.max(1,Math.round(image.naturalWidth*ratio)),Math.max(1,Math.round(image.naturalHeight*ratio)));original.getContext('2d').drawImage(image,0,0,original.width,original.height);
   const originalPixels=original.getContext('2d').getImageData(0,0,original.width,original.height);
   let prepared=original,crop={x:0,y:0,width:original.width,height:original.height};
-  let quarter=0,trim=true,pins=[],current;
+  let quarter=0,trim=!editing,pins=[],current;
   const dialog=document.createElement('dialog');dialog.className='photo-board-dialog';
   dialog.setAttribute('aria-labelledby','photo-board-title');
-  dialog.innerHTML=`<form method="dialog"><header><div><span class="workspace-eyebrow">BREADBOARD · MY BOARDS</span><h2 id="photo-board-title">Set up your board</h2></div><button value="cancel" formnovalidate aria-label="Close">×</button></header><div class="photo-board-layout"><section><div class="photo-board-preview"><img alt="Board preview"><svg aria-label="Board contacts" preserveAspectRatio="none"></svg></div><div class="photo-board-image-tools"><button type="button" data-rotate>Rotate 90°</button><label><input type="checkbox" checked data-trim> Remove background</label></div><label class="photo-background-strength">Background removal<input type="range" min="8" max="110" value="42" data-strength aria-label="Background removal strength"></label><p>Review the artwork, then click the board to add contacts. Verify pin names against the actual board. Give each contact its pin name. Photo boards are available in Breadboard only.</p></section><section class="photo-board-fields"><label>Board name<input name="boardName" maxlength="100" required value="${xml(source.name.slice(0,100))}"></label><div class="photo-board-size"><label>Width (mm)<input name="width" type="number" min="2.54" max="508" step="0.01" value="50.8" required></label><label>Height (mm)<input name="height" type="number" min="2.54" max="508" step="0.01" required></label></div><p>Enter the actual dimensions for the 2.54 mm grid.</p><h3>Contacts <span data-count>0</span></h3><div class="photo-board-contacts"></div></section></div><p class="photo-board-error" role="alert"></p><footer><button value="cancel" formnovalidate>Cancel</button><button value="add" class="design-primary">Add to My boards</button></footer></form>`;
+  dialog.innerHTML=`<form method="dialog"><header><div><span class="workspace-eyebrow">BREADBOARD · MY BOARDS</span><h2 id="photo-board-title">${editing?'Edit component':'Set up your board'}</h2></div><button value="cancel" formnovalidate aria-label="Close">×</button></header><div class="photo-board-layout"><section><div class="photo-board-preview"><img alt="Board preview"><svg aria-label="Board contacts" preserveAspectRatio="none"></svg></div><div class="photo-board-image-tools"><button type="button" data-rotate>Rotate 90°</button><label><input type="checkbox" ${editing?'':'checked'} data-trim> Remove background</label></div><label class="photo-background-strength">Background removal<input type="range" min="8" max="110" value="42" data-strength aria-label="Background removal strength"></label><p>Review the artwork, then click the board to add contacts. Verify pin names against the actual board. Give each contact its pin name. Photo boards are available in Breadboard only.</p></section><section class="photo-board-fields"><label>Board name<input name="boardName" maxlength="100" required value="${xml(source.name.slice(0,100))}"></label><div class="photo-board-size"><label>Width (mm)<input name="width" type="number" min="2.54" max="508" step="0.01" value="${editing?(source.width*2.54/10).toFixed(2):'50.8'}" required></label><label>Height (mm)<input name="height" type="number" min="2.54" max="508" step="0.01" required></label></div><p>Enter the actual dimensions for the 2.54 mm grid.</p><h3>Contacts <span data-count>0</span></h3><div class="photo-board-contacts"></div></section></div><p class="photo-board-error" role="alert"></p><footer><button value="cancel" formnovalidate>Cancel</button><button value="add" class="design-primary">${editing?'Save changes':'Add to My boards'}</button></footer></form>`;
   document.body.append(dialog);const $=s=>dialog.querySelector(s),form=$('form'),width=form.elements.width,height=form.elements.height;
   function renderPins(){
     const svg=$('.photo-board-preview svg');svg.setAttribute('viewBox','0 0 100 100');svg.innerHTML=pins.map((p,i)=>`<circle cx="${p.x*100}" cy="${p.y*100}" r="1.7"/><text x="${p.x*100+2.5}" y="${p.y*100-2}">${i+1}</text>`).join('');
@@ -79,15 +80,17 @@ export async function editPhotoBoard(source){
   $('[data-strength]').onchange=prepare;
   width.onchange=()=>{height.value=Math.max(2.54,Math.min(508,Number(width.value)*current.height/current.width)).toFixed(2);};
   $('.photo-board-preview').onclick=e=>{if(pins.length>=120)return;const r=e.currentTarget.getBoundingClientRect();let n=1;while(pins.some(p=>p.id==='P'+n))n++;pins.push({id:'P'+n,x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});renderPins();};
-  prepare();dialog.showModal();
+  prepare();
+  if(editing){pins=source.pins.map(p=>({...p,x:p.x/source.width,y:p.y/source.height}));height.value=(source.height*2.54/10).toFixed(2);$('[data-strength]').disabled=true;renderPins();}
+  dialog.showModal();
   return new Promise(resolve=>{
     let result=null,finished=false;
     const finish=value=>{if(finished)return;finished=true;dialog.close();dialog.remove();resolve(value);};
     form.onsubmit=e=>{if(e.submitter?.value!=='add'){e.preventDefault();finish(null);return;}
       try{const ids=pins.map(p=>p.id.trim());if(!form.elements.boardName.value.trim())throw Error('Enter a board name.');if(ids.some(id=>!id)||new Set(ids).size!==ids.length)throw Error('Each contact needs a unique name.');
         const w=Number(width.value)/2.54*10,h=Number(height.value)/2.54*10;
-        result={id:'photo-'+crypto.randomUUID(),name:form.elements.boardName.value.trim(),width:w,height:h,image:encode(current,1200,800000),thumbnail:encode(current,224,100000),pins:pins.map((p,i)=>({id:ids[i],x:p.x*w,y:p.y*h,bus:''}))};
-        e.preventDefault();finish(result);
+        result={id:source.id||'photo-'+crypto.randomUUID(),name:form.elements.boardName.value.trim(),width:w,height:h,image:encode(current,1200,800000),thumbnail:encode(current,224,100000),pins:pins.map((p,i)=>({id:ids[i],x:p.x*w,y:p.y*h,bus:p.bus||''}))};
+        validate(result);e.preventDefault();finish(result);
       }catch(error){e.preventDefault();$('.photo-board-error').textContent=error.message;}
     };
     dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null);},{once:true});

@@ -206,6 +206,16 @@ pub fn dispatch(app: &AppHandle, p: &Value) -> Result<Value> {
                 json!({"name":file.file_stem().unwrap_or_default().to_string_lossy(),"image":format!("data:{mime};base64,{}",STANDARD.encode(bytes))}),
             )
         }
+        "photoDelete" => {
+            let mut boards = read_library(&path)?;
+            boards.retain(|board| board.id != text(&p["id"]));
+            projects::atomic_write(
+                &path,
+                &serde_json::to_vec(&boards).map_err(err)?,
+                path.exists(),
+            )?;
+            Ok(json!(boards))
+        }
         "photoSave" => {
             let board: PhotoBoard = serde_json::from_value(p["board"].clone()).map_err(err)?;
             validate_boards(std::slice::from_ref(&board))?;

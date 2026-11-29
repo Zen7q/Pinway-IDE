@@ -554,7 +554,7 @@ fn load_project(root: &std::path::Path, storage: &std::path::Path) -> Result<Opt
 pub fn dispatch(app: &AppHandle, p: Value) -> Result<Value> {
     let op = text(&p["op"]);
     match op {
-        "photoImport" | "photoLibrary" | "photoSave" => crate::designer_photos::dispatch(app, &p),
+        "photoImport" | "photoLibrary" | "photoSave" | "photoDelete" => crate::designer_photos::dispatch(app, &p),
         "photoAiStatus" | "photoAiSaveCredentials" | "photoAiDeleteCredentials" => crate::designer_ai::credentials(&p),
         "photoGenerate" => crate::designer_ai::generate(&p),
         "library" => Ok(json!(library())),
