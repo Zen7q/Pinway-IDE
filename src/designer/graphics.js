@@ -66,3 +66,14 @@ export function component(def,part,mode,{selected=false,lit=new Set(),interactiv
     box(0,0,shape.width,shape.height,'transparent')+artwork(def,part,mode)+pins+
     (part.kind!=='breadboard'?label(shape.width/2,-12,part.label+(part.kind==='resistor'?' · '+part.value+' Ω':''),'#95a6b4',9):''));
 }
+
+// Render after the wires: an occupied terminal must remain reachable for another cable.
+export function contactTargets(def,part,mode,links) {
+  const shape=def.shapes[mode];if(!shape.width)return '';
+  const pose=part.poses[mode];
+  return tag('g',{transform:`translate(${pose.x} ${pose.y}) rotate(${pose.angle} ${shape.width/2} ${shape.height/2})`},shape.terminals.map(pin=>{
+    const connections=links.filter(link=>[link.a,link.b].some(ref=>ref.part===part.uid&&ref.pin===pin.id)).length;
+    const junction=connections>1?tag('circle',{cx:pin.x,cy:pin.y,r:2.8,fill:'#d0b774',stroke:'#283a38','stroke-width':1,'pointer-events':'none'}):'';
+    return junction+tag('circle',{cx:pin.x,cy:pin.y,r:part.kind==='breadboard'?3.5:6,fill:'transparent','pointer-events':'all','data-contact':part.uid,'data-pin':pin.id,'aria-label':`${part.label}: ${pin.id}`,class:'design-contact-target'},tag('title',{},`${part.label} · ${pin.id} · ${connections} wires`));
+  }).join(''));
+}

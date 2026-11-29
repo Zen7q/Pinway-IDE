@@ -1,6 +1,6 @@
 import {partBounds,terminalExit,wireRoute} from './routing.mjs';
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
-import { component, artwork, xml, tag } from './graphics';
+import { component, contactTargets, artwork, xml, tag } from './graphics';
 const MODES=['breadboard','schematic','pcb'];
 const clone=value=>structuredClone(value);
 const key=ref=>ref.part+'/'+ref.pin;
@@ -128,6 +128,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(mode!=='pcb')content+=ordered.map(p=>component(definition(p.kind),p,mode,{selected:interactive&&selection===p.uid,lit:interactive?hover:new Set(),interactive})).join('');
     content+=wires(interactive);
     if(mode==='pcb')content+=ordered.filter(p=>p.kind!=='breadboard').map(p=>component(definition(p.kind),p,mode,{selected:interactive&&selection===p.uid,lit:interactive?hover:new Set(),interactive})).join('');
+    if(interactive)content+=tag('g',{'data-contact-layer':'', 'aria-label':'Component contacts'},ordered.map(p=>contactTargets(definition(p.kind),p,mode,circuit.links)).join(''));
     return content;
   }
   function draw(){if(!defs.length||!enabled)return;

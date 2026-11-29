@@ -118,3 +118,4 @@
 .design-editor>.design-tools {position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;box-shadow:0 5px 18px #0003}
 .design-editor>.design-tools::-webkit-scrollbar {display:none}
 .design-editor>.design-tools button {flex:none}
+.design-contact-target:hover {fill:#79edba55;stroke:#b3ffdb;stroke-width:1.5}
