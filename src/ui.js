@@ -1269,7 +1269,7 @@ const displayOptions = { call, preferences: () => preferences,
 };
 const workspaceSwitch = document.createElement('div');
 workspaceSwitch.className = 'workspace-switch';
-workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Design an electronic circuit</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button></div>';
+workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Prototype on a breadboard</small></span><span class="workspace-check"></span></button><button data-workspace="pcb" role="menuitem"><span>Pinway PCB<small>Schematics and PCB layout</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button></div>';
 document.querySelector('.title').before(workspaceSwitch);
 $('caption').textContent = '';
 const workspaceClose = () => { $('workspace-options').hidden = true; $('workspace-toggle').setAttribute('aria-expanded', 'false'); };
@@ -1281,18 +1281,19 @@ async function switchWorkspace(id) {
   try {
     workspaceClose();
     if (id !== 'code') {
-      if (!installation.has(id) && !await installation.offer(id)) return;
-      await loadWorkspace(id);
+      const pack = id === 'pcb' ? 'build' : id;
+      if (!installation.has(pack) && !await installation.offer(pack)) return;
+      await loadWorkspace(pack);
     }
     await designer.activate(false);
     display.activate(false);
-    if (id === 'build') await designer.activate(true);
+    if (id === 'build' || id === 'pcb') await designer.activate(true, id);
     else if (id === 'display') display.activate(true);
     else {
       document.documentElement.dataset.workspace = 'code';
       designerOptions.onVisibility(false);
     }
-    $('workspace-toggle').querySelector('span').textContent = id === 'code' ? 'Pinway Code' : id === 'build' ? 'Pinway Build' : 'Pinway Display';
+    $('workspace-toggle').querySelector('span').textContent = id === 'code' ? 'Pinway Code' : id === 'build' ? 'Pinway Build' : id === 'pcb' ? 'Pinway PCB' : 'Pinway Display';
     for (const b of workspaceSwitch.querySelectorAll('[data-workspace]')) b.querySelector('.workspace-check').textContent = b.dataset.workspace === id ? '✓' : '';
   } catch (e) { error(e); }
   finally { switchingWorkspace = false; }

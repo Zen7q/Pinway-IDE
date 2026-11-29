@@ -43,7 +43,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const $=id=>root.querySelector('#'+id)||controls.querySelector('#'+id), viewport=root.querySelector('.design-viewport'), scene=$('design-scene');
   let circuit=fresh(), defs=[], photoBoards=[], nets=[], owner=null, selection='', mode='breadboard', tool='select', enabled=false, ready=false,busy=false;
   let history=[],future=[],clipboard=null,pending=null,drag=null,space=false,hover=new Set(),revision=0,draftTimer,analysisTimer;
-  let draftQueue=Promise.resolve(),catalogTrail=[];
+  let draftQueue=Promise.resolve(),catalogTrail=[],studio='build',pcbMode='schematic';
   const cameras=Object.fromEntries(MODES.map(m=>[m,{x:-40,y:-40,scale:1}]));
   const camera=()=>cameras[mode], snapshot=()=>JSON.stringify(circuit);
   const definition=kind=>defs.find(d=>d.kind===kind)||[...(circuit.customBoards||[]),...photoBoards].map(photoDefinition).find(d=>d.kind===kind);
@@ -182,7 +182,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   function fit(){const b=bounds(),c=camera();c.scale=Math.max(.15,Math.min(1.6,viewport.clientWidth/b.w,viewport.clientHeight/b.h));c.x=b.x-(viewport.clientWidth/c.scale-b.w)/2;c.y=b.y-(viewport.clientHeight/c.scale-b.h)/2;draw();}
   function zoom(factor,anchor={x:viewport.clientWidth/2,y:viewport.clientHeight/2}){const c=camera(),scale=Math.max(.15,Math.min(4,c.scale*factor));c.x+=anchor.x/c.scale-anchor.x/scale;c.y+=anchor.y/c.scale-anchor.y/scale;c.scale=scale;draw();}
   function world(e){const b=viewport.getBoundingClientRect(),c=camera();return{x:c.x+(e.clientX-b.left)/c.scale,y:c.y+(e.clientY-b.top)/c.scale};}
-  function setMode(next){mode=next;pending=null;selection='';hover.clear();for(const m of MODES)root.querySelector(`[data-action=${m}]`).setAttribute('aria-pressed',m===mode);catalog();render();fit();}
+  function setMode(next){if(studio==='build'&&next!=='breadboard'||studio==='pcb'&&next==='breadboard')return;mode=next;if(studio==='pcb')pcbMode=next;pending=null;selection='';hover.clear();for(const m of MODES)root.querySelector(`[data-action=${m}]`).setAttribute('aria-pressed',m===mode);catalog();render();fit();}
   function changeTool(next){tool=next;pending=null;for(const t of ['select','wire'])tools.querySelector(`[data-action=${t}]`).setAttribute('aria-pressed',t===next);draw();viewport.focus();}
   function wireTerminal(ref){if(!contactPosition(ref))return;
     if(!pending){pending={a:ref,points:[],cursor:contactPosition(ref)};notice('Choose the next contact. Click the canvas to add bends. Escape cancels.');draw();return;}
@@ -222,7 +222,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(action==='rotate'&&part){edit(()=>{part.poses[mode].angle=(part.poses[mode].angle+90)%360;});return;}
     if(action==='delete'&&selection){
       const edge=edges().find(e=>e.uid===selection);
-      if(edge?.automatic)return notice('This connection comes from a breadboard net. Edit it in Breadboard.');
+      if(edge?.automatic)return notice('This connection comes from a breadboard net. Edit it in Pinway Build.');
       edit(()=>{const removed=new Set(circuit.links.filter(l=>l.uid===selection||l.a.part===selection||l.b.part===selection).map(l=>l.uid));circuit.parts=circuit.parts.filter(p=>p.uid!==selection);circuit.links=circuit.links.filter(l=>!removed.has(l.uid));for(const id of removed)delete circuit.routing[id];selection='';pending=null;});return;
     }
     if(action==='starter'&&!circuit.parts.length){
@@ -352,7 +352,18 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       }finally{busy=false;stateBar();}
     },
     flushProject:flush,
-    async activate(value){enabled=value;root.hidden=!value||!owner;controls.hidden=!value;document.documentElement.dataset.workspace=value?'build':'code';onVisibility(value);if(value){await loading;render();if(owner){if(!circuit.parts.length)draw();else fit();viewport.focus();}}},
+    async activate(value,nextStudio=studio){
+      enabled=value;studio=nextStudio==='pcb'?'pcb':'build';root.dataset.studio=studio;
+      root.hidden=!value||!owner;controls.hidden=!value;document.documentElement.dataset.workspace=value?studio:'code';onVisibility(value);
+      if(value){await loading;
+        root.querySelector('.workspace-panel-heading h2').firstChild.textContent=studio==='pcb'?'PCB ':'Build ';
+        root.querySelector('.design-activity').setAttribute('aria-label',studio==='pcb'?'PCB views':'Build views');
+        tools.setAttribute('aria-label',studio==='pcb'?'PCB tools':'Build tools');
+        root.querySelector('.design-welcome .design-eyebrow').textContent=studio==='pcb'?'PINWAY PCB':'PINWAY BUILD';
+        const nextMode=studio==='pcb'?pcbMode:'breadboard';if(mode!==nextMode)setMode(nextMode);else{catalog();render();}
+        if(owner){if(!circuit.parts.length)draw();else fit();viewport.focus();}
+      }
+    },
     async shortcut(action){
       if(action==='quit'||action==='window'){await loading;if(busy)return true;await flush();return false;}
       if(!enabled)return false;

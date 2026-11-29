@@ -97,9 +97,9 @@
 .design-sash:hover::after,.design-sash:focus-visible::after {background:var(--accent)}
 
 /* File actions follow app zoom; editing tools float over the canvas. */
-[data-workspace=build] .chrome .title {display:none}
-[data-workspace=build] .chrome .zoom-controls {display:flex;margin-inline-start:auto;margin-inline-end:0;flex:none}
-[data-workspace=build] #version {display:none}
+:is([data-workspace=build],[data-workspace=pcb]) .chrome .title {display:none}
+:is([data-workspace=build],[data-workspace=pcb]) .chrome .zoom-controls {display:flex;margin-inline-start:auto;margin-inline-end:0;flex:none}
+:is([data-workspace=build],[data-workspace=pcb]) #version {display:none}
 #design-topbar {display:flex;align-items:center;gap:7px;min-width:0;flex:none;-webkit-app-region:no-drag}
 #design-topbar::-webkit-scrollbar {display:none}
 #design-topbar button {color:var(--soft);font:inherit;border-radius:var(--control-radius);flex:none}
@@ -171,3 +171,5 @@
 .design-catalog-empty{padding:8px 4px;font-size:11px;line-height:1.6;color:var(--sub)}
 .photo-ai-content section>label{margin-top:12px}.photo-ai-credentials{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.photo-ai-credentials [data-saved]{font-size:11px;color:var(--sub)}.photo-ai-dialog [hidden]{display:none}.photo-ai-dialog [data-status]{overflow-wrap:anywhere}.photo-ai-dialog .photo-ai-help{font-size:11px}
 .design-custom-card{margin-bottom:7px;border:1px solid var(--border);border-radius:9px;overflow:hidden}.design-custom-card .design-card{margin:0;border:0}.design-custom-actions{display:flex;justify-content:flex-end;gap:6px;padding:5px 8px 8px}#designer .design-custom-actions button{padding:5px 10px;min-height:28px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--sub);font:inherit;font-size:11px;cursor:pointer}#designer .design-custom-actions button:hover{border-color:var(--accent);color:var(--text)}#designer .design-custom-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.photo-delete-dialog{width:min(440px,calc(100vw - 40px))}
+
+#designer[data-studio=build] .design-activity :is([data-action=schematic],[data-action=pcb]),#designer[data-studio=pcb] .design-activity [data-action=breadboard]{display:none!important}
