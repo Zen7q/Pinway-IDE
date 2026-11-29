@@ -29,7 +29,7 @@ pub struct Terminal {
     pub y: f64,
     pub bus: String,
 }
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Shape {
     pub width: f64,
     pub height: f64,
@@ -76,6 +76,12 @@ pub struct Circuit {
     pub parts: Vec<Part>,
     pub links: Vec<Link>,
     pub routing: BTreeMap<String, Route>,
+    #[serde(
+        default,
+        rename = "customBoards",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub custom_boards: Vec<crate::designer_photos::PhotoBoard>,
 }
 
 fn pin(id: impl Into<String>, x: f64, y: f64, bus: impl Into<String>) -> Terminal {
@@ -257,6 +263,39 @@ fn valid_color(color: &str) -> bool {
 fn finite(n: f64) -> bool {
     n.is_finite() && n.abs() <= 50000.
 }
+pub fn circuit_definitions(c: &Circuit) -> Vec<Definition> {
+    let mut defs = library();
+    defs.extend(c.custom_boards.iter().map(|b| {
+        Definition {
+            kind: b.id.clone(),
+            title: b.name.clone(),
+            group: "My boards".into(),
+            prefix: "U".into(),
+            shapes: MODES
+                .into_iter()
+                .map(|mode| {
+                    (
+                        mode.into(),
+                        if mode == "breadboard" {
+                            Shape {
+                                width: b.width,
+                                height: b.height,
+                                terminals: b.pins.clone(),
+                            }
+                        } else {
+                            Shape {
+                                width: 0.,
+                                height: 0.,
+                                terminals: vec![],
+                            }
+                        },
+                    )
+                })
+                .collect(),
+        }
+    }));
+    defs
+}
 pub fn validate(c: &Circuit) -> Result<()> {
     let fail = || Err("Invalid Pinway circuit document.".into());
     if c.format != "pinway.design/1"
@@ -267,7 +306,8 @@ pub fn validate(c: &Circuit) -> Result<()> {
     {
         return fail();
     }
-    let defs = library();
+    crate::designer_photos::validate_boards(&c.custom_boards)?;
+    let defs = circuit_definitions(c);
     let mut ids = HashSet::new();
     for p in &c.parts {
         if !valid_id(&p.uid)
@@ -330,7 +370,7 @@ pub fn validate(c: &Circuit) -> Result<()> {
     Ok(())
 }
 pub fn networks(c: &Circuit) -> Vec<Vec<Contact>> {
-    let defs = library();
+    let defs = circuit_definitions(c);
     let mut contacts = Vec::new();
     let mut coordinates = Vec::new();
     let mut buses = HashMap::new();
@@ -404,11 +444,11 @@ fn read_file(path: &std::path::Path) -> Result<Circuit> {
 }
 fn write_circuit(path: &std::path::Path, c: &Circuit) -> Result<()> {
     validate(c)?;
-    projects::atomic_write(
-        path,
-        &serde_json::to_vec_pretty(c).map_err(err)?,
-        path.exists(),
-    )
+    let data = serde_json::to_vec_pretty(c).map_err(err)?;
+    if data.len() > 8_000_000 {
+        return Err("Circuit file exceeds 8 MB.".into());
+    }
+    projects::atomic_write(path, &data, path.exists())
 }
 // The folder comes from the active, native-authorized code project, never an arbitrary UI path.
 fn project_path(root: &std::path::Path, create: bool) -> Result<PathBuf> {
@@ -469,6 +509,7 @@ fn load_project(root: &std::path::Path, storage: &std::path::Path) -> Result<Opt
 pub fn dispatch(app: &AppHandle, p: Value) -> Result<Value> {
     let op = text(&p["op"]);
     match op {
+        "photoImport" | "photoLibrary" | "photoSave" => crate::designer_photos::dispatch(app, &p),
         "library" => Ok(json!(library())),
         "inspect" => {
             let c = decode(p["circuit"].clone())?;
@@ -537,6 +578,7 @@ mod tests {
             parts,
             links: vec![],
             routing: BTreeMap::new(),
+            custom_boards: vec![],
         }
     }
     fn together(nets: &[Vec<Contact>], a: (&str, &str), b: (&str, &str)) -> bool {

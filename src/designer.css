@@ -119,3 +119,26 @@
 .design-editor>.design-tools::-webkit-scrollbar {display:none}
 .design-editor>.design-tools button {flex:none}
 .design-contact-target:hover {fill:#79edba55;stroke:#b3ffdb;stroke-width:1.5}
+
+/* Photo boards share the workspace's fields, materials and accent. */
+.design-import-photo{margin:0 12px 10px;min-height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.design-import-photo:hover{border-color:var(--accent)}
+.photo-board-dialog{box-sizing:border-box;width:min(840px,calc(100vw - 40px));max-height:calc(100vh - 40px);padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 24px 90px #0008;overflow:auto}
+.photo-board-dialog::backdrop{background:#050c14a6;backdrop-filter:blur(5px)}
+.photo-board-dialog header,.photo-board-dialog footer,.photo-board-image-tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.photo-board-dialog h2{margin:7px 0 20px;font-size:21px}.photo-board-dialog h3{font-size:13px;margin:18px 0 10px}.photo-board-dialog header>button{align-self:flex-start}
+.photo-board-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(200px,1fr);gap:24px}
+.photo-board-dialog p{font-size:12px;line-height:1.6;color:var(--sub)}
+.photo-board-dialog button{font:inherit;font-size:13px;min-height:34px;padding:6px 12px;color:var(--text);border:1px solid var(--border);background:var(--surface);border-radius:7px;cursor:pointer}
+.photo-board-dialog button:hover{border-color:var(--accent)}.photo-board-dialog button:focus-visible,.photo-board-dialog input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.photo-board-dialog .design-primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.photo-board-dialog label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--sub)}
+.photo-board-dialog input:not([type=checkbox]){box-sizing:border-box;min-width:0;width:100%;height:36px;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;font-size:14px}
+.photo-board-size{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.photo-board-preview{position:relative;width:100%;max-width:min(100%,calc(380px * var(--photo-ratio,1)));margin:auto;background:var(--bg);cursor:crosshair;overflow:hidden;border-radius:8px;outline:1px solid var(--border)}
+.photo-board-preview img{display:block;width:100%;height:100%;object-fit:fill}.photo-board-preview svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.photo-board-preview svg circle{fill:var(--accent);stroke:#fff;stroke-width:.45}.photo-board-preview svg text{fill:#fff;paint-order:stroke;stroke:#000;stroke-width:.5px;font-size:4px;font-weight:700}
+.photo-board-image-tools{margin-top:12px}.photo-board-image-tools label{flex-direction:row;align-items:center;gap:6px}.photo-board-image-tools input{accent-color:var(--accent)}
+.photo-board-contacts{max-height:210px;overflow:auto;display:grid;gap:6px}.photo-board-contacts>div{display:flex;gap:6px}.photo-board-contacts button{flex:none;width:34px;padding:0}.photo-board-dialog footer{justify-content:flex-end;margin-top:18px}.photo-board-error:empty{display:none}.photo-board-dialog .photo-board-error{color:#e77f70}
+@media(max-width:650px){.photo-board-dialog{padding:16px}.photo-board-layout{grid-template-columns:1fr}.photo-board-preview{max-width:min(100%,calc(260px * var(--photo-ratio,1)))}.photo-board-contacts{max-height:140px}}
+
+.photo-board-image-tools label{white-space:nowrap;flex:none}.photo-board-image-tools input[type=checkbox]{width:16px;height:16px;min-width:16px;margin:0;flex:none;padding:0}

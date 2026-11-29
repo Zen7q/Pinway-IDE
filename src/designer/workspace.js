@@ -1,3 +1,4 @@
+import {photoDefinition,editPhotoBoard} from './photo-boards';
 import {partBounds,terminalExit,wireRoute} from './routing.mjs';
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
 import { component, contactTargets, artwork, xml, tag } from './graphics';
@@ -6,14 +7,14 @@ const clone=value=>structuredClone(value);
 const key=ref=>ref.part+'/'+ref.pin;
 const snap=n=>Math.round(n/10)*10;
 const bounded=n=>Math.max(-20000,Math.min(20000,snap(n)));
-const fresh=()=>({format:'pinway.design/1',board:{x:600,y:400},parts:[],links:[],routing:{}});
+const fresh=()=>({format:'pinway.design/1',board:{x:600,y:400},parts:[],links:[],routing:{},customBoards:[]});
 const paths={layers:'M2 5 8 2l6 3-6 3ZM2 8l6 3 6-3M2 11l6 3 6-3',cursor:'m3 2 10 7-5 1-2 4Z',rotate:'M3 5A6 6 0 1 1 2 10M3 1v4h4',copy:'M6 5h8v9H6ZM3 11H2V2h8v1',trash:'M2 4h12M6 4V2h4v2M4 4l1 10h6l1-10M7 7v4M9 7v4',undo:'M5 3 1 7l4 4M2 7h7a4 4 0 0 1 4 4',redo:'m11 3 4 4-4 4M14 7H7a4 4 0 0 0-4 4',minus:'M3 8h10',left:'m10 3-5 5 5 5',right:'m6 3 5 5-5 5',search:'M10 10l4 4M11 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0',save:'M2 2h10l2 2v10H2ZM5 2v4h6V2M5 14V9h6v5',external:'M9 2h5v5M14 2 7 9M6 3H2v11h11v-4','new-file':'M9 1H3v14h5M9 1v4h4L9 1M12 9v6M9 12h6'};
 const icon=name=>paths[name]?`<svg aria-hidden="true" viewBox="0 0 16 16"><path d="${paths[name]}"/></svg>`:`<svg aria-hidden="true" viewBox="0 0 16 16"><use href="#i-${name}"></use></svg>`;
 const btn=(action,label,glyph='',extra='')=>`<button type="button" data-action="${action}" title="${label}" aria-label="${label}" ${extra}>${glyph?icon(glyph):xml(label)}</button>`;
 export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const root=document.createElement('main');root.id='designer';root.hidden=true;
   root.innerHTML=`<aside class="design-activity" aria-label="Build views">${btn('breadboard','Breadboard','chip','aria-pressed="true"')}${btn('schematic','Schematic','activity','aria-pressed="false"')}${btn('pcb','PCB','layers','aria-pressed="false"')}<span class="design-flex"></span>${btn('settings','Settings','settings')}</aside>
-    <aside class="design-parts" aria-label="Component library"><div class="design-heading"><strong>Components</strong>${btn('collapse','Collapse library','left')}</div><label class="design-search">${icon('search')}<input type="search" placeholder="Знайти компонент…" aria-label="Find a component"></label><div class="design-catalog"></div><div class="design-library-note">Перетягни на полотно<br>або натисни, щоб додати.</div></aside>
+    <aside class="design-parts" aria-label="Component library"><div class="design-heading"><strong>Components</strong>${btn('collapse','Collapse library','left')}</div><label class="design-search">${icon('search')}<input type="search" placeholder="Знайти компонент…" aria-label="Find a component"></label><button type="button" class="design-import-photo" data-action="import-photo">+ Import board photo</button><div class="design-catalog"></div><div class="design-library-note">Перетягни на полотно<br>або натисни, щоб додати.</div></aside>
     <nav aria-label="Project files">${btn('new','New project','new-file')}${btn('open','Open project','folder')}${btn('save','Save project','save')}${btn('export','Export SVG','external')}</nav>
     <section class="design-editor">
     <div class="design-tools">${btn('expand','Show component library','folder')}<div class="design-toolgroup">${btn('select','Select','cursor','aria-pressed="true"')}${btn('wire','Draw wire','activity','aria-pressed="false"')}<input id="design-wire" type="color" value="#e27c67" aria-label="Wire color"></div><i></i><div class="design-toolgroup">${btn('rotate','Rotate · R','rotate')}${btn('duplicate','Duplicate · ⌘D','copy')}${btn('delete','Delete','trash')}</div><span class="design-flex"></span>${btn('undo','Undo · ⌘Z','undo')}${btn('redo','Redo · ⇧⌘Z','redo')}<i></i>${btn('out','Zoom out','minus')}<button data-action="fit" id="design-zoom" title="Fit circuit">100%</button>${btn('in','Zoom in','plus')}</div>
@@ -37,12 +38,12 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   bindSidebarResize(sash);
   document.querySelector('.statusbar').before(root);
   const $=id=>root.querySelector('#'+id)||controls.querySelector('#'+id), viewport=root.querySelector('.design-viewport'), scene=$('design-scene');
-  let circuit=fresh(), defs=[], nets=[], owner=null, selection='', mode='breadboard', tool='select', enabled=false, ready=false,busy=false;
+  let circuit=fresh(), defs=[], photoBoards=[], nets=[], owner=null, selection='', mode='breadboard', tool='select', enabled=false, ready=false,busy=false;
   let history=[],future=[],clipboard=null,pending=null,drag=null,space=false,hover=new Set(),revision=0,draftTimer,analysisTimer;
   let draftQueue=Promise.resolve();
   const cameras=Object.fromEntries(MODES.map(m=>[m,{x:-40,y:-40,scale:1}]));
   const camera=()=>cameras[mode], snapshot=()=>JSON.stringify(circuit);
-  const definition=kind=>defs.find(d=>d.kind===kind);
+  const definition=kind=>defs.find(d=>d.kind===kind)||[...(circuit.customBoards||[]),...photoBoards].map(photoDefinition).find(d=>d.kind===kind);
   const partById=id=>circuit.parts.find(p=>p.uid===id);
   const notice=text=>{$('design-message').textContent=text;};
   const run=(op,p={})=>call('designer',{op,...p});
@@ -54,8 +55,10 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   }
   function addPart(kind,point) {
     if(!ready||busy)return;if(circuit.parts.length>=300)return notice('This circuit has reached the 300 component limit.');
-    const def=definition(kind);if(!def)return;
+    const def=definition(kind);if(!def||def.photo&&mode!=='breadboard')return;
+    if(def.photo&&!circuit.customBoards.some(b=>b.id===kind)&&(circuit.customBoards.length>=24||new TextEncoder().encode(JSON.stringify([...circuit.customBoards,def.photo])).length>6000000))return notice('This project has reached its photo-board limit. Use a smaller image or another project.');
     edit(()=>{
+      if(def.photo&&!circuit.customBoards.some(b=>b.id===kind))circuit.customBoards.push(clone(def.photo));
       let n=1;while(circuit.parts.some(p=>p.label===def.prefix+n))n++;
       const p={uid:crypto.randomUUID(),kind,label:def.prefix+n,value:kind==='resistor'?220:kind==='capacitor'?100:1000,tint:'#ee786c',poses:{}};
       for(const m of MODES)p.poses[m]={x:bounded(point.x),y:bounded(point.y),angle:0};
@@ -70,9 +73,10 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     for(const action of ['rotate','duplicate'])tools.querySelector(`[data-action=${action}]`).disabled=!partById(selection);
     tools.querySelector('[data-action=delete]').disabled=!selection;
   }
+  function limitHistory(stack){let bytes=0;for(let i=stack.length-1;i>=0;i--){bytes+=stack[i].length;if(i<stack.length-1&&(i<stack.length-120||bytes>16000000)){stack.splice(0,i+1);break;}}}
   function commit(previous) {
     if(previous===snapshot())return;
-    history.push(previous);if(history.length>120)history.shift();future=[];revision++;render();schedule();
+    history.push(previous);limitHistory(history);future=[];revision++;render();schedule();
   }
   function edit(fn){if(!ready||busy)return;const before=snapshot();fn();commit(before);}
   function schedule(){clearTimeout(draftTimer);clearTimeout(analysisTimer);draftTimer=setTimeout(()=>attempt(flush()),600);analysisTimer=setTimeout(()=>attempt(analyze()),30);}
@@ -87,7 +91,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(mode==='breadboard')return circuit.links;
     const result=[];
     for(const net of nets){
-      const pins=net.filter(r=>partById(r.part)?.kind!=='breadboard').sort((a,b)=>key(a).localeCompare(key(b)));if(pins.length<2)continue;
+      const pins=net.filter(r=>partById(r.part)?.kind!=='breadboard'&&contactPosition(r)).sort((a,b)=>key(a).localeCompare(key(b)));if(pins.length<2)continue;
       for(const b of pins.slice(1)){
         const a=pins[0],direct=circuit.links.find(l=>(key(l.a)===key(a)&&key(l.b)===key(b))||(key(l.b)===key(a)&&key(l.a)===key(b)));
         result.push(direct||{uid:'net:'+key(a)+':'+key(b),a,b,tint:'#8fabb7',automatic:true});
@@ -161,7 +165,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       target.insertAdjacentHTML('beforeend',btn('delete','Delete connection','trash'));
     }else target.innerHTML=`<div class="design-inspector-empty">${icon('cursor')}<h2>Місце для кожної деталі.</h2><p>Вибери компонент або з’єднання, щоб змінити його властивості.</p></div>`;
     $('design-board').hidden=mode!=='pcb';$('design-width').value=(circuit.board.x/10*2.54).toFixed(2);$('design-height').value=(circuit.board.y/10*2.54).toFixed(2);
-    const outline=$('design-outline');outline.replaceChildren();for(const p of circuit.parts){const b=document.createElement('button');b.className=p.uid===selection?'selected':'';b.dataset.select=p.uid;b.innerHTML=`<span>${xml(p.label)}</span><small>${xml(definition(p.kind).title)}</small>`;outline.append(b);}
+    const outline=$('design-outline');outline.replaceChildren();for(const p of circuit.parts){if(!definition(p.kind).shapes[mode].width)continue;const b=document.createElement('button');b.className=p.uid===selection?'selected':'';b.dataset.select=p.uid;b.innerHTML=`<span>${xml(p.label)}</span><small>${xml(definition(p.kind).title)}</small>`;outline.append(b);}
   }
   function render(){stateBar();inspector();draw();}
   function ensureRoute(id){return circuit.routing[id]||(circuit.routing[id]={points:{breadboard:[],schematic:[],pcb:[]},copper:false});}
@@ -174,7 +178,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   function fit(){const b=bounds(),c=camera();c.scale=Math.max(.15,Math.min(1.6,viewport.clientWidth/b.w,viewport.clientHeight/b.h));c.x=b.x-(viewport.clientWidth/c.scale-b.w)/2;c.y=b.y-(viewport.clientHeight/c.scale-b.h)/2;draw();}
   function zoom(factor,anchor={x:viewport.clientWidth/2,y:viewport.clientHeight/2}){const c=camera(),scale=Math.max(.15,Math.min(4,c.scale*factor));c.x+=anchor.x/c.scale-anchor.x/scale;c.y+=anchor.y/c.scale-anchor.y/scale;c.scale=scale;draw();}
   function world(e){const b=viewport.getBoundingClientRect(),c=camera();return{x:c.x+(e.clientX-b.left)/c.scale,y:c.y+(e.clientY-b.top)/c.scale};}
-  function setMode(next){mode=next;pending=null;selection='';hover.clear();for(const m of MODES)root.querySelector(`[data-action=${m}]`).setAttribute('aria-pressed',m===mode);render();fit();}
+  function setMode(next){mode=next;pending=null;selection='';hover.clear();for(const m of MODES)root.querySelector(`[data-action=${m}]`).setAttribute('aria-pressed',m===mode);catalog();render();fit();}
   function changeTool(next){tool=next;pending=null;for(const t of ['select','wire'])tools.querySelector(`[data-action=${t}]`).setAttribute('aria-pressed',t===next);draw();viewport.focus();}
   function wireTerminal(ref){if(!contactPosition(ref))return;
     if(!pending){pending={a:ref,points:[],cursor:contactPosition(ref)};notice('Choose the next contact. Click the canvas to add bends. Escape cancels.');draw();return;}
@@ -194,15 +198,22 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(['select','wire'].includes(action))return changeTool(action);
     if(action==='fit')return fit();if(action==='in'||action==='out')return zoom(action==='in'?1.2:1/1.2);
     if(action==='save')return save();
+    if(action==='import-photo'){
+      if(mode!=='breadboard')return;
+      busy=true;
+      try{const source=await run('photoImport');if(!source)return;const board=await editPhotoBoard(source);if(!board)return;
+        photoBoards=await run('photoSave',{board});catalog();notice('Board added to My boards. Click it or drag it onto the canvas.');
+      }finally{busy=false;}return;
+    }
     if(action==='export'){const b=bounds();const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" style="--accent:#6ba5e6">${tag('rect',{x:b.x,y:b.y,width:b.w,height:b.h,fill:'#111a20'})}${drawing(false)}</svg>`;busy=true;try{if(await run('export',{svg}))notice('SVG image exported.');}finally{busy=false;}return;}
     if(action==='undo'||action==='redo'){
-      const source=action==='undo'?history:future,dest=action==='undo'?future:history;if(!source.length)return;dest.push(snapshot());circuit=JSON.parse(source.pop());selection='';pending=null;revision++;render();schedule();return;
+      const source=action==='undo'?history:future,dest=action==='undo'?future:history;if(!source.length)return;dest.push(snapshot());limitHistory(dest);circuit=JSON.parse(source.pop());selection='';pending=null;revision++;render();schedule();return;
     }
     const part=partById(selection);
     if(action==='copy'){if(part){clipboard=clone(part);notice('Component copied.');}return;}
     if(action==='paste'||action==='duplicate'){
       const from=action==='paste'?clipboard:part;if(!from||circuit.parts.length>=300)return;
-      edit(()=>{const item=clone(from);item.uid=crypto.randomUUID();let n=1;const def=definition(item.kind);while(circuit.parts.some(p=>p.label===def.prefix+n))n++;item.label=def.prefix+n;for(const m of MODES){item.poses[m].x=bounded(item.poses[m].x+20);item.poses[m].y=bounded(item.poses[m].y+20);}circuit.parts.push(item);selection=item.uid;});return;
+      edit(()=>{const item=clone(from);item.uid=crypto.randomUUID();let n=1;const def=definition(item.kind);if(!def||def.photo&&mode!=='breadboard')return;if(def.photo&&!circuit.customBoards.some(b=>b.id===def.kind))circuit.customBoards.push(clone(def.photo));while(circuit.parts.some(p=>p.label===def.prefix+n))n++;item.label=def.prefix+n;for(const m of MODES){item.poses[m].x=bounded(item.poses[m].x+20);item.poses[m].y=bounded(item.poses[m].y+20);}circuit.parts.push(item);selection=item.uid;});return;
     }
     if(action==='rotate'&&part){edit(()=>{part.poses[mode].angle=(part.poses[mode].angle+90)%360;});return;}
     if(action==='delete'&&selection){
@@ -228,8 +239,10 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   root.addEventListener('click',handleClick);
   controls.addEventListener('click',handleClick);
   function catalog(){const q=root.querySelector('.design-search input').value.toLowerCase(),target=root.querySelector('.design-catalog');target.replaceChildren();
-    const groups=[...new Set(defs.map(d=>d.group))];
-    let group='';for(const def of defs.filter(d=>(d.title+' '+d.group).toLowerCase().includes(q)).sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group))){if(group!==def.group){group=def.group;const h=document.createElement('h3');h.textContent=group;target.append(h);}const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);b.innerHTML=`<span class="design-preview"><svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg></span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);}
+    root.querySelector('.design-import-photo').hidden=mode!=='breadboard';
+    const available=[...defs];if(mode==='breadboard'){const all=new Map([...photoBoards,...(circuit.customBoards||[])].map(b=>[b.id,b]));available.unshift(...[...all.values()].map(photoDefinition));}
+    const groups=[...new Set(available.map(d=>d.group))];
+    let group='';for(const def of available.filter(d=>(d.title+' '+d.group).toLowerCase().includes(q)).sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group))){if(group!==def.group){group=def.group;const h=document.createElement('h3');h.textContent=group;target.append(h);}const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);b.innerHTML=`<span class="design-preview"><svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def.photo?{...def,photo:{...def.photo,image:def.photo.thumbnail}}:def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg></span><span>${xml(def.title)}</span><small>+</small>`;target.append(b);}
   }
   root.querySelector('.design-search input').oninput=catalog;
   root.addEventListener('dragstart',e=>{const b=e.target.closest('[data-kind]');if(b){e.dataTransfer.setData('application/x-pinway-part',b.dataset.kind);e.dataTransfer.effectAllowed='copy';}});
@@ -273,7 +286,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   },true);
   document.addEventListener('keyup',e=>{if(e.code==='Space')space=false;});window.addEventListener('blur',()=>{space=false;});
   new ResizeObserver(()=>draw()).observe(viewport);
-  const loading=(async()=>{defs=await run('library');catalog();render();})();attempt(loading);
+  const loading=(async()=>{defs=await run('library');photoBoards=await run('photoLibrary')||[];catalog();render();})();attempt(loading);
   return {
     get active(){return enabled;},
     async setProject(project){
@@ -282,8 +295,8 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       circuit=fresh();nets=[];history=[];future=[];selection='';pending=null;hover.clear();revision++;
       root.hidden=!enabled||!owner;stateBar();
       try{
-        if(owner){const loaded=await run('projectLoad',{root:owner.root});if(loaded)circuit=loaded;ready=true;await analyze();notice('Проєкт готовий.');}
-        render();if(enabled&&owner)fit();
+        if(owner){const loaded=await run('projectLoad',{root:owner.root});if(loaded)circuit={...loaded,customBoards:loaded.customBoards||[]};ready=true;await analyze();notice('Проєкт готовий.');}
+        catalog();render();if(enabled&&owner)fit();
       }finally{busy=false;stateBar();}
     },
     flushProject:flush,

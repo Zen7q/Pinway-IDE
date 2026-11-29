@@ -12,6 +12,7 @@ export function bands(value) {
 }
 export function artwork(def,part,view) {
   const s=def.shapes[view],w=s.width,h=s.height,k=part.kind;
+  if(def.photo)return view==='breadboard'?tag('image',{href:def.photo.image,x:0,y:0,width:w,height:h,preserveAspectRatio:'none'}):'';
   let body='';
   if(view==='pcb') {
     body=box(0,0,w,h,'none',3,'#dad8b3')+label(w/2,h/2,part.label,'#dad8b3',11);

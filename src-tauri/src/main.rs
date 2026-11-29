@@ -2,6 +2,7 @@
 
 mod arduino;
 mod designer;
+mod designer_photos;
 mod display;
 mod display_firmware;
 mod display_dynamic;

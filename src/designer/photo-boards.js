@@ -1,0 +1,67 @@
+import {xml} from './graphics';
+export const photoDefinition = b => ({kind:b.id,title:b.name,group:'My boards',prefix:'U',photo:b,
+  shapes:Object.fromEntries(['breadboard','schematic','pcb'].map(m=>[m,m==='breadboard'?{width:b.width,height:b.height,terminals:b.pins}:{width:0,height:0,terminals:[]}]))});
+// Uniform-background trim; internal colours and every foreground pixel are preserved.
+export function photoBounds({data,width,height}) {
+  const samples=[0,(width-1)*4,(height-1)*width*4,(height*width-1)*4];
+  const background=samples.map(i=>[data[i],data[i+1],data[i+2],data[i+3]]);
+  if(background.some(c=>c.some((v,k)=>Math.abs(v-background[0][k])>24)))return {x:0,y:0,width,height};
+  let l=width,t=height,r=-1,b=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const i=(y*width+x)*4;
+    if(data[i+3]>20&&(background[0][3]<20||[0,1,2].some(k=>Math.abs(data[i+k]-background[0][k])>32))){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+  }
+  if(r<l||b<t)return {x:0,y:0,width,height};
+  const margin=Math.max(2,Math.round(Math.max(r-l,b-t)*.025));l=Math.max(0,l-margin);t=Math.max(0,t-margin);r=Math.min(width-1,r+margin);b=Math.min(height-1,b+margin);
+  return {x:l,y:t,width:r-l+1,height:b-t+1};
+}
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+function encode(source,maxSide,maxBytes){
+  const ratio=Math.min(1,maxSide/Math.max(source.width,source.height)),c=canvas(Math.max(1,Math.round(source.width*ratio)),Math.max(1,Math.round(source.height*ratio)));
+  c.getContext('2d').drawImage(source,0,0,c.width,c.height);
+  let data=c.toDataURL('image/png');
+  if(data.length>maxBytes*4/3){const ctx=c.getContext('2d');ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#f5f5f2';ctx.fillRect(0,0,c.width,c.height);for(const quality of [.9,.75,.55,.35]){data=c.toDataURL('image/jpeg',quality);if(data.length<=maxBytes*4/3)break;}}
+  if(data.length>maxBytes*4/3)throw Error('This photo has too much detail. Choose a smaller photo.');return data;
+}
+export async function editPhotoBoard(source){
+  const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('This image could not be read. Choose a PNG or JPEG photo.'));image.src=source.image;});
+  // Work on a bounded raster even for large camera originals.
+  const ratio=Math.min(1,1200/Math.max(image.naturalWidth,image.naturalHeight));
+  const original=canvas(Math.max(1,Math.round(image.naturalWidth*ratio)),Math.max(1,Math.round(image.naturalHeight*ratio)));original.getContext('2d').drawImage(image,0,0,original.width,original.height);
+  const crop=photoBounds(original.getContext('2d').getImageData(0,0,original.width,original.height));
+  let quarter=0,trim=true,pins=[],current;
+  const dialog=document.createElement('dialog');dialog.className='photo-board-dialog';
+  dialog.setAttribute('aria-labelledby','photo-board-title');
+  dialog.innerHTML=`<form method="dialog"><header><div><span class="workspace-eyebrow">BREADBOARD · MY BOARDS</span><h2 id="photo-board-title">Create a board from a photo</h2></div><button value="cancel" formnovalidate aria-label="Close">×</button></header><div class="photo-board-layout"><section><div class="photo-board-preview"><img alt="Board preview"><svg aria-label="Board contacts" preserveAspectRatio="none"></svg></div><div class="photo-board-image-tools"><button type="button" data-rotate>Rotate 90°</button><label><input type="checkbox" checked data-trim> Trim background</label></div><p>Click the photo to add contacts. Give each contact its pin name. Photo boards are available in Breadboard only.</p></section><section class="photo-board-fields"><label>Board name<input name="boardName" maxlength="100" required value="${xml(source.name.slice(0,100))}"></label><div class="photo-board-size"><label>Width (mm)<input name="width" type="number" min="2.54" max="508" step="0.01" value="50.8" required></label><label>Height (mm)<input name="height" type="number" min="2.54" max="508" step="0.01" required></label></div><p>Enter the actual dimensions for the 2.54 mm grid.</p><h3>Contacts <span data-count>0</span></h3><div class="photo-board-contacts"></div></section></div><p class="photo-board-error" role="alert"></p><footer><button value="cancel" formnovalidate>Cancel</button><button value="add" class="design-primary">Add to My boards</button></footer></form>`;
+  document.body.append(dialog);const $=s=>dialog.querySelector(s),form=$('form'),width=form.elements.width,height=form.elements.height;
+  function renderPins(){
+    const svg=$('.photo-board-preview svg');svg.setAttribute('viewBox','0 0 100 100');svg.innerHTML=pins.map((p,i)=>`<circle cx="${p.x*100}" cy="${p.y*100}" r="1.7"/><text x="${p.x*100+2.5}" y="${p.y*100-2}">${i+1}</text>`).join('');
+    $('[data-count]').textContent=pins.length;
+    const list=$('.photo-board-contacts');list.replaceChildren();
+    pins.forEach((p,i)=>{const row=document.createElement('div'),input=document.createElement('input'),remove=document.createElement('button');input.value=p.id;input.maxLength=40;input.required=true;input.setAttribute('aria-label','Contact '+(i+1)+' name');input.oninput=()=>p.id=input.value;remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove contact '+(i+1));remove.onclick=()=>{pins.splice(i,1);renderPins();};row.append(input,remove);list.append(row);});
+  }
+  function updateImage(){
+    const box=trim?crop:{x:0,y:0,width:original.width,height:original.height},swap=quarter%2;
+    current=canvas(swap?box.height:box.width,swap?box.width:box.height);const ctx=current.getContext('2d');ctx.translate(current.width/2,current.height/2);ctx.rotate(quarter*Math.PI/2);ctx.drawImage(original,box.x,box.y,box.width,box.height,-box.width/2,-box.height/2,box.width,box.height);
+    $('.photo-board-preview img').src=current.toDataURL('image/png');$('.photo-board-preview').style.aspectRatio=current.width+'/'+current.height;$('.photo-board-preview').style.setProperty('--photo-ratio',current.width/current.height);
+    height.value=Math.max(2.54,Math.min(508,Number(width.value)*current.height/current.width)).toFixed(2);renderPins();
+  }
+  $('[data-rotate]').onclick=()=>{quarter=(quarter+1)%4;pins=pins.map(p=>({...p,x:1-p.y,y:p.x}));const old=width.value;width.value=height.value;height.value=old;updateImage();};
+  $('[data-trim]').onchange=e=>{trim=e.target.checked;pins=[];updateImage();};
+  width.onchange=()=>{height.value=Math.max(2.54,Math.min(508,Number(width.value)*current.height/current.width)).toFixed(2);};
+  $('.photo-board-preview').onclick=e=>{if(pins.length>=120)return;const r=e.currentTarget.getBoundingClientRect();let n=1;while(pins.some(p=>p.id==='P'+n))n++;pins.push({id:'P'+n,x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});renderPins();};
+  updateImage();dialog.showModal();
+  return new Promise(resolve=>{
+    let result=null,finished=false;
+    const finish=value=>{if(finished)return;finished=true;dialog.close();dialog.remove();resolve(value);};
+    form.onsubmit=e=>{if(e.submitter?.value!=='add'){e.preventDefault();finish(null);return;}
+      try{const ids=pins.map(p=>p.id.trim());if(!form.elements.boardName.value.trim())throw Error('Enter a board name.');if(ids.some(id=>!id)||new Set(ids).size!==ids.length)throw Error('Each contact needs a unique name.');
+        const w=Number(width.value)/2.54*10,h=Number(height.value)/2.54*10;
+        result={id:'photo-'+crypto.randomUUID(),name:form.elements.boardName.value.trim(),width:w,height:h,image:encode(current,1200,800000),thumbnail:encode(current,224,100000),pins:pins.map((p,i)=>({id:ids[i],x:p.x*w,y:p.y*h,bus:''}))};
+        e.preventDefault();finish(result);
+      }catch(error){e.preventDefault();$('.photo-board-error').textContent=error.message;}
+    };
+    dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null);},{once:true});
+    dialog.addEventListener('close',()=>finish(null),{once:true});
+  });
+}

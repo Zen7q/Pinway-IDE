@@ -31,7 +31,10 @@ window.pinway={subscribe(fn){testSubscriber=fn;},async call(action,p){testCalls.
  if(action==='catalog'||action==='search')return [];
  if(action==='installed')return {};
  if(action==='designer'){
-  if(!new URLSearchParams(location.search).has('contactchecks'))return p.op==='library'?[]:p.op==='inspect'?{nets:[]}:null;
+  if(p.op==='photoLibrary')return window.testPhotoBoards||[];
+  if(p.op==='photoImport')return {name:'Test board',image:'data:image/png;base64,${fs.readFileSync(path.join(root,'assets/Pinway.png')).toString('base64')}'};
+  if(p.op==='photoSave'){(window.testPhotoBoards||=[]).push(structuredClone(p.board));return testPhotoBoards;}
+  if(!new URLSearchParams(location.search).has('contactchecks')&&!new URLSearchParams(location.search).has('photochecks'))return p.op==='library'?[]:p.op==='inspect'?{nets:[]}:null;
   const poses=(x,y)=>Object.fromEntries(['breadboard','schematic','pcb'].map(m=>[m,{x,y,angle:0}]));
   const definition=(kind,title,pins)=>({kind,title,group:'Test',prefix:kind==='resistor'?'R':'D',shapes:Object.fromEntries(['breadboard','schematic','pcb'].map(m=>[m,{width:80,height:60,terminals:pins.map((id,n)=>({id,x:n*80,y:30,bus:''}))}]))});
   const ref=(part,pin)=>({part,pin});
@@ -53,9 +56,10 @@ http.createServer((req,res)=>{
  if(url==='/installation-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/installation-browser-checks.js')));return;}
  if(url==='/layout-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/workspace-layout-browser-checks.js')));return;}
  if(url==='/checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/display-browser-checks.js')));return;}
+ if(url==='/photo-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/designer-photos-browser-checks.js')));return;}
  if(url==='/contact-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/designer-contacts-browser-checks.js')));return;}
  if(url==='/mock.js'){res.setHeader('Content-Type','text/javascript');res.end(mock);return;}
- if(url==='/'){res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(path.join(root,'src/index.html'),'utf8').replace('<html lang="uk">',request.searchParams.has('studio')?'<html lang="uk" data-host="tauri" data-macos>':'<html lang="uk">').replace('<script defer src="ui.bundle.js"></script>','<script defer src="mock.js"></script><script defer src="ui.bundle.js"></script>').replace('</body>', request.searchParams.has('contactchecks')?'<script defer src="contact-checks.js"></script></body>':request.searchParams.has('layoutchecks')?'<script defer src="layout-checks.js"></script></body>':request.searchParams.has('checks')?'<script defer src="installation-checks.js"></script></body>':'</body>'));return;}
+ if(url==='/'){res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(path.join(root,'src/index.html'),'utf8').replace('<html lang="uk">',request.searchParams.has('studio')?'<html lang="uk" data-host="tauri" data-macos>':'<html lang="uk">').replace('<script defer src="ui.bundle.js"></script>','<script defer src="mock.js"></script><script defer src="ui.bundle.js"></script>').replace('</body>', request.searchParams.has('photochecks')?'<script defer src="photo-checks.js"></script></body>':request.searchParams.has('contactchecks')?'<script defer src="contact-checks.js"></script></body>':request.searchParams.has('layoutchecks')?'<script defer src="layout-checks.js"></script></body>':request.searchParams.has('checks')?'<script defer src="installation-checks.js"></script></body>':'</body>'));return;}
  const file=path.join(root,'src',url);if(!file.startsWith(root+'/src/')||!fs.existsSync(file)){res.statusCode=404;res.end();return;}
  res.setHeader('Content-Type',url.endsWith('.css')?'text/css':url.endsWith('.js')?'text/javascript':'application/octet-stream');res.end(fs.readFileSync(file));
 }).listen(8467,'127.0.0.1',()=>console.log('Display harness: http://127.0.0.1:8467'));
