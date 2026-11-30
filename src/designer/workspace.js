@@ -1,3 +1,4 @@
+import {circuitSvg,circuitPng} from './export-image';
 import {catalogSections,catalogItems,catalogTitle} from './catalog.mjs';
 import {boardCredits} from './board-artwork';
 import {choosePhotoSource} from './photo-ai';
@@ -18,7 +19,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const root=document.createElement('main');root.id='designer';root.hidden=true;
   root.innerHTML=`<aside class="design-activity" aria-label="Build views">${btn('breadboard','Breadboard','chip','aria-pressed="true"')}${btn('schematic','Schematic','activity','aria-pressed="false"')}${btn('pcb','PCB','layers','aria-pressed="false"')}<span class="design-flex"></span>${btn('settings','Settings','settings')}</aside>
     <aside class="design-parts" aria-label="Component library"><div class="design-heading"><strong>Components</strong>${btn('collapse','Collapse library','left')}</div><label class="design-search">${icon('search')}<input type="search" placeholder="Знайти компонент…" aria-label="Find a component"></label><button type="button" class="design-import-photo" data-action="import-photo">+ Import board photo</button><div class="design-catalog"></div><div class="design-library-note">Перетягни на полотно<br>або натисни, щоб додати.</div></aside>
-    <nav aria-label="Project files">${btn('new','New project','new-file')}${btn('open','Open project','folder')}${btn('save','Save project','save')}${btn('export','Export SVG','external')}</nav>
+    <nav aria-label="Project files">${btn('new','New project','new-file')}${btn('open','Open project','folder')}${btn('save','Save project','save')}${btn('export-menu','Export','external','aria-haspopup=menu aria-expanded=false')}</nav>
     <section class="design-editor">
     <div class="design-tools">${btn('expand','Show component library','folder')}<div class="design-toolgroup">${btn('select','Select','cursor','aria-pressed="true"')}${btn('wire','Draw wire','activity','aria-pressed="false"')}<input id="design-wire" type="color" value="#e27c67" aria-label="Wire color"></div><i></i><div class="design-toolgroup">${btn('rotate','Rotate · R','rotate')}${btn('duplicate','Duplicate · ⌘D','copy')}${btn('delete','Delete','trash')}</div><span class="design-flex"></span>${btn('undo','Undo · ⌘Z','undo')}${btn('redo','Redo · ⇧⌘Z','redo')}<i></i>${btn('out','Zoom out','minus')}<button data-action="fit" id="design-zoom" title="Fit circuit">100%</button>${btn('in','Zoom in','plus')}</div>
     <div class="design-viewport" tabindex="0" aria-label="Circuit workspace"><svg id="design-scene" xmlns="http://www.w3.org/2000/svg" aria-label="Circuit drawing"></svg><div class="design-welcome"><div class="design-welcome-symbol">${icon('chip')}</div><span class="design-eyebrow">PINWAY BUILD</span><h1>Створи наступне з’єднання.</h1><p>Поєднуй компоненти.<br>Перетворюй ідеї на схеми.</p><button data-action="starter" class="design-primary">Створити LED-схему ${icon('right')}</button><span class="design-hint">Або додай перший компонент із бібліотеки.</span></div><div class="design-canvas-label">2.54 mm grid</div></div>
@@ -50,6 +51,13 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const partById=id=>circuit.parts.find(p=>p.uid===id);
   const notice=text=>{$('design-message').textContent=text;};
   const run=(op,p={})=>call('designer',{op,...p});
+  const exportButton=controls.querySelector('[data-action=export-menu]'),exportMenu=document.createElement('div');
+  exportMenu.className='popover design-export-menu';exportMenu.hidden=true;exportMenu.setAttribute('role','menu');
+  exportMenu.innerHTML='<button type=button data-action=export-project role=menuitem>Project (.pv)</button><button type=button data-action=export-png role=menuitem>Breadboard image (.png)</button><button type=button data-action=export role=menuitem>Vector image (.svg)</button>';
+  controls.append(exportMenu);const closeExport=()=>{exportMenu.hidden=true;exportButton.setAttribute('aria-expanded','false');};
+  document.addEventListener('pointerdown',e=>{if(!exportMenu.contains(e.target)&&!exportButton.contains(e.target))closeExport();});
+  exportMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeExport();exportButton.focus();}if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const items=[...exportMenu.querySelectorAll('button')],i=items.indexOf(document.activeElement);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}});
+  exportMenu.addEventListener('click',closeExport);window.addEventListener('resize',closeExport);
   const attempt=promise=>Promise.resolve(promise).catch(e=>notice(e.message));
   function contactPosition(ref) {
     const p=partById(ref.part),s=p&&definition(p.kind)?.shapes[mode],t=s?.terminals.find(t=>t.id===ref.pin);if(!t)return null;
@@ -69,7 +77,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     });notice('Component placed. Drag to move, R to rotate.');viewport.focus();
   }
   function stateBar() {
-    for(const action of ['save','export'])(root.querySelector(`[data-action=${action}]`)||controls.querySelector(`[data-action=${action}]`)).disabled=!owner||!ready;
+    for(const action of ['save','export-menu'])(root.querySelector(`[data-action=${action}]`)||controls.querySelector(`[data-action=${action}]`)).disabled=!owner||!ready;
     $('design-count').textContent=`${circuit.parts.length} компонентів · ${circuit.links.length} з’єднань`;
     $('design-part-count').textContent=circuit.parts.length;
     tools.querySelector('[data-action=undo]').disabled=!history.length;tools.querySelector('[data-action=redo]').disabled=!future.length;
@@ -79,7 +87,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   function limitHistory(stack){let bytes=0;for(let i=stack.length-1;i>=0;i--){bytes+=stack[i].length;if(i<stack.length-1&&(i<stack.length-120||bytes>16000000)){stack.splice(0,i+1);break;}}}
   function commit(previous) {
     if(previous===snapshot())return;
-    history.push(previous);limitHistory(history);future=[];revision++;render();schedule();
+    history.push(previous);limitHistory(history);future=[];revision++;render();schedule();projectActions.changed?.();
   }
   function edit(fn){if(!ready||busy)return;const before=snapshot();fn();commit(before);}
   function schedule(){clearTimeout(draftTimer);clearTimeout(analysisTimer);draftTimer=setTimeout(()=>attempt(flush()),600);analysisTimer=setTimeout(()=>attempt(analyze()),30);}
@@ -124,7 +132,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     const pts=routePoints(e);if(pts.length<2)return '';
     const routed=mode!=='pcb'||circuit.routing[e.uid]?.copper;
     const d=path(pts),color=mode==='pcb'&&routed?'#d4a15c':e.tint;
-    let content=tag('path',{d,fill:'none',stroke:selection===e.uid?'var(--accent)':color,'stroke-width':mode==='pcb'?3:3.1,'stroke-dasharray':routed?'none':'5 5','stroke-linejoin':'round','stroke-linecap':'round'});
+    let content=tag('path',{d,fill:'none',stroke:interactive&&selection===e.uid?'var(--accent)':color,'stroke-width':mode==='pcb'?3:3.1,'stroke-dasharray':routed?'none':'5 5','stroke-linejoin':'round','stroke-linecap':'round'});
     if(interactive){content+=tag('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-link':e.uid,'aria-label':'Wire connection'});
       if(selection===e.uid)for(const [i,p] of (circuit.routing[e.uid]?.points?.[mode]||[]).entries())content+=tag('circle',{cx:p.x,cy:p.y,r:5,fill:'var(--accent)',stroke:'#12222c','stroke-width':1,'data-bend':i,'data-route':e.uid});}
     return content;
@@ -195,6 +203,8 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     try{await flush();await projectActions.save();notice('Project saved.');return true;}finally{busy=false;}}
   async function command(action){
     if(action==='settings')return settings();
+    if(action==='export-menu'){if(!ready||busy)return;exportMenu.hidden=!exportMenu.hidden;exportButton.setAttribute('aria-expanded',String(!exportMenu.hidden));if(!exportMenu.hidden)exportMenu.querySelector('button').focus();return;}
+    if(action==='export-project'){closeExport();return projectActions.export();}
     if(action==='collapse'||action==='expand'){root.classList.toggle('design-collapsed',action==='collapse');draw();return;}
     if(action==='new'||action==='open'){if(busy)return;await flush();return projectActions[action]();}
     if(!ready||busy)return;
@@ -209,9 +219,18 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
         photoBoards=await run('photoSave',{board});catalogTrail=['mine','imported'];root.querySelector('.design-search input').value='';catalog();notice('Board added to My boards. Click it or drag it onto the canvas.');
       }finally{busy=false;}return;
     }
-    if(action==='export'){const b=bounds();const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" style="--accent:#6ba5e6">${tag('rect',{x:b.x,y:b.y,width:b.w,height:b.h,fill:'#111a20'})}${drawing(false)}${tag('metadata',{},xml(JSON.stringify({license:'Board illustrations: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',sources:[...new Set(circuit.parts.map(p=>p.kind))].filter(k=>boardCredits[k]).map(k=>boardCredits[k])})))}</svg>`;busy=true;try{if(await run('export',{svg}))notice('SVG image exported.');}finally{busy=false;}return;}
+    if(action==='export'||action==='export-png'){
+      closeExport();if(action==='export-png'&&mode!=='breadboard')return;
+      busy=true;
+      try{
+        const styles=getComputedStyle(root),metadata={software:'Pinway IDE',thirdPartyArtwork:'Bundled illustrations: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',sources:[...new Set(circuit.parts.map(p=>p.kind))].filter(k=>boardCredits[k]).map(k=>boardCredits[k])};
+        const image={box:bounds(),content:drawing(false),background:styles.getPropertyValue('--bg').trim()||'#111a20',foreground:styles.getPropertyValue('--text').trim()||'#e9edf1',muted:styles.getPropertyValue('--sub').trim()||'#97a0aa',metadata};
+        const saved=action==='export-png'?await run('exportPng',{png:await circuitPng(image),attribution:metadata}):await run('export',{svg:circuitSvg(image)});
+        if(saved)notice(action==='export-png'?'Breadboard image exported.':'SVG image exported.');
+      }finally{busy=false;}return;
+    }
     if(action==='undo'||action==='redo'){
-      const source=action==='undo'?history:future,dest=action==='undo'?future:history;if(!source.length)return;dest.push(snapshot());limitHistory(dest);circuit=JSON.parse(source.pop());selection='';pending=null;revision++;render();schedule();return;
+      const source=action==='undo'?history:future,dest=action==='undo'?future:history;if(!source.length)return;dest.push(snapshot());limitHistory(dest);circuit=JSON.parse(source.pop());selection='';pending=null;revision++;render();schedule();projectActions.changed?.();return;
     }
     const part=partById(selection);
     if(action==='copy'){if(part){clipboard=clone(part);notice('Component copied.');}return;}
@@ -340,6 +359,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   new ResizeObserver(()=>draw()).observe(viewport);
   const loading=(async()=>{defs=await run('library');photoBoards=await run('photoLibrary')||[];catalog();render();})();attempt(loading);
   return {
+    showMessage:notice,
     get active(){return enabled;},
     async setProject(project){
       await loading;clearTimeout(draftTimer);clearTimeout(analysisTimer);await draftQueue;

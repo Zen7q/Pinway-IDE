@@ -14,6 +14,8 @@ const { parsePlotLine } = plotData;
 
 const $ = id => document.getElementById(id);
 const call = (action, data) => window.pinway.call(action, data);
+const selectProject=async()=> (await call('select')) ?? undefined;
+let workspaceMessage=()=>{};
 const icon = name => {
   const el = document.createElement('span');
   el.setAttribute('aria-hidden', 'true');
@@ -50,6 +52,7 @@ function saveProfile() {
   if (board) settings.set(board.id, options);
   projectProfiles.set(project.primary, { board: manualBoard, options: Object.fromEntries(settings) });
   localStorage.setItem('pinway.projectProfiles', JSON.stringify(Object.fromEntries(projectProfiles)));
+  markArchiveDirty();
 }
 const preferences = { theme: 'system', accent: '#75dfbc', updates: true, fontSize: 13, wrap: true, autosave: false, restore: true, ...JSON.parse(localStorage.getItem('pinway.preferences') || '{}') };
 if (!localStorage.getItem('pinway.accent-default.v2')) {
@@ -62,6 +65,10 @@ const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 let autosaveTimer;
 let discardDisplayOnClose = false;
 let saveQueue = Promise.resolve();
+let archiveRevision=0, archiveDirty=false;
+function markArchiveDirty(schedule=true){if(!project?.archive)return;archiveDirty=true;archiveRevision++;localStorage.setItem('pinway.archiveDirty.'+project.primary,'true');if(schedule)scheduleAutosave();}
+function clearArchiveDirty(stamp){if(stamp!==archiveRevision)return;archiveDirty=false;if(project)localStorage.removeItem('pinway.archiveDirty.'+project.primary);}
+function archivePreferences(){return {board:(manualBoard||board)?.id||project?.preferences?.board||null,options:Object.fromEntries(settings)};}
 function lightTheme() {
   return preferences.theme === 'light' || (preferences.theme === 'system' && !systemTheme.matches);
 }
@@ -296,7 +303,7 @@ new ResizeObserver(() => {
 }).observe($('plot-area'));
 
 function error(e, log = false) {
-  status(e.message, 'error');
+  status(e.message, 'error');workspaceMessage(e.message);
   if (log) append('console', '\n' + e.message + '\n');
 }
 function clearLog(name) {
@@ -457,7 +464,7 @@ function createState(file, content) {
         if (activeFile === file) {
           if (update.docChanged && wasDirty !== isDirty(doc)) renderTabs();
           if (update.docChanged || update.selectionSet) cursor(update.state);
-          if (update.docChanged) { scheduleRecovery(); scheduleAutosave(); void display.refreshCode(); }
+          if (update.docChanged) { markArchiveDirty();scheduleRecovery(); scheduleAutosave(); void display.refreshCode(); }
         }
       })
     ]
@@ -504,17 +511,20 @@ async function openFile(file, location) {
   editor.focus();
   scheduleRecovery();
 }
-function save(all = false) {
+function save(all = false, syncArchive = true) {
   const owner = project;
   const pending = saveQueue.then(() => {
     if (project !== owner) return;
-    return persistFiles(all);
+    return persistFiles(all,syncArchive);
   });
   saveQueue = pending.catch(() => {});
   return pending;
 }
-async function persistFiles(all) {
+async function persistFiles(all,syncArchive=true) {
   if (!project) return;
+  if(project.archive&&!archiveDirty&&([...files.values()].some(isDirty)||display.dirty))markArchiveDirty(false);
+  const archiveStamp=archiveRevision;
+  if(project.archive)all=true;
   for (const [file, doc] of files) {
     if ((!all && file !== activeFile) || !isDirty(doc)) continue;
     const next = doc.state.sliceDoc();
@@ -522,16 +532,28 @@ async function persistFiles(all) {
     doc.saved = next;
   }
   await display.save();
+  await designer.flushProject();
+  if(project.archive&&syncArchive){
+    const saved=await call('projectArchiveSave',{preferences:archivePreferences(),workspace:document.documentElement.dataset.workspace||'code'});
+    if(saved){project.archiveHash=saved.archiveHash;project.preferences=saved.preferences;project.workspace=saved.workspace;project.contains=saved.contains;}
+    clearArchiveDirty(archiveStamp);
+  }
   renderTabs();
   await rememberSession();
 }
 async function canClose() {
   discardDisplayOnClose = false;
-  if (![...files.values()].some(isDirty) && !display.dirty) return true;
+  if (![...files.values()].some(isDirty) && !display.dirty && !archiveDirty) return true;
   const choice = await call('dirtyPrompt');
   if (choice === 2) return false;
   if (choice === 0) await save(true);
-  else discardDisplayOnClose = true;
+  else {
+    if(project?.archive){
+      display.discardChanges();const restored=await call('projectArchiveDiscard');clearArchiveDirty(archiveRevision);
+      projectProfiles.delete(project.primary);localStorage.setItem('pinway.projectProfiles',JSON.stringify(Object.fromEntries(projectProfiles)));
+      await acceptProject(restored);
+    }else discardDisplayOnClose = true;
+  }
   return true;
 }
 async function acceptProject(value, session) {
@@ -541,8 +563,9 @@ async function acceptProject(value, session) {
   restoringSession = !!session;
   orphanDrafts = {};
   clearTimeout(autosaveTimer);
-  project = value;
-  const saved = value && projectProfiles.get(value.primary);
+  project = value;archiveRevision=0;archiveDirty=!!value?.archive&&localStorage.getItem('pinway.archiveDirty.'+value.primary)==='true';
+  const imported=value?.preferences;
+  const saved = value && (projectProfiles.get(value.primary)|| (imported?.board?{board:profiles.find(p=>p.id===imported.board),options:imported.options}:null));
   settings = new Map(Object.entries(structuredClone(saved?.options || legacyOptions)));
   board = null;
   const selected = saved ? saved.board : value && profiles.find(p => p.id === legacyBoard);
@@ -623,6 +646,13 @@ async function acceptProject(value, session) {
     renderRecent();
     status('Готово');
   }
+  if(value?.archive){
+    for(const id of value.contains||[]){
+      if(!['build','display'].includes(id))continue;
+      if(!installation.has(id)&&!await installation.offer(id))continue;
+      await loadWorkspace(id);
+    }
+  }
   await designer.setProject(installation.has('build') ? value : null);
   await display.setProject(installation.has('display') ? value : null);
   if (!value) {
@@ -635,7 +665,19 @@ async function acceptProject(value, session) {
   } else {
     if (designer.active) await designer.activate(true);
     if (display.active) display.activate(true);
+    if(value.archive){const workspace=value.workspace||'code';if(workspace==='code'||installation.has(workspace))await switchWorkspace(workspace,true);}
   }
+}
+async function exportProject(){
+  if(!project||task||changing)return;
+  changing=true;
+  try{await save(true,false);const stamp=archiveRevision;const result=await call('projectExport',{preferences:archivePreferences(),workspace:document.documentElement.dataset.workspace||'code'});if(result){if(result.project){project.archiveHash=result.project.archiveHash;clearArchiveDirty(stamp);}status('Project exported: '+basename(result.path),'success');workspaceMessage('Project exported: '+basename(result.path));}}
+  catch(e){error(e,true);}finally{changing=false;}
+}
+async function openPendingProject(){
+  if(!await call('hasPendingOpen'))return;
+  if(task||changing){setTimeout(()=>void openPendingProject().catch(error),500);return;}
+  await changeProject(async()=> (await call('openPending')) ?? undefined);
 }
 async function changeProject(action) {
   if (changing || task) return false;
@@ -1211,6 +1253,7 @@ function inactiveWorkspace() {
 }
 let designer = inactiveWorkspace();
 let display = inactiveWorkspace();
+workspaceMessage=text=>{if(designer.active)designer.showMessage?.(text);else if(display.active)display.showMessage?.(text);};
 const loadedWorkspaces = new Set();
 const detachedWorkspaces = new Set();
 async function loadWorkspace(id) {
@@ -1238,8 +1281,10 @@ async function loadWorkspace(id) {
 }
 const designerOptions = { call, settings: () => $('settings-view').click(), projectActions: {
   new: () => newDialog(),
-  open: () => changeProject(() => call('select')),
-  save: () => save(true)
+  open: () => changeProject(selectProject),
+  save: () => save(true),
+  export: exportProject,
+  changed: markArchiveDirty
 }, onVisibility(active) {
   $('welcome').hidden = !!project;
   $('home').hidden = !project;
@@ -1255,8 +1300,8 @@ const displayOptions = { call, preferences: () => preferences,
     if(!project)return '';
     return files.get(project.primary)?.state.sliceDoc() ?? await call('read',project.primary);
   },
-  onNew: () => newDialog(), onOpen: () => changeProject(() => call('select')),
-  onChange: () => scheduleAutosave(), onSave: () => save(true),
+  onNew: () => newDialog(), onOpen: () => changeProject(selectProject),
+  onChange: () => {markArchiveDirty();scheduleAutosave();}, onSave: () => save(true),
   onVisibility(active) {
     for (const id of ['workbench', 'toolbar', 'device-status', 'cursor', 'encoding']) $(id).hidden = active || !project;
     $('welcome').hidden = active || !!project;
@@ -1275,9 +1320,9 @@ $('caption').textContent = '';
 const workspaceClose = () => { $('workspace-options').hidden = true; $('workspace-toggle').setAttribute('aria-expanded', 'false'); };
 $('workspace-toggle').onclick = () => { const opening = $('workspace-options').hidden; closeMenus(); $('workspace-options').hidden = !opening; $('workspace-toggle').setAttribute('aria-expanded', String(opening)); };
 let switchingWorkspace = false;
-async function switchWorkspace(id) {
+async function switchWorkspace(id, restoring=false) {
   if (id === 'pcb' || id === 'web') return;
-  if (switchingWorkspace || task || changing) return;
+  if (switchingWorkspace || task || changing&&!restoring) return;
   switchingWorkspace = true;
   try {
     workspaceClose();
@@ -1325,7 +1370,7 @@ workspaceSwitch.onkeydown = e => {
   e.preventDefault();
   $('workspace-options').hidden = false;
   $('workspace-toggle').setAttribute('aria-expanded', 'true');
-  const items = [...workspaceSwitch.querySelectorAll('button[data-workspace]')];
+  const items = [...workspaceSwitch.querySelectorAll('button[data-workspace]:not(:disabled)')];
   const current = items.indexOf(document.activeElement);
   const index = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 :
     current < 0 ? (e.key === 'ArrowUp' ? items.length - 1 : 0) :
@@ -1333,6 +1378,7 @@ workspaceSwitch.onkeydown = e => {
   items[index].focus();
 };
 async function shortcut(action) {
+  if(action==='exportProject')return exportProject();
   if (action === 'settings' || action === 'updates') {
     $('settings-view').click();
     if (action === 'updates') $('update-check').click();
@@ -1344,7 +1390,7 @@ async function shortcut(action) {
   if (Object.hasOwn(zoomActions, action)) return zoomActions[action]();
   if (action === 'new') return newDialog();
   if (action === 'quickOpen') return openQuick();
-  if (action === 'open' && !$('entry-dialog').open) return changeProject(() => call('select'));
+  if (action === 'open' && !$('entry-dialog').open) return changeProject(selectProject);
   if (action === 'close' && project) return changeProject(() => call('close'));
   if (action === 'save') {
     try { if (project && !task && !changing) { await save(); status('Файл збережено', 'success'); } }
@@ -1369,6 +1415,7 @@ window.pinway.subscribe((type, data) => {
   installation.subscribe(type, data);
   if (type === 'console' || type === 'serial') append(type, data);
   if (type === 'shortcut') void shortcut(data);
+  if(type==='openProject')void openPendingProject().catch(error);
   if (type === 'monitor') { monitorPort = data?.port || ''; renderPorts(); }
 });
 
@@ -1669,6 +1716,7 @@ async function init() {
   } catch (e) { error(e); }
   void poll();
   await refreshCatalog();
+  await openPendingProject();
 }
 async function refreshCatalog() {
   catalogState = 'Завантаження каталогу плат…';
@@ -1680,7 +1728,7 @@ async function refreshCatalog() {
     }
     profiles = [...merged.values()];
     if (project && !board && !projectProfiles.has(project.primary)) {
-      manualBoard = profiles.find(p => p.id === legacyBoard) || null;
+      manualBoard = profiles.find(p => p.id === (project?.preferences?.board||legacyBoard)) || null;
       setBoard(manualBoard, false);
     }
     catalogState = '';

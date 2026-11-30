@@ -3078,6 +3078,7 @@ version = "0.3.5"
 dependencies = [
  "base64 0.23.1",
  "command-group",
+ "crc32fast",
  "keyring",
  "objc2",
  "objc2-app-kit",

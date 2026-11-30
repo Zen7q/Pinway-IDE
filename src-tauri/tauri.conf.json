@@ -45,6 +45,17 @@
     "resources": {
       "../.toolchain/release-runtime/": "arduino/",
       "../.toolchain/legal/": "legal/"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "pv"
+        ],
+        "name": "Pinway Project",
+        "description": "Pinway portable project",
+        "role": "Editor",
+        "mimeType": "application/x-pinway-project"
+      }
+    ]
   }
 }

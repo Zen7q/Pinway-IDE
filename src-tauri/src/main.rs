@@ -4,6 +4,7 @@ mod arduino;
 mod designer;
 mod designer_ai;
 mod designer_photos;
+mod designer_image;
 mod display;
 mod display_firmware;
 mod display_dynamic;
@@ -11,6 +12,7 @@ mod display_scene;
 mod display_driver;
 mod display_managed;
 mod projects;
+mod project_archive;
 mod packs;
 mod releases;
 
@@ -43,6 +45,7 @@ pub struct Host {
     session: Mutex<Session>,
     operation: Mutex<()>,
     monitor: Mutex<Option<Arc<Monitor>>>,
+    pending_open: Mutex<Option<PathBuf>>,
     arduino: Arduino,
 }
 
@@ -126,7 +129,7 @@ impl Host {
         let mut session = self.session.lock().unwrap();
         if let Some(project) = &project {
             let mut recent = session.recent.clone();
-            recent.retain(|item| item.primary != project.primary);
+            recent.retain(|item| item.primary != project.primary && (project.archive.is_none() || item.archive != project.archive));
             recent.insert(0, project.clone());
             recent.truncate(12);
             projects::atomic_write(
@@ -165,6 +168,23 @@ impl Host {
             .find(|port| text(&port["address"]) == address)
             .ok_or("Виберіть підключений порт у Tools.".into())
     }
+}
+
+fn open_project(path:&Path,storage:&Path)->Result<Project> {
+    if path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")){project_archive::open(path,storage)}else{projects::open(path)}
+}
+fn queue_open(app:&AppHandle,path:PathBuf) {
+    if !path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")||s.eq_ignore_ascii_case("ino")){return;}
+    if let Some(host)=app.try_state::<Host>() {
+        *host.pending_open.lock().unwrap()=Some(path);emit(app,"openProject",Value::Null);
+    }
+}
+fn remember_archive(host:&Host,project:Project)->Result<Value> {
+    let mut session=host.session.lock().unwrap();
+    for recent in &mut session.recent {if recent.primary==project.primary{*recent=project.clone();}}
+    session.project=Some(project.clone());
+    projects::atomic_write(&host.storage.join("recent.json"),&serde_json::to_vec(&session.recent).map_err(err)?,false)?;
+    value(project)
 }
 
 fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
@@ -297,7 +317,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
     let cli = &host.arduino;
     let _guard = if matches!(
         action,
-        "create"
+        "projectExport" | "projectArchiveSave" | "projectArchiveDiscard" | "openPending" | "create"
             | "select"
             | "close"
             | "reopen"
@@ -423,11 +443,37 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "select" => match pick(
             app.dialog()
                 .file()
-                .add_filter("Arduino Sketch", &["ino"])
+                .add_filter("Pinway project or Arduino sketch", &["pv", "ino"])
+                .set_title("Open project · .pv or .ino")
                 .blocking_pick_file(),
         )? {
-            Some(file) => host.set_project(app, Some(projects::open(&file)?)),
+            Some(file) => host.set_project(app, Some(open_project(&file,&host.storage)?)),
             None => Ok(Value::Null),
+        },
+        "hasPendingOpen" => value(host.pending_open.lock().unwrap().is_some()),
+        "openPending" => {
+            let path=host.pending_open.lock().unwrap().take();
+            match path {Some(path)=>host.set_project(app,Some(open_project(&path,&host.storage)?)),None=>Ok(Value::Null)}
+        },
+        "projectExport" => {
+            let project=host.project()?;
+            let Some(path)=pick(app.dialog().file().add_filter("Pinway project", &["pv"]).set_title("Export project").set_file_name(format!("{}.pv",project.name)).blocking_save_file())? else{return Ok(Value::Null);};
+            if !path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")){return Err("Choose a .pv filename.".into());}
+            let same=project.archive.as_ref().is_some_and(|existing| existing==&path || fs::canonicalize(&path).is_ok_and(|p|p==*existing));
+            let saved=if same {
+                let saved=project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"]))?;
+                Some(remember_archive(&host,saved)?)
+            }else{project_archive::export(&project,&path,p["preferences"].clone(),text(&p["workspace"]))?;None};
+            Ok(json!({"path":path,"project":saved}))
+        },
+        "projectArchiveDiscard" => {
+            let project=project_archive::discard(&host.project()?,&host.storage)?;remember_archive(&host,project)
+        },
+        "projectArchiveSave" => {
+            let project=host.project()?;
+            if project.archive.is_none(){return Ok(Value::Null);}
+            let saved=project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"]))?;
+            remember_archive(&host,saved)
         },
         "create" => {
             let key = p["template"].as_str().unwrap_or("serial");
@@ -453,10 +499,13 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                 .find(|x| x.primary == Path::new(text(&p)))
                 .cloned()
                 .ok_or("У списку немає цього проєкту.")?;
-            host.set_project(
-                app,
-                Some(projects::open(&item.selected).or_else(|_| projects::open(&item.primary))?),
-            )
+            let opened=projects::open(&item.selected).or_else(|_|projects::open(&item.primary));
+            let mut project=match opened {Ok(project)=>project,Err(error)=>{
+                if let Some(path)=&item.archive {return host.set_project(app,Some(project_archive::open(path,&host.storage)?));}
+                return Err(error);
+            }};
+            project.archive=item.archive;project.archive_hash=item.archive_hash;project.preferences=item.preferences;project.workspace=item.workspace;project.contains=item.contains;
+            host.set_project(app,Some(project))
         }
         "close" => host.set_project(app, None),
         "projectFiles" => value(projects::files(&host.project()?.root)?),
@@ -688,9 +737,10 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         .build()?;
     let file = SubmenuBuilder::new(app, "Файл")
         .item(&item("new", "Новий проєкт", "CmdOrCtrl+N")?)
-        .item(&item("open", "Відкрити скетч", "CmdOrCtrl+O")?)
+        .item(&item("open", "Відкрити проєкт (.pv / .ino)…", "CmdOrCtrl+O")?)
         .item(&item("quickOpen", "Швидко відкрити файл", "CmdOrCtrl+P")?)
-        .item(&item("save", "Зберегти файл", "CmdOrCtrl+S")?)
+        .item(&item("save", "Зберегти", "CmdOrCtrl+S")?)
+        .item(&item("exportProject", "Експортувати проєкт (.pv)…", "CmdOrCtrl+Shift+E")?)
         .item(&item("close", "Закрити проєкт", "CmdOrCtrl+Shift+W")?)
         .item(&item("window", "Закрити вікно", "CmdOrCtrl+W")?)
         .build()?;
@@ -715,7 +765,8 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
 
 fn main() {
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            for arg in args.into_iter().skip(1){let path=PathBuf::from(arg);queue_open(app,if path.is_absolute(){path}else{PathBuf::from(&cwd).join(path)});}
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
@@ -772,6 +823,7 @@ fn main() {
                 }),
                 operation: Mutex::new(()),
                 monitor: Mutex::new(None),
+                pending_open: Mutex::new(std::env::args_os().skip(1).map(PathBuf::from).find(|p|p.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")||s.eq_ignore_ascii_case("ino")))),
             });
             app.set_menu(menu(app.handle())?)?;
             Ok(())
@@ -812,6 +864,9 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Не вдалося запустити Pinway IDE");
     app.run(|app, event| {
+        #[cfg(target_os="macos")]
+        if let tauri::RunEvent::Opened { ref urls }=event {for url in urls {if let Ok(path)=url.to_file_path(){queue_open(app,path);}}}
+
         if let tauri::RunEvent::ExitRequested {
             api, code: None, ..
         } = event

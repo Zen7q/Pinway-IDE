@@ -8,9 +8,21 @@ The application interface is currently in Ukrainian. On macOS, open Settings fro
 
 ## Projects and editing
 
-Create a project and choose its folder, or open an existing `.ino` file. The file tree and editor work without a connected board. Save with Command-S on macOS or Control-S on Windows. Recent projects, open tabs and recovery drafts help resume work after restarting.
+Create a project and choose its folder, or open an existing `.ino` sketch or `.pv` Pinway project. The file tree and editor work without a connected board. Save with Command-S on macOS or Control-S on Windows. Recent projects, open tabs and recovery drafts help resume work after restarting.
 
 Automatic saving is optional. Project files, board options and generated Display data stay with their project. Pinway preserves existing files when preparing the temporary Arduino-compatible compilation copy.
+
+## Export and share a project
+
+Choose **File → Export project (.pv)…** or press Command-Shift-E / Control-Shift-E. The `.pv` file contains the project's source files, Breadboard circuit and custom component artwork, Display layouts and images, and board options. Pinway’s saved API credentials, installed toolchains, caches and Git history are not included.
+
+Open `.pv` using **Open project** or by double-clicking the file. Pinway opens an editable working copy and offers to install missing Build or Display tools. Command-S / Control-S saves the complete project back into the original `.pv`. Optional autosave also updates it. Use Export project to create another copy. If another program changes the original `.pv`, Pinway stops the save; export a separate copy instead of overwriting that file.
+
+A standalone `.ino` contains firmware. To move the complete project between computers, share its `.pv` file.
+
+## Save a Breadboard picture
+
+In Build, open the **Export** menu at the top right and select **Breadboard image (.png)**. The exported image includes the entire circuit, including parts outside the current viewport, with a **Pinway IDE** signature below it. Component artwork attribution is included when applicable. **Vector image (.svg)** remains available for vector documentation.
 
 ## Boards, compilation and upload
 

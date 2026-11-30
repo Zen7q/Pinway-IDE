@@ -25,6 +25,20 @@ pub struct Project {
     pub primary: PathBuf,
     pub selected: PathBuf,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive: Option<PathBuf>,
+    #[serde(
+        default,
+        rename = "archiveHash",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub archive_hash: Option<String>,
+    #[serde(default)]
+    pub preferences: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workspace: Option<String>,
+    #[serde(default)]
+    pub contains: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -143,6 +157,11 @@ pub fn open(file: &Path) -> Result<Project> {
         primary,
         selected,
         name,
+        archive: None,
+        archive_hash: None,
+        preferences: Value::Null,
+        workspace: None,
+        contains: vec![],
     })
 }
 
@@ -271,7 +290,10 @@ fn stage_inner(project: &Project, workspace: &Path, force_copy: bool) -> Result<
         .file_name()
         .unwrap_or_default()
         .to_string_lossy();
-    if !force_copy && SKETCH.is_match(&folder) && project.primary == project.root.join(format!("{folder}.ino")) {
+    if !force_copy
+        && SKETCH.is_match(&folder)
+        && project.primary == project.root.join(format!("{folder}.ino"))
+    {
         return Ok(BuildInput {
             directory: project.root.clone(),
             staged_primary: None,

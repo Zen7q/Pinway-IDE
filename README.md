@@ -56,6 +56,12 @@ For a Nano with the old bootloader, select **Tools → Processor → ATmega328P 
 
 Updates are optional. **Update IDE** downloads and verifies the platform installer, then opens it so you can complete installation when ready. Automatic checks can be disabled in Settings.
 
+## Portable projects and images
+
+Use **File → Export project (.pv)…** (Command/Control-Shift-E) to package firmware, Breadboard wiring, project-owned component artwork, Display layouts and board settings into one portable file. Open a `.pv` through **Open project** or by double-clicking it, then save changes with Command/Control-S. Missing Build/Display tools can be installed when prompted. Opening a standalone `.ino` opens the firmware; use `.pv` to transfer the complete Pinway project.
+
+In **Pinway Build**, open the top **Export** menu and choose **Breadboard image (.png)** to save the complete circuit with a **Pinway IDE** footer. Vector SVG export remains available.
+
 ## Preview
 
 ![Pinway IDE home screen](docs/images/home.png)

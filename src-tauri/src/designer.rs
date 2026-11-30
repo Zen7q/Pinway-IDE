@@ -579,6 +579,7 @@ pub fn dispatch(app: &AppHandle, p: Value) -> Result<Value> {
                 Ok(Value::Null)
             }
         }
+        "exportPng" => crate::designer_image::export(app,&p),
         "export" => {
             let svg = text(&p["svg"]);
             if !svg.starts_with("<svg ") || svg.len() > 16_000_000 {

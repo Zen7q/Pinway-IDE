@@ -372,6 +372,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,pre
       const button=document.createElement('button');button.textContent='Залишити мої файли';button.onclick=()=>dialog.close();dialog.append(button);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
     },
     refreshCode,
+    showMessage:notice,
     get active(){return enabled;},get dirty(){return dirty();},
     async prepareBuild() {
       if(!ready)throw Error('Дочекайтеся відкриття Display перед компіляцією.');
