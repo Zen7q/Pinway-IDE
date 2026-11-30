@@ -3,15 +3,15 @@
 # Pinway IDE
 
 [![Build and test](https://github.com/Zen7q/Pinway-IDE/actions/workflows/build.yml/badge.svg)](https://github.com/Zen7q/Pinway-IDE/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.3.5_alpha-75dfbc)](https://github.com/Zen7q/Pinway-IDE/releases)
+[![Version](https://img.shields.io/badge/version-0.3.6_alpha-75dfbc)](https://github.com/Zen7q/Pinway-IDE/releases)
 [![License](https://img.shields.io/badge/license-source--available-75dfbc)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/Zen7q/Pinway-IDE/total)](https://github.com/Zen7q/Pinway-IDE/releases)
 
 **The Swiss Army knife for IoT development.** Pinway brings firmware editing, flashing, serial monitoring, data plotting, breadboard prototyping, schematic and PCB planning, and device display design into one modular desktop workspace. Start with Arduino C++ and ESP32 in Code, then open Build, PCB or Display as your project grows.
 
-**[Download Pinway IDE](https://github.com/Zen7q/Pinway-IDE/releases/tag/v0.3.5)** · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/Zen7q/Pinway-IDE/issues)
+**[Download Pinway IDE](https://github.com/Zen7q/Pinway-IDE/releases/tag/v0.3.6)** · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/Zen7q/Pinway-IDE/issues)
 
-**0.3.5 alpha** keeps Pinway PCB and the new Pinway Web entry visible as **Coming soon**, with both tools temporarily disabled. Code, Build and Display remain available. This early preview is published as a regular release so existing installations can discover it through Settings.
+**0.3.6 alpha** adds portable `.pv` projects and Breadboard PNG export with the canvas dot grid and a Pinway IDE footer. Firmware, circuits, custom components and Display layouts travel together. Pinway PCB and Pinway Web remain inactive and marked **Coming soon**.
 
 ## Install
 

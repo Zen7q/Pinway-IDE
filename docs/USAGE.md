@@ -22,7 +22,7 @@ A standalone `.ino` contains firmware. To move the complete project between comp
 
 ## Save a Breadboard picture
 
-In Build, open the **Export** menu at the top right and select **Breadboard image (.png)**. The exported image includes the entire circuit, including parts outside the current viewport, with a **Pinway IDE** signature below it. Component artwork attribution is included when applicable. **Vector image (.svg)** remains available for vector documentation.
+In Build, open the **Export** menu at the top right and select **Breadboard image (.png)**. The exported image includes the entire circuit, including parts outside the current viewport, with the canvas dot grid behind it and a **Pinway IDE** signature below it. Component artwork attribution is included when applicable. **Vector image (.svg)** remains available for vector documentation.
 
 ## Boards, compilation and upload
 

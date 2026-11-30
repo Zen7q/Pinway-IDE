@@ -224,7 +224,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       busy=true;
       try{
         const styles=getComputedStyle(root),metadata={software:'Pinway IDE',thirdPartyArtwork:'Bundled illustrations: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',sources:[...new Set(circuit.parts.map(p=>p.kind))].filter(k=>boardCredits[k]).map(k=>boardCredits[k])};
-        const image={box:bounds(),content:drawing(false),background:styles.getPropertyValue('--bg').trim()||'#111a20',foreground:styles.getPropertyValue('--text').trim()||'#e9edf1',muted:styles.getPropertyValue('--sub').trim()||'#97a0aa',metadata};
+        const image={box:bounds(),content:drawing(false),background:styles.getPropertyValue('--bg').trim()||'#111a20',grid:styles.getPropertyValue('--hover').trim()||'#35404b',foreground:styles.getPropertyValue('--text').trim()||'#e9edf1',muted:styles.getPropertyValue('--sub').trim()||'#97a0aa',metadata};
         const saved=action==='export-png'?await run('exportPng',{png:await circuitPng(image),attribution:metadata}):await run('export',{svg:circuitSvg(image)});
         if(saved)notice(action==='export-png'?'Breadboard image exported.':'SVG image exported.');
       }finally{busy=false;}return;
