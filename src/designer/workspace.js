@@ -200,7 +200,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     edit(()=>{const uid=crypto.randomUUID();circuit.links.push({uid,a:pending.a,b:ref,tint:$('design-wire').value});circuit.routing[uid]={points:Object.fromEntries(MODES.map(m=>[m,m===mode?clone(pending.points):[]])),copper:mode==='pcb'};selection=uid;pending=null;});notice('Connection made.');
   }
   async function save(){if(!ready||busy||!owner)return false;busy=true;
-    try{await flush();await projectActions.save();notice('Project saved.');return true;}finally{busy=false;}}
+    try{await flush();if(await projectActions.save()===false)return false;notice('Project saved.');return true;}finally{busy=false;}}
   async function command(action){
     if(action==='settings')return settings();
     if(action==='export-menu'){if(!ready||busy)return;exportMenu.hidden=!exportMenu.hidden;exportButton.setAttribute('aria-expanded',String(!exportMenu.hidden));if(!exportMenu.hidden)exportMenu.querySelector('button').focus();return;}

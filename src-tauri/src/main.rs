@@ -472,18 +472,22 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "projectArchiveSave" => {
             let project=host.project()?;
             if project.archive.is_none(){return Ok(Value::Null);}
-            let missing = project.archive.as_ref().is_some_and(|path| !path.exists());
-            let saved = if missing && p["recoverMissing"].as_bool() == Some(true) {
-                let Some(path) = pick(app.dialog().file().add_filter("Pinway project", &["pv"])
-                    .set_title("Save project — original .pv file is unavailable")
-                    .set_file_name(format!("{}.pv", project.name)).blocking_save_file())?
-                    else { return Ok(json!({"cancelled":true})); };
-                if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("pv")) {
-                    return Err("Choose a .pv filename.".into());
+            let saved = match project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"])) {
+                Ok(saved) => saved,
+                Err(original_error) if p["recoverMissing"].as_bool() == Some(true) => {
+                    let Some(path) = pick(app.dialog().file().add_filter("Pinway project", &["pv"])
+                        .set_title("Save project — choose a new .pv location")
+                        .set_file_name(format!("{}.pv", project.name)).blocking_save_file())?
+                        else { return Ok(json!({"cancelled":true})); };
+                    if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("pv")) {
+                        return Err("Choose a .pv filename.".into());
+                    }
+                    let same = project.archive.as_ref().is_some_and(|existing|
+                        existing == &path || fs::canonicalize(&path).is_ok_and(|p| p == *existing));
+                    if same && path.exists() { return Err(original_error); }
+                    project_archive::save_as(&project, &path, p["preferences"].clone(), text(&p["workspace"]))?
                 }
-                project_archive::save_as(&project, &path, p["preferences"].clone(), text(&p["workspace"]))?
-            } else {
-                project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"]))?
+                Err(error) => return Err(error),
             };
             remember_archive(&host,saved)
         },

@@ -341,6 +341,9 @@ pub fn discard(project: &Project, storage: &Path) -> Result<Project> {
         .archive
         .as_ref()
         .ok_or("This project is not a .pv document.")?;
+    // There is no saved document to restore when its source has disappeared.
+    // Keep the working copy on disk so "Don't save" can leave the project safely.
+    if !path.exists() { return Ok(project.clone()); }
     let root = fs::canonicalize(&project.root).map_err(err)?;
     let managed = fs::canonicalize(storage.join("projects")).map_err(err)?;
     if !root.starts_with(&managed) {
@@ -438,6 +441,9 @@ mod tests {
         fs::remove_file(&old).unwrap();
         fs::write(&working.primary, "edited firmware").unwrap();
         assert!(save(&working, Value::Null, "code").is_err());
+        let preserved = discard(&working, &temp.path().join("storage")).unwrap();
+        assert_eq!(preserved.root, working.root);
+        assert_eq!(fs::read_to_string(&preserved.primary).unwrap(), "edited firmware");
         let destination = temp.path().join("Recovered.pv");
         let rebound = save_as(&working, &destination, Value::Null, "build").unwrap();
         assert!(!old.exists());

@@ -8,11 +8,14 @@ const lifecycle=source.slice(source.indexOf('function save(all ='),source.indexO
 function harness({choice=0,result={},failure}={}) {
   const calls=[];
   const state={project:{archive:'/missing/old.pv'},archiveDirty:true,archiveRevision:1,
-    files:new Map(),display:{dirty:false,async save(){}},designer:{async flushProject(){}},
+    files:new Map(),display:{dirty:false,async save(){},discardChanges(){}},designer:{async flushProject(){}},
+    projectProfiles:new Map(),localStorage:{setItem(){}},
+    async acceptProject(value,session,offerWorkspaces){calls.push(['acceptProject',{value,offerWorkspaces}]);},
     saveQueue:Promise.resolve(),document:{documentElement:{dataset:{workspace:'build'}}},
     isDirty:()=>false,archivePreferences:()=>({}),renderTabs(){},async rememberSession(){},
     markArchiveDirty(){},clearArchiveDirty(){state.archiveDirty=false;},error(e){calls.push(['error',e.message]);},
     async call(action,p){calls.push([action,p]);if(action==='dirtyPrompt')return choice;
+      if(action==='projectArchiveDiscard')return {archive:'/missing/old.pv'};
       if(action==='projectArchiveSave'){if(failure)throw Error(failure);return result;}}
   };
   vm.createContext(state);vm.runInContext(lifecycle,state);
@@ -36,4 +39,12 @@ test('save failure keeps project open and shows the reason in a native dialog',a
   assert.equal(await h.close(),false);
   assert.equal(h.state.archiveDirty,true);
   assert.deepEqual(h.calls.find(([a])=>a==='saveError'),['saveError','Disk is full']);
+});
+
+test('Don’t save allows leaving a missing archive without optional workspace installation prompts',async()=>{
+  const h=harness({choice:1});
+  assert.equal(await h.close(),true);
+  assert.equal(h.state.archiveDirty,false);
+  assert.equal(h.calls.find(([a])=>a==='acceptProject')[1].offerWorkspaces,false);
+  assert.equal(h.calls.some(([a])=>a==='projectArchiveSave'),false);
 });

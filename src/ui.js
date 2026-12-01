@@ -559,12 +559,12 @@ async function canClose() {
     if(project?.archive){
       display.discardChanges();const restored=await call('projectArchiveDiscard');clearArchiveDirty(archiveRevision);
       projectProfiles.delete(project.primary);localStorage.setItem('pinway.projectProfiles',JSON.stringify(Object.fromEntries(projectProfiles)));
-      await acceptProject(restored);
+      await acceptProject(restored,undefined,false);
     }else discardDisplayOnClose = true;
   }
   return true;
 }
-async function acceptProject(value, session) {
+async function acceptProject(value, session, offerWorkspaces = true) {
   if (discardDisplayOnClose) { display.discardChanges(); discardDisplayOnClose = false; }
   clearTimeout(recoveryTimer);
   recoveryTimer = undefined;
@@ -654,7 +654,7 @@ async function acceptProject(value, session) {
     renderRecent();
     status('Готово');
   }
-  if(value?.archive){
+  if(value?.archive&&offerWorkspaces){
     for(const id of value.contains||[]){
       if(!['build','display'].includes(id))continue;
       if(!installation.has(id)&&!await installation.offer(id))continue;
@@ -1290,7 +1290,7 @@ async function loadWorkspace(id) {
 const designerOptions = { call, settings: () => $('settings-view').click(), projectActions: {
   new: () => newDialog(),
   open: () => changeProject(selectProject),
-  save: () => save(true),
+  save: () => save(true,true,true),
   export: exportProject,
   changed: markArchiveDirty
 }, onVisibility(active) {
@@ -1309,7 +1309,7 @@ const displayOptions = { call, preferences: () => preferences,
     return files.get(project.primary)?.state.sliceDoc() ?? await call('read',project.primary);
   },
   onNew: () => newDialog(), onOpen: () => changeProject(selectProject),
-  onChange: () => {markArchiveDirty();scheduleAutosave();}, onSave: () => save(true),
+  onChange: () => {markArchiveDirty();scheduleAutosave();}, onSave: () => save(true,true,true),
   onVisibility(active) {
     for (const id of ['workbench', 'toolbar', 'device-status', 'cursor', 'encoding']) $(id).hidden = active || !project;
     $('welcome').hidden = active || !!project;
@@ -1401,7 +1401,7 @@ async function shortcut(action) {
   if (action === 'open' && !$('entry-dialog').open) return changeProject(selectProject);
   if (action === 'close' && project) return changeProject(() => call('close'));
   if (action === 'save') {
-    try { if (project && !task && !changing) { await save(); status('Файл збережено', 'success'); } }
+    try { if (project && !task && !changing) { if(await save(false,true,true)!==false)status('Файл збережено', 'success'); } }
     catch (e) { error(e, true); }
   }
   if (action === 'quit' || action === 'window') {
