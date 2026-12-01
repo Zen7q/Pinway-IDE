@@ -511,16 +511,16 @@ async function openFile(file, location) {
   editor.focus();
   scheduleRecovery();
 }
-function save(all = false, syncArchive = true) {
+function save(all = false, syncArchive = true, recoverMissing = false) {
   const owner = project;
   const pending = saveQueue.then(() => {
     if (project !== owner) return;
-    return persistFiles(all,syncArchive);
+    return persistFiles(all,syncArchive,recoverMissing);
   });
   saveQueue = pending.catch(() => {});
   return pending;
 }
-async function persistFiles(all,syncArchive=true) {
+async function persistFiles(all,syncArchive=true,recoverMissing=false) {
   if (!project) return;
   if(project.archive&&!archiveDirty&&([...files.values()].some(isDirty)||display.dirty))markArchiveDirty(false);
   const archiveStamp=archiveRevision;
@@ -534,8 +534,9 @@ async function persistFiles(all,syncArchive=true) {
   await display.save();
   await designer.flushProject();
   if(project.archive&&syncArchive){
-    const saved=await call('projectArchiveSave',{preferences:archivePreferences(),workspace:document.documentElement.dataset.workspace||'code'});
-    if(saved){project.archiveHash=saved.archiveHash;project.preferences=saved.preferences;project.workspace=saved.workspace;project.contains=saved.contains;}
+    const saved=await call('projectArchiveSave',{preferences:archivePreferences(),workspace:document.documentElement.dataset.workspace||'code',recoverMissing});
+    if(saved?.cancelled)return false;
+    if(saved)Object.assign(project,saved);
     clearArchiveDirty(archiveStamp);
   }
   renderTabs();
@@ -546,7 +547,14 @@ async function canClose() {
   if (![...files.values()].some(isDirty) && !display.dirty && !archiveDirty) return true;
   const choice = await call('dirtyPrompt');
   if (choice === 2) return false;
-  if (choice === 0) await save(true);
+  if (choice === 0) {
+    try { if (await save(true,true,true) === false) return false; }
+    catch (e) {
+      error(e,true);
+      await call('saveError',e.message);
+      return false;
+    }
+  }
   else {
     if(project?.archive){
       display.discardChanges();const restored=await call('projectArchiveDiscard');clearArchiveDirty(archiveRevision);

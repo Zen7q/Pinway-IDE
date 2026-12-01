@@ -297,6 +297,19 @@ pub fn open(path: &Path, storage: &Path) -> Result<Project> {
     let _ = staging.keep();
     Ok(project)
 }
+/// Save a surviving working copy when its original archive has disappeared.
+pub fn save_as(project: &Project, destination: &Path, preferences: Value, view: &str) -> Result<Project> {
+    export(project, destination, preferences.clone(), view)?;
+    let mut result = project.clone();
+    result.archive = Some(fs::canonicalize(destination).map_err(err)?);
+    result.archive_hash = Some(fingerprint(destination)?);
+    result.preferences = preferences;
+    result.workspace = Some(workspace(view));
+    result.contains = [("build", "circuit.json"), ("display", "display.json")]
+        .into_iter().filter(|(_, file)| project.root.join(".pinway").join(file).is_file())
+        .map(|(id, _)| id.to_string()).collect();
+    Ok(result)
+}
 pub fn save(project: &Project, preferences: Value, view: &str) -> Result<Project> {
     let path = project
         .archive
@@ -414,6 +427,24 @@ mod tests {
             fs::read_to_string(&restored.primary).unwrap(),
             "updated firmware"
         );
+    }
+    #[test]
+    fn missing_archive_can_be_saved_to_a_new_location_and_saved_again() {
+        let temp = tempfile::tempdir().unwrap();
+        let project = projects::create(temp.path(), "Recovered", "original firmware").unwrap();
+        let old = temp.path().join("Original.pv");
+        export(&project, &old, Value::Null, "code").unwrap();
+        let working = open(&old, &temp.path().join("storage")).unwrap();
+        fs::remove_file(&old).unwrap();
+        fs::write(&working.primary, "edited firmware").unwrap();
+        assert!(save(&working, Value::Null, "code").is_err());
+        let destination = temp.path().join("Recovered.pv");
+        let rebound = save_as(&working, &destination, Value::Null, "build").unwrap();
+        assert!(!old.exists());
+        assert_eq!(rebound.archive.as_ref().unwrap(), &fs::canonicalize(&destination).unwrap());
+        let saved = save(&rebound, Value::Null, "code").unwrap();
+        let reopened = open(saved.archive.as_ref().unwrap(), &temp.path().join("reopened")).unwrap();
+        assert_eq!(fs::read_to_string(reopened.primary).unwrap(), "edited firmware");
     }
     #[test]
     fn malicious_archive_cannot_escape_or_overwrite_case_aliases() {

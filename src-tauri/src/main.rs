@@ -472,7 +472,19 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "projectArchiveSave" => {
             let project=host.project()?;
             if project.archive.is_none(){return Ok(Value::Null);}
-            let saved=project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"]))?;
+            let missing = project.archive.as_ref().is_some_and(|path| !path.exists());
+            let saved = if missing && p["recoverMissing"].as_bool() == Some(true) {
+                let Some(path) = pick(app.dialog().file().add_filter("Pinway project", &["pv"])
+                    .set_title("Save project — original .pv file is unavailable")
+                    .set_file_name(format!("{}.pv", project.name)).blocking_save_file())?
+                    else { return Ok(json!({"cancelled":true})); };
+                if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("pv")) {
+                    return Err("Choose a .pv filename.".into());
+                }
+                project_archive::save_as(&project, &path, p["preferences"].clone(), text(&p["workspace"]))?
+            } else {
+                project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"]))?
+            };
             remember_archive(&host,saved)
         },
         "create" => {
@@ -556,6 +568,11 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             app.opener()
                 .open_url(url.as_str(), None::<&str>)
                 .map_err(err)?;
+            Ok(Value::Null)
+        }
+        "saveError" => {
+            app.dialog().message(format!("Проєкт не закрито: не вдалося зберегти зміни.\n\n{}", text(&p)))
+                .title("Pinway IDE — Помилка збереження").blocking_show();
             Ok(Value::Null)
         }
         "dirtyPrompt" => {
