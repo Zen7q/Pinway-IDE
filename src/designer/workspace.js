@@ -52,7 +52,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const run=(op,p={})=>call('designer',{op,...p});
   const exportButton=controls.querySelector('[data-action=export-menu]'),exportMenu=document.createElement('div');
   exportMenu.className='popover design-export-menu';exportMenu.hidden=true;exportMenu.setAttribute('role','menu');
-  exportMenu.innerHTML='<button type=button data-action=export-project role=menuitem>Project (.pv)</button><button type=button data-action=export-png role=menuitem>Breadboard image (.png)</button><button type=button data-action=export role=menuitem>Vector image (.svg)</button>';
+  exportMenu.innerHTML='<button type=button data-action=export-project role=menuitem>Project (.pw)</button><button type=button data-action=export-png role=menuitem>Breadboard image (.png)</button><button type=button data-action=export role=menuitem>Vector image (.svg)</button>';
   controls.append(exportMenu);const closeExport=()=>{exportMenu.hidden=true;exportButton.setAttribute('aria-expanded','false');};
   document.addEventListener('pointerdown',e=>{if(!exportMenu.contains(e.target)&&!exportButton.contains(e.target))closeExport();});
   exportMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeExport();exportButton.focus();}if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const items=[...exportMenu.querySelectorAll('button')],i=items.indexOf(document.activeElement);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}});

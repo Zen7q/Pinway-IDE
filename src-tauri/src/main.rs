@@ -171,10 +171,10 @@ impl Host {
 }
 
 fn open_project(path:&Path,storage:&Path)->Result<Project> {
-    if path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")){project_archive::open(path,storage)}else{projects::open(path)}
+    if project_archive::supports(path){project_archive::open(path,storage)}else{projects::open(path)}
 }
 fn queue_open(app:&AppHandle,path:PathBuf) {
-    if !path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")||s.eq_ignore_ascii_case("ino")){return;}
+    if !(project_archive::supports(&path)||path.extension().is_some_and(|s|s.eq_ignore_ascii_case("ino"))){return;}
     if let Some(host)=app.try_state::<Host>() {
         *host.pending_open.lock().unwrap()=Some(path);emit(app,"openProject",Value::Null);
     }
@@ -443,8 +443,8 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "select" => match pick(
             app.dialog()
                 .file()
-                .add_filter("Pinway project or Arduino sketch", &["pv", "ino"])
-                .set_title("Open project · .pv or .ino")
+                .add_filter("Pinway project or Arduino sketch", &["pw", "pv", "ino"])
+                .set_title("Open project · .pw or .ino")
                 .blocking_pick_file(),
         )? {
             Some(file) => host.set_project(app, Some(open_project(&file,&host.storage)?)),
@@ -457,8 +457,8 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         },
         "projectExport" => {
             let project=host.project()?;
-            let Some(path)=pick(app.dialog().file().add_filter("Pinway project", &["pv"]).set_title("Export project").set_file_name(format!("{}.pv",project.name)).blocking_save_file())? else{return Ok(Value::Null);};
-            if !path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")){return Err("Choose a .pv filename.".into());}
+            let Some(path)=pick(app.dialog().file().add_filter("Pinway project", &["pw"]).set_title("Export project").set_file_name(format!("{}.pw",project.name)).blocking_save_file())? else{return Ok(Value::Null);};
+            if !path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pw")){return Err("Choose a .pw filename.".into());}
             let same=project.archive.as_ref().is_some_and(|existing| existing==&path || fs::canonicalize(&path).is_ok_and(|p|p==*existing));
             let saved=if same {
                 let saved=project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"]))?;
@@ -475,12 +475,12 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             let saved = match project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"])) {
                 Ok(saved) => saved,
                 Err(original_error) if p["recoverMissing"].as_bool() == Some(true) => {
-                    let Some(path) = pick(app.dialog().file().add_filter("Pinway project", &["pv"])
-                        .set_title("Save project — choose a new .pv location")
-                        .set_file_name(format!("{}.pv", project.name)).blocking_save_file())?
+                    let Some(path) = pick(app.dialog().file().add_filter("Pinway project", &["pw"])
+                        .set_title("Save project — choose a new .pw location")
+                        .set_file_name(format!("{}.pw", project.name)).blocking_save_file())?
                         else { return Ok(json!({"cancelled":true})); };
-                    if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("pv")) {
-                        return Err("Choose a .pv filename.".into());
+                    if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("pw")) {
+                        return Err("Choose a .pw filename.".into());
                     }
                     let same = project.archive.as_ref().is_some_and(|existing|
                         existing == &path || fs::canonicalize(&path).is_ok_and(|p| p == *existing));
@@ -758,10 +758,10 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         .build()?;
     let file = SubmenuBuilder::new(app, "Файл")
         .item(&item("new", "Новий проєкт", "CmdOrCtrl+N")?)
-        .item(&item("open", "Відкрити проєкт (.pv / .ino)…", "CmdOrCtrl+O")?)
+        .item(&item("open", "Відкрити проєкт (.pw / .ino)…", "CmdOrCtrl+O")?)
         .item(&item("quickOpen", "Швидко відкрити файл", "CmdOrCtrl+P")?)
         .item(&item("save", "Зберегти", "CmdOrCtrl+S")?)
-        .item(&item("exportProject", "Експортувати проєкт (.pv)…", "CmdOrCtrl+Shift+E")?)
+        .item(&item("exportProject", "Експортувати проєкт (.pw)…", "CmdOrCtrl+Shift+E")?)
         .item(&item("close", "Закрити проєкт", "CmdOrCtrl+Shift+W")?)
         .item(&item("window", "Закрити вікно", "CmdOrCtrl+W")?)
         .build()?;
@@ -844,7 +844,7 @@ fn main() {
                 }),
                 operation: Mutex::new(()),
                 monitor: Mutex::new(None),
-                pending_open: Mutex::new(std::env::args_os().skip(1).map(PathBuf::from).find(|p|p.extension().is_some_and(|s|s.eq_ignore_ascii_case("pv")||s.eq_ignore_ascii_case("ino")))),
+                pending_open: Mutex::new(std::env::args_os().skip(1).map(PathBuf::from).find(|p|project_archive::supports(p)||p.extension().is_some_and(|s|s.eq_ignore_ascii_case("ino")))),
             });
             app.set_menu(menu(app.handle())?)?;
             Ok(())

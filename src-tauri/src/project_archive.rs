@@ -1,4 +1,4 @@
-//! Portable .pv projects: firmware, project-owned workspace documents and artwork.
+//! Portable .pw projects: firmware, project-owned workspace documents and artwork.
 use crate::projects::{self, err, Project, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -10,6 +10,9 @@ use std::{
     path::{Path, PathBuf},
 };
 use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
+pub fn supports(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pw") || ext.eq_ignore_ascii_case("pv"))
+}
 const LIMIT: u64 = 128 * 1024 * 1024;
 const FILE_LIMIT: u64 = 32 * 1024 * 1024;
 const MANIFEST: &str = "pinway-project.json";
@@ -62,7 +65,7 @@ fn ignored(name: &str, metadata: bool) -> bool {
             name,
             "node_modules" | "target" | "build" | "dist" | "__pycache__"
         )
-        || name.to_ascii_lowercase().ends_with(".pv")
+        || supports(Path::new(name))
         || name.ends_with(".bak")
 }
 fn inventory(root: &Path) -> Result<Vec<PathBuf>> {
@@ -102,7 +105,7 @@ fn inventory(root: &Path) -> Result<Vec<PathBuf>> {
 pub fn fingerprint(path: &Path) -> Result<String> {
     let meta = fs::metadata(path).map_err(err)?;
     if !meta.is_file() || meta.len() > LIMIT {
-        return Err("Choose a regular .pv project file below 128 MB.".into());
+        return Err("Choose a regular .pw project file below 128 MB.".into());
     }
     let mut file = fs::File::open(path).map_err(err)?;
     let mut digest = Sha256::new();
@@ -201,18 +204,18 @@ pub fn export(project: &Project, destination: &Path, preferences: Value, view: &
 pub fn open(path: &Path, storage: &Path) -> Result<Project> {
     let archive = fs::canonicalize(path).map_err(err)?;
     if fs::metadata(&archive).map_err(err)?.len() > LIMIT {
-        return Err("The .pv project exceeds 128 MB.".into());
+        return Err("The .pw project exceeds 128 MB.".into());
     }
     let hash = fingerprint(&archive)?;
     let mut zip = ZipArchive::new(fs::File::open(&archive).map_err(err)?)
-        .map_err(|_| "This is not a valid Pinway .pv project.".to_string())?;
+        .map_err(|_| "This is not a valid Pinway .pw project.".to_string())?;
     if zip.len() > 4097 {
         return Err("The project contains too many files.".into());
     }
     let manifest: Manifest = {
         let entry = zip
             .by_name(MANIFEST)
-            .map_err(|_| "The .pv project has no Pinway manifest.".to_string())?;
+            .map_err(|_| "The .pw project has no Pinway manifest.".to_string())?;
         if entry.size() > 65536 {
             return Err("The project manifest is too large.".into());
         }
@@ -238,13 +241,13 @@ pub fn open(path: &Path, storage: &Path) -> Result<Project> {
             || entry.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000)
             || entry.size() > FILE_LIMIT
         {
-            return Err("Duplicate, linked or oversized file in the .pv project.".into());
+            return Err("Duplicate, linked or oversized file in the .pw project.".into());
         }
         if name != MANIFEST
             && name != "project"
             && !name.strip_prefix("project/").is_some_and(safe_relative)
         {
-            return Err("Unsafe path in the .pv project.".into());
+            return Err("Unsafe path in the .pw project.".into());
         }
         total += entry.size();
         if total > LIMIT {
@@ -254,7 +257,7 @@ pub fn open(path: &Path, storage: &Path) -> Result<Project> {
     let parent = storage.join("projects");
     fs::create_dir_all(&parent).map_err(err)?;
     let staging = tempfile::Builder::new()
-        .prefix("pv-")
+        .prefix("pw-")
         .tempdir_in(&parent)
         .map_err(err)?;
     let root = staging.path().join(&manifest.name);
@@ -314,13 +317,13 @@ pub fn save(project: &Project, preferences: Value, view: &str) -> Result<Project
     let path = project
         .archive
         .as_ref()
-        .ok_or("Export this project as .pv first.")?;
+        .ok_or("Export this project as .pw first.")?;
     let original_hash = fingerprint(path).map_err(|_| {
-        "Cannot read the original .pv file. Use Export project to save a separate copy.".to_string()
+        "Cannot read the original project file. Use Export project to save a separate copy.".to_string()
     })?;
     if project.archive_hash.as_deref() != Some(original_hash.as_str()) {
         return Err(
-            "The .pv file changed outside Pinway. Use Export project to save a separate copy."
+            "The project file changed outside Pinway. Use Export project to save a separate copy."
                 .into(),
         );
     }
@@ -340,14 +343,14 @@ pub fn discard(project: &Project, storage: &Path) -> Result<Project> {
     let path = project
         .archive
         .as_ref()
-        .ok_or("This project is not a .pv document.")?;
+        .ok_or("This project is not a Pinway document.")?;
     // There is no saved document to restore when its source has disappeared.
     // Keep the working copy on disk so "Don't save" can leave the project safely.
     if !path.exists() { return Ok(project.clone()); }
     let root = fs::canonicalize(&project.root).map_err(err)?;
     let managed = fs::canonicalize(storage.join("projects")).map_err(err)?;
     if !root.starts_with(&managed) {
-        return Err("Only a managed .pv working copy can be restored.".into());
+        return Err("Only a managed Pinway working copy can be restored.".into());
     }
     let mut restored = open(path, storage)?;
     let primary = restored
@@ -401,7 +404,7 @@ mod tests {
         ] {
             fs::write(project.root.join(name), data).unwrap();
         }
-        let archive = temp.path().join("Example.pv");
+        let archive = temp.path().join("Example.pw");
         let prefs = json!({"board":"esp32:esp32:esp32c3"});
         export(&project, &archive, prefs.clone(), "build").unwrap();
         let storage = temp.path().join("storage");
@@ -438,19 +441,35 @@ mod tests {
         let old = temp.path().join("Original.pv");
         export(&project, &old, Value::Null, "code").unwrap();
         let working = open(&old, &temp.path().join("storage")).unwrap();
+        assert!(supports(&old));
         fs::remove_file(&old).unwrap();
         fs::write(&working.primary, "edited firmware").unwrap();
         assert!(save(&working, Value::Null, "code").is_err());
         let preserved = discard(&working, &temp.path().join("storage")).unwrap();
         assert_eq!(preserved.root, working.root);
         assert_eq!(fs::read_to_string(&preserved.primary).unwrap(), "edited firmware");
-        let destination = temp.path().join("Recovered.pv");
+        let destination = temp.path().join("Recovered.pw");
         let rebound = save_as(&working, &destination, Value::Null, "build").unwrap();
         assert!(!old.exists());
         assert_eq!(rebound.archive.as_ref().unwrap(), &fs::canonicalize(&destination).unwrap());
         let saved = save(&rebound, Value::Null, "code").unwrap();
         let reopened = open(saved.archive.as_ref().unwrap(), &temp.path().join("reopened")).unwrap();
         assert_eq!(fs::read_to_string(reopened.primary).unwrap(), "edited firmware");
+    }
+    #[test]
+    fn pw_is_primary_and_pv_projects_remain_compatible() {
+        assert!(supports(Path::new("Example.PW")));
+        assert!(supports(Path::new("Old.pv")));
+        assert!(!supports(Path::new("Sketch.ino")));
+        assert!(ignored("nested.pw",false));
+        assert!(ignored("nested.PV",false));
+        let temp=tempfile::tempdir().unwrap();
+        let project=projects::create(temp.path(),"Legacy","firmware").unwrap();
+        let old=temp.path().join("Legacy.pv");
+        export(&project,&old,Value::Null,"code").unwrap();
+        let loaded=open(&old,&temp.path().join("storage")).unwrap();
+        let saved=save(&loaded,Value::Null,"code").unwrap();
+        assert_eq!(saved.archive.as_ref().unwrap(),&fs::canonicalize(&old).unwrap());
     }
     #[test]
     fn malicious_archive_cannot_escape_or_overwrite_case_aliases() {
@@ -462,7 +481,7 @@ mod tests {
             "project/demo.ino",
             "project/NUL.txt",
         ] {
-            let path = temp.path().join("Bad.pv");
+            let path = temp.path().join("Bad.pw");
             let mut zip = ZipWriter::new(fs::File::create(&path).unwrap());
             let opts = SimpleFileOptions::default();
             zip.start_file(MANIFEST, opts).unwrap();
