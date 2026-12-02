@@ -181,7 +181,8 @@ fn queue_open(app:&AppHandle,path:PathBuf) {
 }
 fn remember_archive(host:&Host,project:Project)->Result<Value> {
     let mut session=host.session.lock().unwrap();
-    for recent in &mut session.recent {if recent.primary==project.primary{*recent=project.clone();}}
+    let previous=session.project.as_ref().map(|p|p.primary.clone());
+    for recent in &mut session.recent {if recent.primary==project.primary||previous.as_ref()==Some(&recent.primary){*recent=project.clone();}}
     session.project=Some(project.clone());
     projects::atomic_write(&host.storage.join("recent.json"),&serde_json::to_vec(&session.recent).map_err(err)?,false)?;
     value(project)
@@ -536,6 +537,24 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             text(&p["name"]),
             p["folder"].as_bool().unwrap_or(false),
         ),
+        "renameEntry" => {
+            let current=host.project()?;
+            let (updated,path)=projects::rename_entry(&current,Path::new(text(&p["path"])),text(&p["name"]))?;
+            if let Err(message)=remember_archive(&host,updated.clone()) { emit(app,"console",json!(format!("\nНе вдалося оновити список проєктів: {message}\n"))); }
+            Ok(json!({"path":path,"project":updated}))
+        }
+        "trashEntry" => {
+            let project=host.project()?;
+            let path=projects::removable_entry(&project,Path::new(text(&p)))?;
+            if !app.dialog().message(format!("Перемістити «{}» до Кошика?\nЙого можна відновити з Кошика системи.",path.file_name().unwrap_or_default().to_string_lossy()))
+                .title("Pinway IDE").parent(window).buttons(MessageDialogButtons::OkCancelCustom("До Кошика".into(),"Скасувати".into())).blocking_show() { return Ok(json!(false)); }
+            trash::delete(projects::removable_entry(&project,&path)?).map_err(err)?;
+            Ok(json!(true))
+        }
+        "revealEntry" => {
+            let path=projects::mutable_entry(&host.project()?,Path::new(text(&p)))?;
+            app.opener().reveal_item_in_dir(path).map_err(err)?;Ok(Value::Null)
+        }
         "read" => value(
             fs::read_to_string(projects::checked(
                 &host.project()?,
@@ -576,13 +595,14 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         }
         "saveError" => {
             app.dialog().message(format!("Проєкт не закрито: не вдалося зберегти зміни.\n\n{}", text(&p)))
-                .title("Pinway IDE — Помилка збереження").blocking_show();
+                .title("Pinway IDE — Помилка збереження").parent(window).blocking_show();
             Ok(Value::Null)
         }
         "dirtyPrompt" => {
             let result = app
                 .dialog()
                 .message("Зберегти зміни в проєкті?")
+                .parent(window)
                 .title("Pinway IDE")
                 .buttons(MessageDialogButtons::YesNoCancelCustom(
                     "Зберегти".into(),
@@ -763,7 +783,8 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         .item(&item("save", "Зберегти", "CmdOrCtrl+S")?)
         .item(&item("exportProject", "Експортувати проєкт (.pw)…", "CmdOrCtrl+Shift+E")?)
         .item(&item("close", "Закрити проєкт", "CmdOrCtrl+Shift+W")?)
-        .item(&item("window", "Закрити вікно", "CmdOrCtrl+W")?)
+        .item(&item("closeTab", "Закрити вкладку", "CmdOrCtrl+W")?)
+        .item(&MenuItemBuilder::with_id("window", "Закрити вікно").build(app)?)
         .build()?;
     let edit = SubmenuBuilder::new(app, "Редагування")
         .undo()

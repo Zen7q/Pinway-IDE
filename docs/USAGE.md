@@ -62,3 +62,6 @@ Layouts are saved in `.pinway/display.json`. Supported profiles can generate dri
 See the [display catalog](display-catalog.md) for supported profiles and the [Waveshare guide](waveshare.md) for the 1.69-inch touch display workflow.
 
 Legacy `.pv` project files remain readable; new exports use `.pw`.
+
+
+In Code, use the **⋯** menu beside a file or folder (or right-click it) to rename it, reveal it in the system file manager, or move it to the system Trash. Existing names are never overwritten. The primary `.ino` can be renamed, but remains required by the project and cannot be trashed from this menu. Close editor tabs with **×**, middle-click, or Command/Control-W; unsaved changes prompt before closing. Closing a tab does not delete the file. The Files, Libraries and Settings controls are at the bottom of the Code sidebar.

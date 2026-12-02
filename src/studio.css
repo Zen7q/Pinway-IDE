@@ -406,3 +406,21 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
   .chrome>.update-badge {font-size:0;width:26px;min-width:26px;padding:0}
   .chrome>.update-badge::after {content:'↑';font-size:16px}
 }
+
+/* Code activity controls stay at the foot of the sidebar. */
+#sidebar .side-views,[data-host=tauri] #sidebar .side-views {order:10;margin-top:auto;border-bottom:0;border-top:1px solid var(--border);flex-shrink:0}
+#sidebar .tree-entry {display:flex;align-items:center;gap:2px;min-width:0}
+#sidebar .tree-entry .tree-node {flex:1;min-width:0;width:0}
+.tree-more {flex:none;width:24px;height:28px;padding:0;border-radius:5px;color:var(--sub);font-size:20px;line-height:1}
+.tree-more:hover,.tree-more:focus-visible {background:var(--hover);color:var(--text)}
+.file-actions-menu {position:fixed;z-index:500;width:190px;padding:5px;border:1px solid var(--control-border);border-radius:8px;background:var(--surface);box-shadow:0 8px 26px #0005}
+.file-actions-menu button {display:block;width:100%;padding:8px 10px;text-align:left;border-radius:5px;font:inherit;font-size:12px;color:var(--text)}
+.file-actions-menu button:hover:not(:disabled),.file-actions-menu button:focus-visible {background:var(--hover)}
+.file-actions-menu button:disabled {opacity:.4}
+#tabs .file-tab {padding:0 5px 0 0;gap:2px;flex:none}
+.file-tab-label {display:flex;align-items:center;gap:7px;min-width:0;max-width:230px;padding:8px 6px 8px 10px;color:inherit;font:inherit}
+.file-tab-name {overflow:hidden;text-overflow:ellipsis}
+.file-tab-close {display:grid;place-items:center;flex:none;width:24px;height:24px;padding:5px;border-radius:4px;color:var(--sub)}
+.file-tab-close svg {width:12px;height:12px}
+.file-tab-close:hover,.file-tab-close:focus-visible {background:var(--hover);color:var(--text)}
+.editor-empty {padding:26px;color:var(--sub);font-size:13px}

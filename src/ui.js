@@ -386,15 +386,83 @@ function isDirty(doc) { return doc.state.sliceDoc() !== doc.saved; }
 function renderTabs() {
   $('tabs').replaceChildren();
   for (const [file, doc] of files) {
-    const name = button('file-tab' + (file === activeFile ? ' active' : ''), '', () => void openFile(file).catch(error));
-    const changed = node('span', 'dirty-dot');
-    changed.hidden = !isDirty(doc);
-    changed.title = 'Незбережені зміни';
-    name.append(icon('code'), node('span', '', basename(file)), changed);
-    name.title = file;
-    name.setAttribute('aria-current', file === activeFile ? 'true' : 'false');
-    $('tabs').append(name);
+    const tab=node('div','file-tab'+(file===activeFile?' active':''));
+    const name=button('file-tab-label','',()=>void openFile(file).catch(error));
+    const changed=node('span','dirty-dot');changed.hidden=!isDirty(doc);changed.title='Незбережені зміни';
+    name.append(icon('code'),node('span','file-tab-name',basename(file)),changed);name.title=file;
+    name.setAttribute('aria-current',file===activeFile?'true':'false');
+    const close=button('file-tab-close','',()=>void closeFile(file).catch(error));
+    close.append(icon('x'));close.title='Закрити '+basename(file);close.setAttribute('aria-label',close.title);
+    tab.append(name,close);tab.onauxclick=e=>{if(e.button===1){e.preventDefault();void closeFile(file).catch(error);}};
+    $('tabs').append(tab);
   }
+}
+function emptyEditor() {
+  editor?.destroy();editor=activeFile=undefined;++openTicket;
+  $('editor').replaceChildren(node('p','editor-empty','Виберіть файл у боковій панелі, щоб відкрити його.'));
+  $('breadcrumb').textContent=project?.name||'';$('cursor').textContent='';renderTabs();renderTree();
+}
+async function closeFile(file) {
+  if(task||changing||!files.has(file))return;
+  changing=true;
+  try {
+    if(isDirty(files.get(file))){const choice=await call('dirtyPrompt');if(choice===2)return;if(choice===0){if(await save(true,true,true)===false)return;if(isDirty(files.get(file)))return;}}
+    const keys=[...files.keys()],index=keys.indexOf(file);files.delete(file);delete orphanDrafts[file];
+    if(activeFile===file){const remaining=[...files.keys()];if(remaining.length)await openFile(remaining[Math.max(0,index-1)]||remaining[0]);else emptyEditor();}
+    renderTabs();await rememberSession();
+  }finally{changing=false;}
+}
+const within=(file,parent)=>file===parent||file.startsWith(parent+'/')||file.startsWith(parent+'\\');
+let fileMenu,fileMenuAnchor;
+function closeFileMenu(){fileMenu?.remove();fileMenu=null;}
+function showFileMenu(child,anchor){
+  closeFileMenu();if(changing||task)return;
+  const menu=node('div','file-actions-menu');fileMenu=menu;fileMenuAnchor=anchor;menu.setAttribute('role','menu');
+  for(const [label,action] of [
+    ['Перейменувати',()=>openRenameDialog(child)],
+    ['Показати у папці',()=>call('revealEntry',child.path)],
+    ['Перемістити до Кошика',()=>trashEntry(child)]]){
+    const item=button('',label,()=>{closeFileMenu();Promise.resolve().then(action).catch(error);});item.setAttribute('role','menuitem');
+    if(label==='Перемістити до Кошика'&&within(project.primary,child.path)){item.disabled=true;item.title='Основний скетч потрібен проєкту';}
+    menu.append(item);
+  }
+  menu.onkeydown=e=>{if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const rows=[...menu.querySelectorAll('button:not(:disabled)')],n=rows.indexOf(document.activeElement);rows[e.key==='Home'?0:e.key==='End'?rows.length-1:(n+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length]?.focus();}};
+  document.body.append(menu);const r=anchor.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(r.right-190,innerWidth-198))+'px';menu.style.top=Math.min(r.bottom+4,innerHeight-menu.offsetHeight-8)+'px';
+  menu.querySelector('button').focus();
+}
+document.addEventListener('pointerdown',e=>{if(fileMenu&&!fileMenu.contains(e.target)&&!e.target.closest('.tree-more'))closeFileMenu();});
+document.addEventListener('keydown',e=>{if(fileMenu&&e.key==='Escape'){e.preventDefault();closeFileMenu();if(fileMenuAnchor?.isConnected)fileMenuAnchor.focus();}});
+async function refreshTree(){const expanded=[...folders.keys()];folders.clear();await loadFolder(project.root);for(const path of expanded)if(path!==project.root)try{await loadFolder(path);}catch{}renderTree();}
+async function applyRename(oldPath,result){
+  const rebase=path=>path&&within(path,oldPath)?result.path+path.slice(oldPath.length):path;
+  const oldPrimary=project.primary,selected=rebase(activeFile),opened=[...files];
+  editor?.destroy();editor=undefined;files.clear();++openTicket;
+  Object.assign(project,result.project);
+  for(const [file,doc] of opened){const path=rebase(file);const cpp=p=>/\.(ino|pde|c|cc|cpp|cxx|h|hh|hpp)$/i.test(p);files.set(path,cpp(path)===cpp(file)?doc:{state:createState(path,doc.state.sliceDoc()),saved:doc.saved});}
+  selectedFolder=rebase(selectedFolder);orphanDrafts=Object.fromEntries(Object.entries(orphanDrafts).map(([p,d])=>[rebase(p),d]));
+  const expanded=[...folders.keys()].map(rebase);folders.clear();for(const path of expanded)try{await loadFolder(path);}catch{}
+  if(!folders.has(project.root))await loadFolder(project.root);
+  if(oldPrimary!==project.primary){
+    if(projectProfiles.has(oldPrimary)){projectProfiles.set(project.primary,projectProfiles.get(oldPrimary));projectProfiles.delete(oldPrimary);localStorage.setItem('pinway.projectProfiles',JSON.stringify(Object.fromEntries(projectProfiles)));}
+    localStorage.removeItem('pinway.archiveDirty.'+oldPrimary);
+  }
+  report=report.map(d=>({...d,file:rebase(d.file)}));buildSnapshots=new Map([...buildSnapshots].map(([p,v])=>[rebase(p),v]));
+  $('caption').textContent=!designer.active&&!display.active?project.name:'';
+  markArchiveDirty();if(selected&&files.has(selected))await openFile(selected);else emptyEditor();
+  renderTabs();renderTree();await rememberSession();
+}
+async function trashEntry(child){
+  if(changing||task)return;changing=true;
+  try{
+    const affected=[...files.keys()].filter(p=>within(p,child.path));
+    if(affected.some(p=>isDirty(files.get(p)))){const choice=await call('dirtyPrompt');if(choice===2)return;if(choice===0&&await save(true,true,true)===false)return;}
+    await saveQueue;if(!await call('trashEntry',child.path))return;
+    for(const p of affected){files.delete(p);delete orphanDrafts[p];}
+    if(within(selectedFolder||'',child.path))selectedFolder=dirname(child.path);
+    for(const p of [...folders.keys()])if(within(p,child.path))folders.delete(p);
+    if(activeFile&&within(activeFile,child.path)){if(files.size)await openFile(files.keys().next().value);else emptyEditor();}
+    markArchiveDirty();await refreshTree();renderTabs();await rememberSession();status('Переміщено до Кошика','success');
+  }finally{changing=false;}
 }
 async function loadFolder(dir) { folders.set(dir, await call('children', dir)); }
 function renderTree() {
@@ -418,7 +486,11 @@ function renderTree() {
       row.disabled = !child.folder && !child.editable;
       row.append(icon(child.folder ? folders.has(child.path) ? 'down' : 'chevron' : 'code'), node('span', '', child.name));
       if (child.folder) row.setAttribute('aria-expanded', folders.has(child.path));
-      fragment.append(row);
+      const wrapper=node('div','tree-entry');
+      const more=button('tree-more','⋯',e=>{e.stopPropagation();showFileMenu(child,more);});
+      more.title='Дії: '+child.name;more.setAttribute('aria-label',more.title);more.setAttribute('aria-haspopup','menu');
+      wrapper.append(row,more);wrapper.oncontextmenu=e=>{e.preventDefault();showFileMenu(child,more);};
+      fragment.append(wrapper);
       if (child.folder && folders.has(child.path)) {
         const nested = node('div', 'tree-indent');
         nested.append(group(child.path));
@@ -457,11 +529,12 @@ function createState(file, content) {
       ...(/\.(ino|pde|c|cc|cpp|cxx|h|hh|hpp)$/i.test(file) ? [cpp(), completionMode.of(arduinoComplete())] : []),
       lintGutter(), editorWrapping.of(preferences.wrap ? EditorView.lineWrapping : []),
       EditorView.updateListener.of(update => {
-        const doc = files.get(file);
-        if (!doc) return;
+        const entry=[...files].find(([,doc])=>doc.state===update.startState);
+        if (!entry) return;
+        const [currentFile,doc]=entry;
         const wasDirty = isDirty(doc);
         doc.state = update.state;
-        if (activeFile === file) {
+        if (activeFile === currentFile) {
           if (update.docChanged && wasDirty !== isDirty(doc)) renderTabs();
           if (update.docChanged || update.selectionSet) cursor(update.state);
           if (update.docChanged) { markArchiveDirty();scheduleRecovery(); scheduleAutosave(); void display.refreshCode(); }
@@ -494,7 +567,7 @@ async function openFile(file, location) {
   }
   activeFile = file;
   selectedFolder = dirname(file);
-  if (!editor) editor = new EditorView({ state: doc.state, parent: $('editor') });
+  if (!editor) { $('editor').replaceChildren();editor = new EditorView({ state: doc.state, parent: $('editor') }); }
   else editor.setState(doc.state);
   if (/\.(ino|pde|c|cc|cpp|cxx|h|hh|hpp)$/i.test(file)) editor.dispatch({ effects: completionMode.reconfigure(arduinoComplete()) });
   $('breadcrumb').textContent = [project.name, ...file.slice(project.root.length + 1).split(/[\\/]/)].join('  ›  ');
@@ -709,6 +782,7 @@ function newDialog() {
 }
 
 function closeMenus() {
+  closeFileMenu();
   closeToolsPicker();
   for (const name of ['board', 'tools']) {
     $(name + '-menu').hidden = true;
@@ -1387,6 +1461,7 @@ workspaceSwitch.onkeydown = e => {
 };
 async function shortcut(action) {
   if(action==='exportProject')return exportProject();
+  if(action==='closeTab'){if(activeFile&&!designer.active&&!display.active)return closeFile(activeFile);return shortcut('window');}
   if (action === 'settings' || action === 'updates') {
     $('settings-view').click();
     if (action === 'updates') $('update-check').click();
@@ -1518,7 +1593,8 @@ let entryTarget;
 function openEntryDialog(folder) {
   if (!project || changing || task) return;
   const parent = selectedFolder || project.root;
-  entryTarget = { parent, folder };
+  entryTarget = { parent, folder, owner:project };
+  $('entry-create').textContent='Створити';
   $('entry-form').reset();
   $('entry-error').hidden = true;
   $('entry-title').textContent = folder ? 'Нова папка' : 'Новий файл';
@@ -1526,6 +1602,13 @@ function openEntryDialog(folder) {
   $('entry-location').textContent = basename(project.root) + parent.slice(project.root.length);
   $('entry-dialog').showModal();
   $('entry-name').focus();
+}
+function openRenameDialog(child){
+  if(!project||changing||task)return;
+  entryTarget={mode:'rename',child,owner:project};$('entry-form').reset();$('entry-error').hidden=true;
+  $('entry-title').textContent='Перейменувати';$('entry-create').textContent='Перейменувати';
+  $('entry-location').textContent=child.path;$('entry-name').value=child.name;
+  $('entry-dialog').showModal();$('entry-name').focus();$('entry-name').setSelectionRange(0,child.folder?child.name.length:child.name.lastIndexOf('.')>0?child.name.lastIndexOf('.'):child.name.length);
 }
 $('new-file').onclick = () => openEntryDialog(false);
 $('new-folder').onclick = () => openEntryDialog(true);
@@ -1536,6 +1619,12 @@ $('entry-form').onsubmit = async event => {
   $('entry-create').disabled = true;
   $('entry-error').hidden = true;
   try {
+    if(entryTarget.owner!==project)throw Error('Проєкт змінився. Відкрийте меню ще раз.');
+    if(entryTarget.mode==='rename'){
+      await saveQueue;
+      const result=await call('renameEntry',{path:entryTarget.child.path,name:$('entry-name').value.trim()});
+      $('entry-dialog').close();await applyRename(entryTarget.child.path,result);status('Перейменовано','success');return;
+    }
     const { parent, folder } = entryTarget;
     const entry = await call('createEntry', { parent, folder, name: $('entry-name').value.trim() });
     $('entry-dialog').close();

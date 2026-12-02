@@ -230,6 +230,40 @@ pub fn create_entry(project: &Project, parent: &Path, name: &str, folder: bool) 
     Ok(json!({"path":destination,"editable":!folder && editable(&destination)}))
 }
 
+/// A visible entry inside this project, never a link or the project root.
+pub fn mutable_entry(project: &Project, path: &Path) -> Result<PathBuf> {
+    if fs::symlink_metadata(path).map_err(err)?.file_type().is_symlink() {
+        return Err("Посилання не можна змінювати через дерево проєкту.".into());
+    }
+    let actual=fs::canonicalize(path).map_err(err)?;
+    let relative=actual.strip_prefix(&project.root).map_err(|_| "Елемент поза проєктом.")?;
+    if relative.as_os_str().is_empty() || relative.components().any(|c| ignored(&c.as_os_str().to_string_lossy())) {
+        return Err("Корінь і службові файли проєкту змінювати не можна.".into());
+    }
+    Ok(actual)
+}
+pub fn rename_entry(project: &Project, path: &Path, name: &str) -> Result<(Project, PathBuf)> {
+    let source=mutable_entry(project,path)?;
+    if name.trim().is_empty() || name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+        || name.chars().any(char::is_control) || ignored(name) || name.ends_with(['.', ' ']) {
+        return Err("Введіть коректну назву без роздільників шляху.".into());
+    }
+    let destination=source.parent().ok_or("Папка недоступна.")?.join(name);
+    if destination==source { return Ok((project.clone(),source)); }
+    if destination.try_exists().map_err(err)? && fs::canonicalize(&destination).ok().as_ref()!=Some(&source) { return Err("Елемент із такою назвою вже існує.".into()); }
+    if source==project.primary && extension(&destination)!="ino" { return Err("Основний скетч повинен мати розширення .ino.".into()); }
+    fs::rename(&source,&destination).map_err(err)?;
+    let rebase=|path:&PathBuf| if path==&source {destination.clone()}else{path.strip_prefix(&source).map(|p| destination.join(p)).unwrap_or_else(|_|path.clone())};
+    let mut updated=project.clone();updated.primary=rebase(&updated.primary);updated.selected=rebase(&updated.selected);
+    if updated.primary!=project.primary { updated.name=updated.primary.file_stem().unwrap_or_default().to_string_lossy().into_owned(); }
+    Ok((updated,destination))
+}
+pub fn removable_entry(project:&Project,path:&Path)->Result<PathBuf> {
+    let path=mutable_entry(project,path)?;
+    if project.primary.starts_with(&path) { return Err("Основний скетч потрібен проєкту. Його можна перейменувати.".into()); }
+    Ok(path)
+}
+
 pub fn atomic_write(file: &Path, bytes: &[u8], preserve_permissions: bool) -> Result<()> {
     let mut staged =
         NamedTempFile::new_in(file.parent().ok_or("Папка файлу недоступна.")?).map_err(err)?;
@@ -439,6 +473,29 @@ mod tests {
         assert_eq!(opened.selected, extra);
     }
 
+    #[test]
+    fn file_tree_rename_preserves_content_and_protects_project_boundaries() {
+        let temp=tempfile::tempdir().unwrap();
+        let project=create(temp.path(),"Files",SKETCH_SOURCE).unwrap();
+        let folder=project.root.join("src");fs::create_dir(&folder).unwrap();
+        let helper=folder.join("helper.h");fs::write(&helper,"#define TEST 1").unwrap();
+        let (_,renamed)=rename_entry(&project,&helper,"renamed.h").unwrap();
+        assert_eq!(fs::read_to_string(&renamed).unwrap(),"#define TEST 1");
+        assert!(!helper.exists());
+        assert!(rename_entry(&project,&renamed,"../escape.h").is_err());
+        fs::write(folder.join("exists.h"),"keep").unwrap();
+        assert!(rename_entry(&project,&renamed,"exists.h").is_err());
+        assert_eq!(fs::read_to_string(folder.join("exists.h")).unwrap(),"keep");
+        assert!(removable_entry(&project,&project.primary).is_err());
+        assert!(removable_entry(&project,&project.root).is_err());
+        assert!(removable_entry(&project,&renamed).is_ok());
+        let outside=temp.path().join("outside.h");fs::write(&outside,"outside").unwrap();
+        assert!(rename_entry(&project,&outside,"bad.h").is_err());
+        let (updated,path)=rename_entry(&project,&project.primary,"Renamed.ino").unwrap();
+        assert_eq!(updated.primary,path);assert_eq!(updated.name,"Renamed");
+        assert_eq!(fs::read_to_string(&updated.primary).unwrap(),SKETCH_SOURCE);
+        assert!(removable_entry(&updated,&updated.primary).is_err());
+    }
     #[cfg(unix)]
     #[test]
     fn project_tree_and_editor_exclude_links_outside_the_project() {
