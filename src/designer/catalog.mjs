@@ -40,13 +40,18 @@ export function catalogLocation(def){
   return ['components','other'];
 }
 export function catalogTitle(path){const section=root(path[0]);return path.length===1?section?.title:section?.children.find(c=>c[0]===path[1])?.[1];}
+export const catalogVisible = def => !['uno','esp32'].includes(def.kind);
+const searchable = text => String(text).toLowerCase().replace(/[^a-z0-9\u0400-\u04ff]/g,'');
 export function catalogItems(definitions,path=[],query=''){
   const q=query.trim().toLowerCase();
+  const terms=q.split(/\s+/).map(searchable).filter(Boolean);
   return definitions.filter(def=>{
+    if(!catalogVisible(def))return false;
     const location=catalogLocation(def);
     if(!q)return path.every((id,i)=>location[i]===id);
     const section=root(location[0]);
-    return [def.title,def.group,section.title,section.keywords,catalogTitle(location)].join(' ').toLowerCase().includes(q);
+    const haystack=searchable([def.title,def.group,section.title,section.keywords,catalogTitle(location)].join(' '));
+    return terms.every(term=>haystack.includes(term));
   });
 }
 export function catalogSections(definitions,path=[]){

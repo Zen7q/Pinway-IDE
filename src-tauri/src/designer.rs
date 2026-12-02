@@ -104,8 +104,12 @@ struct BoardIllustration {
 fn board_illustrations() -> &'static Vec<BoardIllustration> {
     static BOARDS: std::sync::OnceLock<Vec<BoardIllustration>> = std::sync::OnceLock::new();
     BOARDS.get_or_init(|| {
-        serde_json::from_str(include_str!("../../assets/build-boards/catalog.json"))
-            .expect("bundled board catalog")
+        let mut boards: Vec<BoardIllustration> = serde_json::from_str(include_str!("../../assets/build-boards/catalog.json"))
+            .expect("bundled board catalog");
+        let esp: Vec<BoardIllustration> = serde_json::from_str(include_str!("../../assets/build-esp/catalog.json"))
+            .expect("ESP board catalog");
+        boards.extend(esp);
+        boards
     })
 }
 pub fn library() -> Vec<Definition> {
@@ -675,6 +679,24 @@ mod tests {
         c.parts[0].poses.get_mut("pcb").unwrap().angle = 90;
         assert!(validate(&c).is_ok());
         assert!(together(&networks(&c), ("a", "A"), ("b", "1")));
+    }
+    #[test]
+    fn common_esp_boards_have_real_headers_and_legacy_projects_still_load() {
+        let defs = library();
+        for (kind, count) in [("board-esp32-devkit-v1",30),("board-esp32-devkitc-v4",38),
+            ("board-esp32-c3-devkitc-02",30),("board-esp32-c3-supermini",16),
+            ("board-esp32-s3-devkitc-1",44),("board-esp32-s3-supermini",18),
+            ("board-seeed-xiao-esp32c5",14),("board-seeed-xiao-esp32c3",14),
+            ("board-seeed-xiao-esp32s3",14),("board-seeed-xiao-esp32c6",14)] {
+            let def = defs.iter().find(|d| d.kind == kind).unwrap();
+            assert_eq!(def.shapes["breadboard"].terminals.len(),count);
+        }
+        let c = circuit(vec![part("uno","old-uno",0.,0.),part("esp32","old-esp",300.,0.),
+            part("board-esp32-devkitc-v4","new-esp",500.,0.)]);
+        assert!(validate(&c).is_ok());
+        let nets = networks(&c);
+        assert!(together(&nets,("new-esp","GND"),("new-esp","GND (2)")));
+        assert!(!together(&nets,("new-esp","GPIO23"),("new-esp","GPIO22")));
     }
     #[test]
     fn definition_contacts_are_unique_and_button_is_not_shorted() {

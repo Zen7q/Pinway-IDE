@@ -1,4 +1,7 @@
-import boardArtwork from './board-artwork';
+import importedArtwork,{boardCredits as importedCredits} from './board-artwork';
+import espArtwork,{espCredits} from './esp-artwork';
+const boardArtwork={...importedArtwork,...espArtwork};
+export const boardCredits={...importedCredits,...espCredits};
 // Visuals are independent of the electrical model supplied by the Rust host.
 export const artworkSource = kind => boardArtwork[kind];
 export const xml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

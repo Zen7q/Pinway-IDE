@@ -13,7 +13,7 @@ export async function circuitPng({box,content,background,foreground='#e9edf1',mu
   for(let y=10;y<drawHeight;y+=20)for(let x=10;x<canvas.width;x+=20){ctx.moveTo(x+.65,y);ctx.arc(x,y,.65,0,Math.PI*2);}
   ctx.fill();ctx.drawImage(image,(canvas.width-drawWidth)/2,0,drawWidth,drawHeight);
   ctx.fillStyle=muted;ctx.globalAlpha=.25;ctx.fillRect(20,drawHeight+4,canvas.width-40,1);ctx.globalAlpha=1;
-  if(metadata.sources?.length){ctx.fillStyle=muted;ctx.font='10px system-ui,sans-serif';ctx.fillText('Component artwork · CC BY-SA 3.0',20,canvas.height-20);}
+  if(metadata.sources?.length){ctx.fillStyle=muted;ctx.font='10px system-ui,sans-serif';ctx.fillText('Component artwork · see embedded credits',20,canvas.height-20);}
   ctx.fillStyle=foreground;ctx.textAlign='right';ctx.font='600 17px system-ui,sans-serif';ctx.fillText('Pinway IDE',canvas.width-20,canvas.height-18);
   return canvas.toDataURL('image/png');
 }

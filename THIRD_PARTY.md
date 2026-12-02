@@ -20,3 +20,6 @@ The board archives retain their upstream files, including component-specific lic
 ## Breadboard component illustrations
 
 The optional Build library includes SVG board, sensor, module and component illustrations and adapted connector metadata from [Fritzing parts](https://github.com/fritzing/fritzing-parts) and [Adafruit Fritzing Library](https://github.com/adafruit/Fritzing-Library), licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The artwork has been optimized and connector coordinates adapted for Pinway. Per-board authors and pinned source links are listed in `assets/build-boards/ATTRIBUTION.md` in the source distribution; the Build package includes `BOARD-ATTRIBUTION.md` and `fritzing-graphics-LICENSE.txt`. This asset license applies to the attributed artwork and derived diagrams, not to unrelated Pinway source code.
+
+
+The ESP board additions use existing illustrations from Wokwi, Plum Fritzing Parts and ELMA-IoT (MIT), fritzing-parts-langhua (CC BY-SA 3.0), and Seeed Studio's official Fritzing library (CC BY-SA 4.0). Per-board source revisions, authors and licenses are listed in `assets/build-esp/README.md`; the Build package includes `ESP-BOARDS.md` and `esp-board-licenses/`. Pinway adapts contact names/coordinates and removes underside-only contact overlays where marked, without redrawing the board illustrations.

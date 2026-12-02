@@ -1,11 +1,10 @@
 import {circuitSvg,circuitPng} from './export-image';
-import {catalogSections,catalogItems,catalogTitle} from './catalog.mjs';
-import {boardCredits} from './board-artwork';
+import {catalogSections,catalogItems,catalogTitle,catalogVisible} from './catalog.mjs';
 import {choosePhotoSource} from './photo-ai';
 import {photoDefinition,editPhotoBoard} from './photo-boards';
 import {partBounds,terminalExit,wireRoute} from './routing.mjs';
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
-import { component, contactTargets, artwork, artworkSource, xml, tag } from './graphics';
+import { component, contactTargets, artwork, artworkSource, boardCredits, xml, tag } from './graphics';
 const MODES=['breadboard','schematic','pcb'];
 const clone=value=>structuredClone(value);
 const key=ref=>ref.part+'/'+ref.pin;
@@ -167,7 +166,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       if(p.kind==='led')field(target,'LED color',p.tint,v=>p.tint=v,{type:'color'});
       const row=document.createElement('div');row.className='design-inspector-actions';row.innerHTML=btn('rotate','Rotate 90°','rotate')+btn('duplicate','Duplicate','copy')+btn('delete','Delete','trash');target.append(row);
       const small=document.createElement('p');small.textContent=`${p.poses[mode].angle}° rotation · ${definition(p.kind).shapes[mode].terminals.length} contacts`;target.append(small);
-      if(boardCredits[p.kind]){const credit=document.createElement('p');credit.textContent='Illustration: '+boardCredits[p.kind].author+' · CC BY-SA 3.0';target.append(credit);}
+      if(boardCredits[p.kind]){const credit=document.createElement('p');credit.textContent='Illustration: '+boardCredits[p.kind].author+' · '+(boardCredits[p.kind].license||'CC-BY-SA-3.0');target.append(credit);}
       const pins=document.createElement('details');pins.className='design-pinlist';const summary=document.createElement('summary');summary.textContent='Contacts';pins.append(summary);
       for(const t of definition(p.kind).shapes[mode].terminals){const b=document.createElement('button');b.textContent=t.id;b.dataset.terminal=p.uid;b.dataset.pin=t.id;b.title='Connect '+t.id;pins.append(b);}target.append(pins);
     }else if(edge){const h=document.createElement('h2');h.textContent=mode==='pcb'?'Copper route':'Wire';target.append(h);
@@ -223,7 +222,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       closeExport();if(action==='export-png'&&mode!=='breadboard')return;
       busy=true;
       try{
-        const styles=getComputedStyle(root),metadata={software:'Pinway IDE',thirdPartyArtwork:'Bundled illustrations: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',sources:[...new Set(circuit.parts.map(p=>p.kind))].filter(k=>boardCredits[k]).map(k=>boardCredits[k])};
+        const styles=getComputedStyle(root),metadata={software:'Pinway IDE',thirdPartyArtwork:'Individual artwork licenses and authors are listed in sources',sources:[...new Set(circuit.parts.map(p=>p.kind))].filter(k=>boardCredits[k]).map(k=>({...boardCredits[k],license:boardCredits[k].license||'CC-BY-SA-3.0'}))};
         const image={box:bounds(),content:drawing(false),background:styles.getPropertyValue('--bg').trim()||'#111a20',grid:styles.getPropertyValue('--hover').trim()||'#35404b',foreground:styles.getPropertyValue('--text').trim()||'#e9edf1',muted:styles.getPropertyValue('--sub').trim()||'#97a0aa',metadata};
         const saved=action==='export-png'?await run('exportPng',{png:await circuitPng(image),attribution:metadata}):await run('export',{svg:circuitSvg(image)});
         if(saved)notice(action==='export-png'?'Breadboard image exported.':'SVG image exported.');
@@ -290,7 +289,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   function catalog(){
     const search=root.querySelector('.design-search input'),q=search.value.trim(),target=root.querySelector('.design-catalog');target.replaceChildren();target.scrollTop=0;
     root.querySelector('.design-import-photo').hidden=mode!=='breadboard';
-    const available=defs.filter(d=>d.shapes[mode].width>0);if(mode==='breadboard'){available.unshift(...photoBoards.map(photoDefinition));}
+    const available=defs.filter(d=>catalogVisible(d)&&d.shapes[mode].width>0);if(mode==='breadboard'){available.unshift(...photoBoards.map(photoDefinition));}
     while(catalogTrail.length&&!catalogItems(available,catalogTrail).length)catalogTrail.pop();
     const matches=catalogItems(available,catalogTrail,q),nav=document.createElement('div');nav.className='design-catalog-nav';nav.setAttribute('aria-label','Component categories');
     nav.innerHTML=`<button type="button" data-catalog-back aria-label="Back to categories" title="Back" ${!catalogTrail.length&&!q?'disabled':''}>${icon('left')}</button><div class="design-catalog-path"><button type="button" data-catalog-open="">All components</button>${catalogTrail.map((id,i)=>`<span>›</span><button type="button" data-catalog-open="${catalogTrail.slice(0,i+1).join('/')}">${xml(catalogTitle(catalogTrail.slice(0,i+1))||id)}</button>`).join('')}</div>`;
