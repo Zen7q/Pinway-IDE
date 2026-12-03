@@ -25,7 +25,7 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
 };
 use tauri::{
-    menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder},
+    menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder, PredefinedMenuItem},
     AppHandle, Emitter, Manager, WebviewWindow,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
@@ -42,11 +42,20 @@ struct Session {
 
 pub struct Host {
     storage: PathBuf,
+    language: Mutex<String>,
     session: Mutex<Session>,
     operation: Mutex<()>,
     monitor: Mutex<Option<Arc<Monitor>>>,
     pending_open: Mutex<Option<PathBuf>>,
     arduino: Arduino,
+}
+
+static UI_MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../src/locales/messages.json")).unwrap());
+fn valid_language(value:&str)->bool {matches!(value,"en"|"uk"|"ru"|"es"|"de"|"fr"|"pt"|"pl"|"zh-CN"|"ja")}
+fn tr(host:&Host,source:&str)->String {
+    let language=host.language.lock().unwrap();
+    let key=source.split_whitespace().collect::<Vec<_>>().join(" ");
+    UI_MESSAGES.get(&key).and_then(|v|v.get(language.as_str()).or_else(||v.get("en"))).and_then(Value::as_str).unwrap_or(source).to_string()
 }
 
 fn emit(app: &AppHandle, kind: &str, data: Value) {
@@ -341,6 +350,12 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         None
     };
     match action {
+        "language" => {
+            let locale=text(&p);if !valid_language(locale){return Err("Unsupported language".into());}
+            projects::atomic_write(&host.storage.join("locale.json"),&serde_json::to_vec(locale).map_err(err)?,false)?;
+            *host.language.lock().unwrap()=locale.to_string();
+            app.set_menu(menu(app).map_err(err)?).map_err(err)?;Ok(Value::Null)
+        }
         "syncChrome" => {
             sync_window_chrome(app)?;
             Ok(Value::Null)
@@ -444,8 +459,8 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "select" => match pick(
             app.dialog()
                 .file()
-                .add_filter("Pinway project or Arduino sketch", &["pw", "pv", "ino"])
-                .set_title("Open project · .pw or .ino")
+                .add_filter(tr(&host,"Pinway project or Arduino sketch"), &["pw", "pv", "ino"])
+                .set_title(tr(&host,"Open project · .pw or .ino"))
                 .blocking_pick_file(),
         )? {
             Some(file) => host.set_project(app, Some(open_project(&file,&host.storage)?)),
@@ -458,7 +473,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         },
         "projectExport" => {
             let project=host.project()?;
-            let Some(path)=pick(app.dialog().file().add_filter("Pinway project", &["pw"]).set_title("Export project").set_file_name(format!("{}.pw",project.name)).blocking_save_file())? else{return Ok(Value::Null);};
+            let Some(path)=pick(app.dialog().file().add_filter(tr(&host,"Pinway project"), &["pw"]).set_title(tr(&host,"Export project")).set_file_name(format!("{}.pw",project.name)).blocking_save_file())? else{return Ok(Value::Null);};
             if !path.extension().is_some_and(|s|s.eq_ignore_ascii_case("pw")){return Err("Choose a .pw filename.".into());}
             let same=project.archive.as_ref().is_some_and(|existing| existing==&path || fs::canonicalize(&path).is_ok_and(|p|p==*existing));
             let saved=if same {
@@ -476,8 +491,8 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             let saved = match project_archive::save(&project,p["preferences"].clone(),text(&p["workspace"])) {
                 Ok(saved) => saved,
                 Err(original_error) if p["recoverMissing"].as_bool() == Some(true) => {
-                    let Some(path) = pick(app.dialog().file().add_filter("Pinway project", &["pw"])
-                        .set_title("Save project — choose a new .pw location")
+                    let Some(path) = pick(app.dialog().file().add_filter(tr(&host,"Pinway project"), &["pw"])
+                        .set_title(tr(&host,"Save project — choose a new .pw location"))
                         .set_file_name(format!("{}.pw", project.name)).blocking_save_file())?
                         else { return Ok(json!({"cancelled":true})); };
                     if !path.extension().is_some_and(|s| s.eq_ignore_ascii_case("pw")) {
@@ -546,8 +561,8 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "trashEntry" => {
             let project=host.project()?;
             let path=projects::removable_entry(&project,Path::new(text(&p)))?;
-            if !app.dialog().message(format!("Перемістити «{}» до Кошика?\nЙого можна відновити з Кошика системи.",path.file_name().unwrap_or_default().to_string_lossy()))
-                .title("Pinway IDE").parent(window).buttons(MessageDialogButtons::OkCancelCustom("До Кошика".into(),"Скасувати".into())).blocking_show() { return Ok(json!(false)); }
+            if !app.dialog().message(tr(&host,"Перемістити «{}» до Кошика? Його можна відновити з Кошика системи.").replacen("{}",&path.file_name().unwrap_or_default().to_string_lossy(),1))
+                .title("Pinway IDE").parent(window).buttons(MessageDialogButtons::OkCancelCustom(tr(&host,"До Кошика"),tr(&host,"Скасувати"))).blocking_show() { return Ok(json!(false)); }
             trash::delete(projects::removable_entry(&project,&path)?).map_err(err)?;
             Ok(json!(true))
         }
@@ -603,27 +618,27 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             Ok(Value::Null)
         }
         "saveError" => {
-            app.dialog().message(format!("Проєкт не закрито: не вдалося зберегти зміни.\n\n{}", text(&p)))
-                .title("Pinway IDE — Помилка збереження").parent(window).blocking_show();
+            app.dialog().message(tr(&host,"Проєкт не закрито: не вдалося зберегти зміни. {} ").replacen("{}",text(&p),1))
+                .title(tr(&host,"Pinway IDE — Помилка збереження")).parent(window).blocking_show();
             Ok(Value::Null)
         }
         "dirtyPrompt" => {
             let result = app
                 .dialog()
-                .message("Зберегти зміни в проєкті?")
+                .message(tr(&host,"Зберегти зміни в проєкті?"))
                 .parent(window)
                 .title("Pinway IDE")
                 .buttons(MessageDialogButtons::YesNoCancelCustom(
-                    "Зберегти".into(),
-                    "Не зберігати".into(),
-                    "Скасувати".into(),
+                    tr(&host,"Зберегти"),
+                    tr(&host,"Не зберігати"),
+                    tr(&host,"Скасувати"),
                 ))
                 .blocking_show_with_result();
             Ok(json!(match result {
                 MessageDialogResult::Yes | MessageDialogResult::Ok => 0,
                 MessageDialogResult::No => 1,
-                MessageDialogResult::Custom(label) if label == "Зберегти" => 0,
-                MessageDialogResult::Custom(label) if label == "Не зберігати" => 1,
+                MessageDialogResult::Custom(label) if label == tr(&host,"Зберегти") => 0,
+                MessageDialogResult::Custom(label) if label == tr(&host,"Не зберігати") => 1,
                 _ => 2,
             }))
         }
@@ -770,22 +785,23 @@ async fn pinway(window: WebviewWindow, action: String, payload: Value) -> Result
 }
 
 fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    let item = |id, label, shortcut| {
-        MenuItemBuilder::with_id(id, label)
+    let host=app.state::<Host>();
+    let item = |id, label:&str, shortcut| {
+        MenuItemBuilder::with_id(id, tr(&host,label))
             .accelerator(shortcut)
             .build(app)
     };
-    let application = SubmenuBuilder::new(app, "Pinway IDE")
+    let application = SubmenuBuilder::new(app, tr(&host,"Pinway IDE"))
         .item(&item("settings", "Налаштування…", "CmdOrCtrl+,")?)
-        .item(&MenuItemBuilder::with_id("updates", "Перевірити оновлення…").build(app)?)
+        .item(&MenuItemBuilder::with_id("updates", tr(&host,"Перевірити оновлення…")).build(app)?)
         .separator()
-        .hide()
-        .hide_others()
-        .show_all()
+        .item(&PredefinedMenuItem::hide(app,Some(&tr(&host,"Hide Pinway IDE")))?)
+        .item(&PredefinedMenuItem::hide_others(app,Some(&tr(&host,"Hide Others")))?)
+        .item(&PredefinedMenuItem::show_all(app,Some(&tr(&host,"Show All")))?)
         .separator()
         .item(&item("quit", "Вийти з Pinway IDE", "CmdOrCtrl+Q")?)
         .build()?;
-    let file = SubmenuBuilder::new(app, "Файл")
+    let file = SubmenuBuilder::new(app, tr(&host,"Файл"))
         .item(&item("new", "Новий проєкт", "CmdOrCtrl+N")?)
         .item(&item("open", "Відкрити проєкт (.pw / .ino)…", "CmdOrCtrl+O")?)
         .item(&item("quickOpen", "Швидко відкрити файл", "CmdOrCtrl+P")?)
@@ -793,18 +809,18 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         .item(&item("exportProject", "Експортувати проєкт (.pw)…", "CmdOrCtrl+Shift+E")?)
         .item(&item("close", "Закрити проєкт", "CmdOrCtrl+Shift+W")?)
         .item(&item("closeTab", "Закрити вкладку", "CmdOrCtrl+W")?)
-        .item(&MenuItemBuilder::with_id("window", "Закрити вікно").build(app)?)
+        .item(&MenuItemBuilder::with_id("window", tr(&host,"Закрити вікно")).build(app)?)
         .build()?;
-    let edit = SubmenuBuilder::new(app, "Редагування")
-        .undo()
-        .redo()
+    let edit = SubmenuBuilder::new(app, tr(&host,"Редагування"))
+        .item(&PredefinedMenuItem::undo(app,Some(&tr(&host,"Undo")))?)
+        .item(&PredefinedMenuItem::redo(app,Some(&tr(&host,"Redo")))?)
         .separator()
-        .cut()
-        .copy()
-        .paste()
-        .select_all()
+        .item(&PredefinedMenuItem::cut(app,Some(&tr(&host,"Cut")))?)
+        .item(&PredefinedMenuItem::copy(app,Some(&tr(&host,"Copy")))?)
+        .item(&PredefinedMenuItem::paste(app,Some(&tr(&host,"Paste")))?)
+        .item(&PredefinedMenuItem::select_all(app,Some(&tr(&host,"Select All")))?)
         .build()?;
-    let view = SubmenuBuilder::new(app, "Вигляд")
+    let view = SubmenuBuilder::new(app, tr(&host,"Вигляд"))
         .item(&item("zoomIn", "Збільшити масштаб", "CmdOrCtrl+=")?)
         .item(&item("zoomOut", "Зменшити масштаб", "CmdOrCtrl+-")?)
         .item(&item("zoomReset", "Фактичний розмір", "CmdOrCtrl+0")?)
@@ -864,7 +880,9 @@ fn main() {
                 .ok()
                 .and_then(|b| serde_json::from_slice(&b).ok())
                 .unwrap_or_default();
+            let language=fs::read(storage.join("locale.json")).ok().and_then(|b|serde_json::from_slice::<String>(&b).ok()).filter(|v|valid_language(v)).unwrap_or_else(||"en".into());
             app.manage(Host {
+                language:Mutex::new(language),
                 arduino: Arduino::new(runtime, storage.clone()),
                 storage,
                 session: Mutex::new(Session {

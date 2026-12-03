@@ -1,3 +1,5 @@
+import {applyLanguage} from './i18n-dom';
+import {validLanguage} from './i18n.mjs';
 import {bindSidebarResize,refreshSidebarWidth,panelHeading} from './workspace-panels';
 import { basicSetup } from 'codemirror';
 import { EditorState, Compartment } from '@codemirror/state';
@@ -5,7 +7,7 @@ import { EditorView } from '@codemirror/view';
 import { cpp } from '@codemirror/lang-cpp';
 import { autocompletion, completeFromList } from '@codemirror/autocomplete';
 import { setDiagnostics, lintGutter } from '@codemirror/lint';
-import { editorExtensions, preferenceDefaults, codeScheme } from './editor-appearance.mjs';
+import { editorExtensions, preferenceDefaults } from './editor-appearance.mjs';
 import completions from './arduino-completions.json';
 import { pinouts } from './pinouts';
 import { mountInstallation } from './installation';
@@ -82,7 +84,9 @@ function applyPreferences() {
   root.style.setProperty('--accent', preferences.accent);
   root.dataset.accent = preferences.accent.toLowerCase() === '#75dfbc' ? 'default' : 'custom';
   root.style.colorScheme = lightTheme() ? 'light' : 'dark';
-  $('editor').style.setProperty('--editor-bg',codeScheme(preferences,lightTheme()).bg);
+  preferences.language=validLanguage(preferences.language);
+  applyLanguage(preferences.language);
+  serialClock = new Intl.DateTimeFormat(preferences.language,{hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
   localStorage.setItem('pinway.preferences', JSON.stringify(preferences));
   for (const doc of files.values()) {
     const change = { effects: [editorAppearance.reconfigure(editorTheme()), editorWrapping.reconfigure(preferences.wrap ? EditorView.lineWrapping : [])] };
@@ -120,7 +124,7 @@ let restoringSession = false;
 let quittingSession = false;
 let orphanDrafts = {};
 let serialTime = '';
-const serialClock = new Intl.DateTimeFormat('uk', {
+let serialClock = new Intl.DateTimeFormat(preferences.language||'en', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3
 });
 let seen = new Set(), lastPorts = '', libraryResults = [], libraryVersions = {}, libraryBusy = false;
@@ -1543,7 +1547,7 @@ $('new-form').onsubmit = async e => {
     } else error(e);
   } finally { changing = false; $('create').disabled = false; }
 };
-const settingsFields = {theme:'theme',accent:'accent',font:'fontSize',wrap:'wrap',autosave:'autosave',restore:'restore',updates:'updates',syntax:'syntax',fontFamily:'fontFamily',lineHeight:'lineHeight',tabSize:'tabSize',lineNumbers:'lineNumbers',activeLine:'activeLine',completion:'completion',autosaveDelay:'autosaveDelay',serialLimit:'serialLimit',follow:'follow',grid:'grid',motion:'motion'};
+const settingsFields = {language:'language',theme:'theme',accent:'accent',font:'fontSize',wrap:'wrap',autosave:'autosave',restore:'restore',updates:'updates',syntax:'syntax',fontFamily:'fontFamily',lineHeight:'lineHeight',tabSize:'tabSize',lineNumbers:'lineNumbers',activeLine:'activeLine',completion:'completion',autosaveDelay:'autosaveDelay',serialLimit:'serialLimit',follow:'follow',grid:'grid',motion:'motion'};
 let codePreview;
 function updateCodePreview() {
   if(!codePreview)return;
@@ -1590,6 +1594,7 @@ for(const [id,key] of Object.entries(settingsFields)) {
     preferences[key]=input.type==='checkbox'?input.checked:typeof preferenceDefaults[key]==='number'?Number(input.value):input.value;
     applyPreferences();
     if(key==='autosave'||key==='autosaveDelay')scheduleAutosave();
+    if(key==='language')void call('language',preferences.language).catch(error);
   });
 }
 document.querySelectorAll('[data-project-link]').forEach(b=>b.onclick=()=>void call('projectLink',b.dataset.projectLink).catch(error));
@@ -1813,6 +1818,7 @@ window.addEventListener('resize',()=>{if(project&&!panelCollapsed)panelHeight($(
 
 async function init() {
   applyPreferences();
+  await call('language',preferences.language);
   await setZoom(zoomPercent);
   await installation.initialize();
   const state = await call('state');
