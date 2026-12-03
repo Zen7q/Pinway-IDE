@@ -2,6 +2,7 @@
 
 mod arduino;
 mod designer;
+mod component_favorites;
 mod designer_ai;
 mod designer_photos;
 mod designer_image;

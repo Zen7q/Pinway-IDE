@@ -475,3 +475,20 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
  .settings-pane .settings-row select {max-width:100%;width:100%}.settings-pane .settings-row>span {flex-basis:65%}
  #settings-dialog .dialog-head {padding:16px 20px}
 }
+
+/* Build library favorites remain reachable while browsing or searching. */
+.design-library-filters {padding:0 12px 12px;flex:none}
+.design-library-filters button {display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:7px 10px;border:1px solid var(--control-border);border-radius:var(--control-radius);background:var(--raised);color:var(--sub);font:inherit;text-align:left}
+.design-library-filters button[aria-pressed=true] {background:var(--selected);color:var(--selected-text);border-color:var(--selected-border)}
+.design-library-filters svg {width:15px;height:15px}
+.design-library-filters small {margin-left:auto;font-variant-numeric:tabular-nums}
+.design-library-card {display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:stretch;gap:3px;margin-bottom:5px;border:1px solid var(--border);border-radius:var(--control-radius);background:var(--raised)}
+#designer .design-library-card .design-card {min-width:0;width:100%;margin:0;border:0;background:transparent}
+.design-component-star {display:grid;place-items:center;align-self:start;margin:5px 3px 0 0;padding:5px;width:28px;height:30px;border:0;border-radius:5px;color:var(--sub);background:transparent}
+.design-component-star svg {width:17px;height:17px}
+.design-component-star:hover {background:var(--hover);color:var(--text)}
+.design-component-star[aria-pressed=true] {color:var(--warning)}
+.design-component-star[aria-pressed=true] svg {fill:currentColor}
+.design-library-card .design-custom-actions {grid-column:1/-1}
+[data-host=tauri] :where(.design-parts,.settings-nav,.toolbar,.chrome) {user-select:none;-webkit-user-select:none}
+[data-host=tauri] :where(input,textarea,[contenteditable=true]) {user-select:text;-webkit-user-select:text}

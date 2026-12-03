@@ -17,7 +17,7 @@ const btn=(action,label,glyph='',extra='')=>`<button type="button" data-action="
 export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const root=document.createElement('main');root.id='designer';root.hidden=true;
   root.innerHTML=`<aside class="design-activity" aria-label="Build views">${btn('breadboard','Breadboard','chip','aria-pressed="true"')}${btn('schematic','Schematic','activity','aria-pressed="false"')}${btn('pcb','PCB','layers','aria-pressed="false"')}<span class="design-flex"></span>${btn('settings','Settings','settings')}</aside>
-    <aside class="design-parts" aria-label="Component library"><div class="design-heading"><strong>Components</strong>${btn('collapse','Collapse library','left')}</div><label class="design-search">${icon('search')}<input type="search" placeholder="Знайти компонент…" aria-label="Find a component"></label><button type="button" class="design-import-photo" data-action="import-photo">+ Import board photo</button><div class="design-catalog"></div><div class="design-library-note">Перетягни на полотно<br>або натисни, щоб додати.</div></aside>
+    <aside class="design-parts" aria-label="Component library"><div class="design-heading"><strong>Components</strong>${btn('collapse','Collapse library','left')}</div><label class="design-search">${icon('search')}<input type="search" placeholder="Знайти компонент…" aria-label="Find a component"></label><button type="button" class="design-import-photo" data-action="import-photo">+ Import board photo</button><div class="design-library-filters"><button type="button" data-action="favorite-filter" aria-pressed="false">${icon('star')}<span>Favorites</span><small class="design-favorites-count">0</small></button></div><div class="design-catalog"></div><div class="design-library-note">Перетягни на полотно<br>або натисни, щоб додати.</div></aside>
     <nav aria-label="Project files">${btn('new','New project','new-file')}${btn('open','Open project','folder')}${btn('save','Save project','save')}${btn('export-menu','Export','external','aria-haspopup=menu aria-expanded=false')}</nav>
     <section class="design-editor">
     <div class="design-tools">${btn('expand','Show component library','folder')}<div class="design-toolgroup">${btn('select','Select','cursor','aria-pressed="true"')}${btn('wire','Draw wire','activity','aria-pressed="false"')}<input id="design-wire" type="color" value="#e27c67" aria-label="Wire color"></div><i></i><div class="design-toolgroup">${btn('rotate','Rotate · R','rotate')}${btn('duplicate','Duplicate · ⌘D','copy')}${btn('delete','Delete','trash')}</div><span class="design-flex"></span>${btn('undo','Undo · ⌘Z','undo')}${btn('redo','Redo · ⇧⌘Z','redo')}<i></i>${btn('out','Zoom out','minus')}<button data-action="fit" id="design-zoom" title="Fit circuit">100%</button>${btn('in','Zoom in','plus')}</div>
@@ -43,6 +43,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   const $=id=>root.querySelector('#'+id)||controls.querySelector('#'+id), viewport=root.querySelector('.design-viewport'), scene=$('design-scene');
   let circuit=fresh(), defs=[], photoBoards=[], nets=[], owner=null, selection='', mode='breadboard', tool='select', enabled=false, ready=false,busy=false;
   let history=[],future=[],clipboard=null,pending=null,drag=null,space=false,hover=new Set(),revision=0,draftTimer,analysisTimer;
+  let favoriteKinds=new Set(),favoritesOnly=false,favoritesBusy=false;
   let draftQueue=Promise.resolve(),catalogTrail=[],studio='build',pcbMode='schematic';
   const cameras=Object.fromEntries(MODES.map(m=>[m,{x:-40,y:-40,scale:1}]));
   const camera=()=>cameras[mode], snapshot=()=>JSON.stringify(circuit);
@@ -253,8 +254,10 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   }
   function handleClick(e){
     const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.catalogOpen!==undefined){catalogTrail=b.dataset.catalogOpen.split('/').filter(Boolean);root.querySelector('.design-search input').value='';catalog();return;}
-    if(b.dataset.catalogBack!==undefined){const search=root.querySelector('.design-search input');if(search.value)search.value='';else catalogTrail.pop();catalog();return;}
+    if(b.dataset.favorite){attempt(toggleFavorite(b.dataset.favorite));return;}
+    if(b.dataset.action==='favorite-filter'){favoritesOnly=!favoritesOnly;catalog();return;}
+    if(b.dataset.catalogOpen!==undefined){favoritesOnly=false;catalogTrail=b.dataset.catalogOpen.split('/').filter(Boolean);root.querySelector('.design-search input').value='';catalog();return;}
+    if(b.dataset.catalogBack!==undefined){const search=root.querySelector('.design-search input');if(search.value)search.value='';else if(favoritesOnly)favoritesOnly=false;else catalogTrail.pop();catalog();return;}
     if(b.dataset.catalogClear!==undefined){root.querySelector('.design-search input').value='';catalog();return;}
     if(b.dataset.kind){const c=camera();addPart(b.dataset.kind,{x:c.x+80/c.scale,y:c.y+80/c.scale});return;}
     if(b.dataset.select){selection=b.dataset.select;render();return;}
@@ -286,32 +289,47 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       }
     }finally{busy=false;}
   }
+  async function toggleFavorite(kind){
+    if(favoritesBusy)return;favoritesBusy=true;
+    const target=root.querySelector('.design-catalog'),scroll=target.scrollTop;
+    try{favoriteKinds=new Set(await run('favoriteSet',{kind,enabled:!favoriteKinds.has(kind)}));catalog();target.scrollTop=scroll;
+      [...target.querySelectorAll('[data-favorite]')].find(b=>b.dataset.favorite===kind)?.focus();
+    }finally{favoritesBusy=false;}
+  }
   function catalog(){
     const search=root.querySelector('.design-search input'),q=search.value.trim(),target=root.querySelector('.design-catalog');target.replaceChildren();target.scrollTop=0;
     root.querySelector('.design-import-photo').hidden=mode!=='breadboard';
     const available=defs.filter(d=>catalogVisible(d)&&d.shapes[mode].width>0);if(mode==='breadboard'){available.unshift(...photoBoards.map(photoDefinition));}
+    const filter=root.querySelector('[data-action=favorite-filter]');filter.setAttribute('aria-pressed',String(favoritesOnly));
+    filter.querySelector('small').textContent=available.filter(d=>favoriteKinds.has(d.kind)).length;
     while(catalogTrail.length&&!catalogItems(available,catalogTrail).length)catalogTrail.pop();
-    const matches=catalogItems(available,catalogTrail,q),nav=document.createElement('div');nav.className='design-catalog-nav';nav.setAttribute('aria-label','Component categories');
-    nav.innerHTML=`<button type="button" data-catalog-back aria-label="Back to categories" title="Back" ${!catalogTrail.length&&!q?'disabled':''}>${icon('left')}</button><div class="design-catalog-path"><button type="button" data-catalog-open="">All components</button>${catalogTrail.map((id,i)=>`<span>›</span><button type="button" data-catalog-open="${catalogTrail.slice(0,i+1).join('/')}">${xml(catalogTitle(catalogTrail.slice(0,i+1))||id)}</button>`).join('')}</div>`;
+    const matches=catalogItems(available,favoritesOnly?[]:catalogTrail,q).filter(d=>!favoritesOnly||favoriteKinds.has(d.kind)),nav=document.createElement('div');nav.className='design-catalog-nav';nav.setAttribute('aria-label','Component categories');
+    nav.innerHTML=`<button type="button" data-catalog-back aria-label="Back to categories" title="Back" ${!catalogTrail.length&&!q&&!favoritesOnly?'disabled':''}>${icon('left')}</button><div class="design-catalog-path"><button type="button" data-catalog-open="">All components</button>${catalogTrail.map((id,i)=>`<span>›</span><button type="button" data-catalog-open="${catalogTrail.slice(0,i+1).join('/')}">${xml(catalogTitle(catalogTrail.slice(0,i+1))||id)}</button>`).join('')}</div>`;
     target.append(nav);
-    const heading=document.createElement('div');heading.className='design-catalog-title';heading.innerHTML=`<strong>${xml(q?'Search results':catalogTitle(catalogTrail)||'Browse components')}</strong><span>${matches.length}</span>`;target.append(heading);
+    const heading=document.createElement('div');heading.className='design-catalog-title';heading.innerHTML=`<strong>${xml(q?'Search results':favoritesOnly?'Favorites':catalogTitle(catalogTrail)||'Browse components')}</strong><span>${matches.length}</span>`;target.append(heading);
     if(q){const clear=document.createElement('button');clear.type='button';clear.className='design-catalog-clear';clear.dataset.catalogClear='';clear.textContent='Clear search';heading.append(clear);}
-    if(!q&&catalogTrail.length<2){
+    if(!favoritesOnly&&!q&&catalogTrail.length<2){
       for(const section of catalogSections(available,catalogTrail)){
         const card=document.createElement('button');card.type='button';card.className='design-category-card';card.dataset.catalogOpen=section.path.join('/');card.setAttribute('aria-label','Open '+section.title);
         card.innerHTML=`<span class="design-category-icon">${icon(section.glyph)}</span><span class="design-category-copy"><strong>${xml(section.title)}</strong>${section.description?`<small>${xml(section.description)}</small>`:''}</span><span class="design-category-count">${section.count}</span>${icon('right')}`;target.append(card);
       }
       return;
     }
-    if(!matches.length){const empty=document.createElement('p');empty.className='design-catalog-empty';empty.textContent='No components found. Try a model name, such as BME280 or ESP32.';target.append(empty);return;}
+    if(!matches.length){const empty=document.createElement('p');empty.className='design-catalog-empty';empty.textContent=favoritesOnly?'No favorite components yet. Use the star beside any component to save it here.':'No components found. Try a model name, such as BME280 or ESP32.';target.append(empty);return;}
     for(const def of matches.sort((a,b)=>a.title.localeCompare(b.title))){
       const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);const image=def.photo?.thumbnail||artworkSource(def.kind);
-      b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small>+</small>`;if(def.photo){
-        const row=document.createElement('div');row.className='design-custom-card';
+      b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small>+</small>`;
+      const row=document.createElement('div');row.className='design-library-card';
+      const star=document.createElement('button');star.type='button';star.className='design-component-star';star.dataset.favorite=def.kind;
+      const selected=favoriteKinds.has(def.kind);star.setAttribute('aria-pressed',String(selected));
+      star.title=selected?'Remove from favorites':'Add to favorites';star.setAttribute('aria-label',star.title+': '+def.title);star.innerHTML=icon('star');row.append(b,star);
+      if(def.photo){
+        row.classList.add('design-custom-card');
         const actions=document.createElement('div');actions.className='design-custom-actions';
         for(const [action,label] of [['edit','Edit'],['delete','Delete']]){const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-label',label+' '+def.title);button.onclick=()=>attempt(managePhoto(def.kind,action));actions.append(button);}
-        row.append(b,actions);target.append(row);
-      }else target.append(b);
+        row.append(actions);
+      }
+      target.append(row);
     }
   }
   root.querySelector('.design-search input').oninput=catalog;
@@ -356,7 +374,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   },true);
   document.addEventListener('keyup',e=>{if(e.code==='Space')space=false;});window.addEventListener('blur',()=>{space=false;});
   new ResizeObserver(()=>draw()).observe(viewport);
-  const loading=(async()=>{defs=await run('library');photoBoards=await run('photoLibrary')||[];catalog();render();})();attempt(loading);
+  const loading=(async()=>{defs=await run('library');photoBoards=await run('photoLibrary')||[];favoriteKinds=new Set(await run('favorites'));catalog();render();})();attempt(loading);
   return {
     showMessage:notice,
     get active(){return enabled;},

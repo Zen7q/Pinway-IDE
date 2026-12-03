@@ -558,6 +558,8 @@ fn load_project(root: &std::path::Path, storage: &std::path::Path) -> Result<Opt
 pub fn dispatch(app: &AppHandle, p: Value) -> Result<Value> {
     let op = text(&p["op"]);
     match op {
+        "favorites" => {let host=app.state::<crate::Host>();Ok(json!(crate::component_favorites::read(&host.storage)?))},
+        "favoriteSet" => {let host=app.state::<crate::Host>();Ok(json!(crate::component_favorites::set(&host.storage,text(&p["kind"]),p["enabled"].as_bool().ok_or("Missing favorite state")?)?))},
         "photoImport" | "photoLibrary" | "photoSave" | "photoDelete" => crate::designer_photos::dispatch(app, &p),
         "photoAiStatus" | "photoAiSaveCredentials" | "photoAiDeleteCredentials" => crate::designer_ai::credentials(&p),
         "photoGenerate" => crate::designer_ai::generate(&p),

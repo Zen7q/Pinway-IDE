@@ -3,6 +3,8 @@ if (window.__TAURI__) {
   toolbar.before(document.querySelector('.zoom-controls'));
   const { core, event, window: controls } = window.__TAURI__;
   document.documentElement.dataset.host = 'tauri';
+  // Product context menus handle their own actions; never expose WebKit's browser menu.
+  document.addEventListener('contextmenu', event => event.preventDefault(), {capture:true});
   const appWindow = controls.getCurrentWindow();
   if (navigator.platform.startsWith('Mac')) {
     const root = document.documentElement;

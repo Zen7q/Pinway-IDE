@@ -9394,5 +9394,53 @@
     "pl": "Wybierz wszystko",
     "zh-CN": "选择全部",
     "ja": "すべて選択"
+  },
+  "Favorites": {
+    "en": "Favorites",
+    "uk": "Обране",
+    "ru": "Избранное",
+    "es": "Favoritos",
+    "de": "Favoriten",
+    "fr": "Favoris",
+    "pt": "Favoritos",
+    "pl": "Ulubione",
+    "zh-CN": "收藏",
+    "ja": "お気に入り"
+  },
+  "Add to favorites": {
+    "en": "Add to favorites",
+    "uk": "Додати до обраного",
+    "ru": "Добавить в избранное",
+    "es": "Añadir a favoritos",
+    "de": "Zu Favoriten hinzufügen",
+    "fr": "Ajouter aux favoris",
+    "pt": "Adicionar aos favoritos",
+    "pl": "Dodaj do ulubionych",
+    "zh-CN": "添加到收藏",
+    "ja": "お気に入りに追加"
+  },
+  "Remove from favorites": {
+    "en": "Remove from favorites",
+    "uk": "Прибрати з обраного",
+    "ru": "Убрать из избранного",
+    "es": "Quitar de favoritos",
+    "de": "Aus Favoriten entfernen",
+    "fr": "Retirer des favoris",
+    "pt": "Remover dos favoritos",
+    "pl": "Usuń z ulubionych",
+    "zh-CN": "取消收藏",
+    "ja": "お気に入りから削除"
+  },
+  "No favorite components yet. Use the star beside any component to save it here.": {
+    "en": "No favorite components yet. Use the star beside any component to save it here.",
+    "uk": "Обраних компонентів поки немає. Натисни зірочку біля компонента, щоб зберегти його тут.",
+    "ru": "Избранных компонентов пока нет. Нажмите звёздочку рядом с компонентом.",
+    "es": "Aún no hay favoritos. Pulsa la estrella junto a un componente.",
+    "de": "Noch keine Favoriten. Klicke auf den Stern neben einer Komponente.",
+    "fr": "Aucun favori. Cliquez sur l’étoile à côté d’un composant.",
+    "pt": "Ainda não há favoritos. Clique na estrela ao lado de um componente.",
+    "pl": "Brak ulubionych. Kliknij gwiazdkę obok komponentu.",
+    "zh-CN": "暂无收藏。点击组件旁的星标即可添加。",
+    "ja": "お気に入りはまだありません。部品の横の星を押して追加してください。"
   }
 }
