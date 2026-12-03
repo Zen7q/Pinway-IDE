@@ -65,3 +65,5 @@ Legacy `.pv` project files remain readable; new exports use `.pw`.
 
 
 In Code, use the **⋯** menu beside a file or folder (or right-click it) to rename it, reveal it in the system file manager, or move it to the system Trash. Existing names are never overwritten. The primary `.ino` can be renamed, but remains required by the project and cannot be trashed from this menu. Close editor tabs with **×**, middle-click, or Command/Control-W; unsaved changes prompt before closing. Closing a tab does not delete the file. The Files, Libraries and Settings controls are at the bottom of the Code sidebar.
+
+Settings use a sidebar with Appearance, Code editor, Projects, Console & Serial, Packages, and About sections. Interface themes and code color schemes are independent; the editor section includes a live preview, font, indentation, line numbers and completion preferences. Autosave delay, session recovery, Serial history and console following are configurable. Preferences apply immediately and remain on this computer. About includes the installed version, update checks, the Pinway website and GitHub repository.

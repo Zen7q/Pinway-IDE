@@ -5,7 +5,7 @@ import { EditorView } from '@codemirror/view';
 import { cpp } from '@codemirror/lang-cpp';
 import { autocompletion, completeFromList } from '@codemirror/autocomplete';
 import { setDiagnostics, lintGutter } from '@codemirror/lint';
-import { oneDark } from '@codemirror/theme-one-dark';
+import { editorExtensions, preferenceDefaults, codeScheme } from './editor-appearance.mjs';
 import completions from './arduino-completions.json';
 import { pinouts } from './pinouts';
 import { mountInstallation } from './installation';
@@ -54,7 +54,7 @@ function saveProfile() {
   localStorage.setItem('pinway.projectProfiles', JSON.stringify(Object.fromEntries(projectProfiles)));
   markArchiveDirty();
 }
-const preferences = { theme: 'system', accent: '#75dfbc', updates: true, fontSize: 13, wrap: true, autosave: false, restore: true, ...JSON.parse(localStorage.getItem('pinway.preferences') || '{}') };
+const preferences = { ...preferenceDefaults, ...JSON.parse(localStorage.getItem('pinway.preferences') || '{}') };
 if (!localStorage.getItem('pinway.accent-default.v2')) {
   if (preferences.accent.toLowerCase() === '#91baff') preferences.accent = '#75dfbc';
   localStorage.setItem('pinway.accent-default.v2', 'true');
@@ -70,28 +70,27 @@ function markArchiveDirty(schedule=true){if(!project?.archive)return;archiveDirt
 function clearArchiveDirty(stamp){if(stamp!==archiveRevision)return;archiveDirty=false;if(project)localStorage.removeItem('pinway.archiveDirty.'+project.primary);}
 function archivePreferences(){return {board:(manualBoard||board)?.id||project?.preferences?.board||null,options:Object.fromEntries(settings)};}
 function lightTheme() {
-  return preferences.theme === 'light' || (preferences.theme === 'system' && !systemTheme.matches);
+  return ['light','paper'].includes(preferences.theme) || (preferences.theme === 'system' && !systemTheme.matches);
 }
-function editorTheme() {
-  return [lightTheme() ? [] : oneDark, EditorView.theme({
-    '&': { backgroundColor: 'var(--editor-bg)', color: 'var(--editor-text)', fontSize: preferences.fontSize + 'px' },
-    '.cm-gutters': { backgroundColor: 'var(--editor-bg)', color: 'var(--sub)' },
-    '.cm-content': { caretColor: 'var(--accent)' },
-    '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--line-bg)' }
-  })];
-}
+function editorTheme() { return editorExtensions(preferences,lightTheme()); }
 function applyPreferences() {
   const root = document.documentElement;
   root.dataset.theme = lightTheme() ? 'light' : 'dark';
+  root.dataset.palette = preferences.theme;
+  root.dataset.grid = String(preferences.grid);
+  root.dataset.reduceMotion = String(preferences.motion);
   root.style.setProperty('--accent', preferences.accent);
   root.dataset.accent = preferences.accent.toLowerCase() === '#75dfbc' ? 'default' : 'custom';
   root.style.colorScheme = lightTheme() ? 'light' : 'dark';
+  $('editor').style.setProperty('--editor-bg',codeScheme(preferences,lightTheme()).bg);
   localStorage.setItem('pinway.preferences', JSON.stringify(preferences));
   for (const doc of files.values()) {
     const change = { effects: [editorAppearance.reconfigure(editorTheme()), editorWrapping.reconfigure(preferences.wrap ? EditorView.lineWrapping : [])] };
     if (editor && editor.state === doc.state) editor.dispatch(change);
     else doc.state = doc.state.update(change).state;
   }
+  if(editor&&activeFile&&/\.(ino|pde|c|cc|cpp|cxx|h|hh|hpp)$/i.test(activeFile)) editor.dispatch({effects:completionMode.reconfigure(arduinoComplete())});
+  updateCodePreview();
   document.querySelectorAll('.accent-swatch').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.color === preferences.accent)));
 }
 function scheduleAutosave() {
@@ -102,7 +101,7 @@ function scheduleAutosave() {
     if (project !== owner || !preferences.autosave) return;
     if (task || changing) { scheduleAutosave(); return; }
     void save(true).catch(e => error(e, true));
-  }, 1200);
+  }, preferences.autosaveDelay);
 }
 systemTheme.addEventListener('change', () => applyPreferences());
 const completionMode = new Compartment();
@@ -198,7 +197,7 @@ function append(channel, text) {
     }
     serialTail = (serialTail + parts.at(-1)).slice(-8192);
     let remove = 0;
-    while (serialLines.length - remove > 2000 || serialSize > 400000) {
+    while (serialLines.length - remove > preferences.serialLimit || serialSize > 400000) {
       serialSize -= serialLines[remove++].text.length + 1;
     }
     serialLines.splice(0, remove);
@@ -210,7 +209,7 @@ function append(channel, text) {
       const log = $('console-log');
       const follow = log.scrollHeight - log.scrollTop < log.clientHeight + 35;
       log.append(document.createTextNode(pendingConsole));
-      if (follow) log.scrollTop = log.scrollHeight;
+      if (follow && preferences.follow) log.scrollTop = log.scrollHeight;
       pendingConsole = '';
     }
     if (tab === 'serial' && !panelCollapsed) renderSerial();
@@ -225,7 +224,7 @@ function renderSerial() {
   const lines = serialTail ? [...serialLines, { time: serialTime, text: serialTail }] : serialLines;
   log.textContent = lines.filter(line => line.text.toLowerCase().includes(filter))
     .map(line => (stamps ? line.time + '  ' : '') + line.text).join('\n').slice(-400000);
-  if (follow) log.scrollTop = log.scrollHeight;
+  if (follow && preferences.follow) log.scrollTop = log.scrollHeight;
 }
 function renderPlot() {
   const canvas = $('plot-canvas');
@@ -510,7 +509,7 @@ function activeChip() { return board?.id.startsWith('esp32:') ? 'esp32' : board 
 function arduinoComplete() {
   const general = activeChip();
   const available = completions.filter(x => x.boards.includes('all') || x.boards.includes(general));
-  return autocompletion({ override: [context => {
+  return autocompletion({ activateOnTyping:preferences.completion, override: [context => {
     const member = context.matchBefore(/\b(?:Serial|Wire|SPI|WiFi)\.[A-Za-z_0-9]*/);
     if (member) {
       const dot = member.text.indexOf('.');
@@ -1464,7 +1463,7 @@ async function shortcut(action) {
   if(action==='closeTab'){if(activeFile&&!designer.active&&!display.active)return closeFile(activeFile);return shortcut('window');}
   if (action === 'settings' || action === 'updates') {
     $('settings-view').click();
-    if (action === 'updates') $('update-check').click();
+    if (action === 'updates') {settingsTab('about');$('update-check').click();}
     return;
   }
   if (display.shortcut(action)) return;
@@ -1544,28 +1543,56 @@ $('new-form').onsubmit = async e => {
     } else error(e);
   } finally { changing = false; $('create').disabled = false; }
 };
+const settingsFields = {theme:'theme',accent:'accent',font:'fontSize',wrap:'wrap',autosave:'autosave',restore:'restore',updates:'updates',syntax:'syntax',fontFamily:'fontFamily',lineHeight:'lineHeight',tabSize:'tabSize',lineNumbers:'lineNumbers',activeLine:'activeLine',completion:'completion',autosaveDelay:'autosaveDelay',serialLimit:'serialLimit',follow:'follow',grid:'grid',motion:'motion'};
+let codePreview;
+function updateCodePreview() {
+  if(!codePreview)return;
+  codePreview.dispatch({effects:editorAppearance.reconfigure(editorTheme())});
+}
+function settingsTab(name, focus=false) {
+  for(const tab of document.querySelectorAll('[data-settings-tab]')) {
+    const active=tab.dataset.settingsTab===name;
+    tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
+    $(tab.getAttribute('aria-controls')).hidden=!active;
+    if(active&&focus)tab.focus();
+  }
+  document.querySelector('.settings-content').scrollTop=0;
+}
+document.querySelectorAll('[data-settings-tab]').forEach((tab,index)=>{
+  tab.onclick=()=>settingsTab(tab.dataset.settingsTab);
+  tab.onkeydown=event=>{
+    const tabs=[...document.querySelectorAll('[data-settings-tab]')];
+    let next=index;
+    if(event.key==='ArrowDown')next=(index+1)%tabs.length;
+    else if(event.key==='ArrowUp')next=(index+tabs.length-1)%tabs.length;
+    else if(event.key==='Home')next=0;
+    else if(event.key==='End')next=tabs.length-1;
+    else return;
+    event.preventDefault();settingsTab(tabs[next].dataset.settingsTab,true);
+  };
+});
 $('welcome-settings').onclick = () => $('settings-view').click();
 $('settings-view').onclick = () => {
   closeMenus();
-  $('setting-theme').value = preferences.theme;
-  $('setting-accent').value = preferences.accent;
-  $('setting-font').value = String(preferences.fontSize);
-  $('setting-wrap').checked = preferences.wrap;
-  $('setting-autosave').checked = preferences.autosave;
-  $('setting-restore').checked = preferences.restore;
-  $('setting-updates').checked = preferences.updates;
+  for(const [id,key] of Object.entries(settingsFields)) {
+    const input=$('setting-'+id);
+    if(input.type==='checkbox')input.checked=preferences[key];else input.value=String(preferences[key]);
+  }
   void installation.refresh().catch(error);
-  $('setting-zoom').value = String(zoomPercent);
-  $('settings-dialog').showModal();
+  $('setting-zoom').value=String(zoomPercent);
+  if(!$('settings-dialog').open)$('settings-dialog').showModal();
+  if(!codePreview)codePreview=new EditorView({parent:$('settings-code-preview'),state:EditorState.create({doc:'// Hello from Pinway\nvoid setup() {\n  Serial.begin(115200);\n  Serial.println("Hello, IoT!");\n}',extensions:[cpp(),EditorState.readOnly.of(true),EditorView.editable.of(false),editorAppearance.of(editorTheme())]})});
+  updateCodePreview();
 };
-for (const [id, key] of [['theme','theme'],['accent','accent'],['font','fontSize'],['wrap','wrap'],['autosave','autosave'],['restore','restore'],['updates','updates']]) {
-  $('setting-' + id).addEventListener('change', event => {
-    const input = event.target;
-    preferences[key] = input.type === 'checkbox' ? input.checked : key === 'fontSize' ? Number(input.value) : input.value;
+for(const [id,key] of Object.entries(settingsFields)) {
+  $('setting-'+id).addEventListener('change',event=>{
+    const input=event.target;
+    preferences[key]=input.type==='checkbox'?input.checked:typeof preferenceDefaults[key]==='number'?Number(input.value):input.value;
     applyPreferences();
-    if (key === 'autosave') scheduleAutosave();
+    if(key==='autosave'||key==='autosaveDelay')scheduleAutosave();
   });
 }
+document.querySelectorAll('[data-project-link]').forEach(b=>b.onclick=()=>void call('projectLink',b.dataset.projectLink).catch(error));
 for (const value of [70,80,90,100,110,120,130,140,150]) $('setting-zoom').append(new Option(value + '%', String(value)));
 $('setting-zoom').onchange = event => void setZoom(Number(event.target.value));
 for (const [name,color] of [['Блакитний','#91baff'],['М’ятний','#75dfbc'],['Фіолетовий','#b69cff'],['Рожевий','#ef9cce'],['Помаранчевий','#ffb878'],['Жовтий','#e5cd70']]) {

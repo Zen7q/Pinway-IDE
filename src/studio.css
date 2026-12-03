@@ -424,3 +424,54 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 .file-tab-close svg {width:12px;height:12px}
 .file-tab-close:hover,.file-tab-close:focus-visible {background:var(--hover);color:var(--text)}
 .editor-empty {padding:26px;color:var(--sub);font-size:13px}
+
+/* Preferences: stable navigation and independently scrolling details. */
+#settings-dialog {width:min(920px,94vw);height:min(690px,90vh);max-height:90vh;padding:0;overflow:hidden;border-radius:16px;background:var(--surface)}
+#settings-dialog[open] {display:flex;flex-direction:column}
+#settings-dialog .dialog-head {flex:none;margin:0;padding:22px 26px;border-bottom:1px solid var(--border)}
+#settings-dialog .dialog-head h2 {margin:3px 0 0;font-size:22px;letter-spacing:-.5px}
+.settings-layout {display:grid;grid-template-columns:205px minmax(0,1fr);flex:1;min-height:0}
+.settings-nav {display:flex;flex-direction:column;gap:5px;padding:18px 12px;border-right:1px solid var(--border);background:var(--inset);overflow:auto}
+.settings-nav button {display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:11px 12px;border:1px solid transparent;border-radius:8px;color:var(--sub);font-size:12px;line-height:1.35;background:transparent;min-height:42px}
+.settings-nav button svg {width:17px;height:17px;flex-shrink:0}
+.settings-nav button:hover {background:var(--hover);color:var(--text)}
+.settings-nav button[aria-selected=true] {background:var(--selected);color:var(--selected-text);border-color:var(--selected-border);font-weight:600}
+.settings-nav button:focus-visible {outline:2px solid var(--focus);outline-offset:1px}
+.settings-content {overflow:auto;min-width:0;padding:26px 30px;overscroll-behavior:contain}
+.settings-pane header {margin-bottom:20px}
+.settings-pane h3 {margin:0 0 7px;font-size:21px;letter-spacing:-.4px;color:var(--text)}
+.settings-pane header p {margin:0;font-size:12px;line-height:1.6;color:var(--sub);max-width:460px}
+.settings-pane .settings-row {padding:13px 0;border-bottom:1px solid var(--border);gap:20px;min-height:58px;font-size:12px}
+.settings-pane .settings-row>span {min-width:0;line-height:1.5}
+.settings-pane .settings-row small {line-height:1.55;max-width:280px;font-size:11px}
+.settings-pane .settings-row select {min-width:158px;max-width:220px;width:42%;min-height:34px;padding:7px 30px 7px 10px;font-size:12px}
+.settings-pane .settings-row input[type=checkbox] {width:18px;min-height:18px;height:18px;flex:none}
+.settings-pane .settings-row input[type=color] {width:50px;min-height:32px;height:32px}
+#settings-dialog .settings-footer {display:flex;align-items:center;gap:7px;margin:0;padding:13px 24px;border-top:1px solid var(--border);font-size:11px;background:var(--surface);flex:none}
+.settings-saved-dot {width:5px;height:5px;border-radius:50%;background:var(--success)}
+#settings-code-preview {margin:14px 0;border:1px solid var(--control-border);border-radius:8px;overflow:hidden}
+#settings-code-preview .cm-editor {padding:10px 12px;min-height:130px}
+#settings-code-preview .cm-content {padding:0}
+.settings-note {margin-top:20px;border:1px solid var(--border);border-radius:8px;background:var(--inset);padding:14px;color:var(--sub);font-size:12px;line-height:1.7}
+.settings-about-card {padding:20px;border:1px solid var(--border);border-radius:10px;background:var(--inset);margin-bottom:12px}
+.settings-about-card>strong {font-size:25px;letter-spacing:-.7px}
+.settings-about-card p {margin:8px 0;color:var(--soft)}
+.settings-about-card>span {font-size:11px;color:var(--sub);letter-spacing:.08em}
+.settings-links {display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 26px}
+.settings-links .button {justify-content:space-between;font-size:12px;min-height:36px}
+.settings-links svg {width:14px;height:14px}
+.settings-pane h4 {font-size:13px;margin-bottom:4px}
+.settings-update-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+#settings-dialog #accent-swatches {flex-wrap:wrap;justify-content:flex-end;max-width:200px;gap:9px}
+#settings-dialog .package-row {gap:16px;padding:18px 0}
+#settings-dialog .package-row small {line-height:1.6}
+[data-grid=false] #welcome,[data-grid=false] #workbench,[data-grid=false] #designer,[data-grid=false] #display-editor {background-image:none!important}
+[data-reduce-motion=true] *,[data-reduce-motion=true] *::before,[data-reduce-motion=true] *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media (max-width:700px) {
+ #settings-dialog {width:96vw;height:92vh;max-height:92vh}
+ .settings-layout {grid-template-columns:155px minmax(0,1fr)}
+ .settings-nav {padding:12px 7px}.settings-nav button {padding:10px 8px;gap:7px;font-size:11px}
+ .settings-content {padding:20px 18px}.settings-pane .settings-row {align-items:flex-start;flex-wrap:wrap;gap:10px}
+ .settings-pane .settings-row select {max-width:100%;width:100%}.settings-pane .settings-row>span {flex-basis:65%}
+ #settings-dialog .dialog-head {padding:16px 20px}
+}

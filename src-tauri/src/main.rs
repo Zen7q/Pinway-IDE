@@ -578,6 +578,15 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                 .map_err(err)?;
             Ok(Value::Null)
         }
+        "projectLink" => {
+            let url=match text(&p) {
+                "website"=>"https://pinway.a-binio.dev",
+                "repository"=>"https://github.com/Zen7q/Pinway-IDE",
+                "issues"=>"https://github.com/Zen7q/Pinway-IDE/issues",
+                _=>return Err("Посилання недоступне.".into())
+            };
+            app.opener().open_url(url,None::<&str>).map_err(err)?;Ok(Value::Null)
+        }
         "pinoutSource" => {
             let url = tauri::Url::parse(text(&p)).map_err(err)?;
             if url.scheme() != "https"

@@ -83,3 +83,9 @@
 [data-theme=light][data-accent=custom] {
   --selected-text:color-mix(in srgb,var(--accent) 30%,var(--text));
 }
+
+/* Optional interface palettes; schematic and component colors stay intact. */
+[data-palette=midnight] {--bg:#0b1120;--surface:#121c2e;--raised:#1b2940;--hover:#25354e;--inset:#0e1728;--border:#29374c;--control-border:#3b4c65;--strong-border:#536580;--text:#e9f0fc;--sub:#a0aec4;--soft:#bfcbdf;--editor-bg:#0e1728;--line-bg:#19263c;--canvas-dot:#29374c}
+[data-palette=nord] {--bg:#242a35;--surface:#2e3440;--raised:#3b4252;--hover:#434c5e;--inset:#272e39;--border:#465166;--control-border:#53617a;--strong-border:#66768c;--text:#eceff4;--sub:#b1bed0;--soft:#d8dee9;--editor-bg:#2e3440;--line-bg:#3b4252;--canvas-dot:#465166}
+[data-palette=graphite] {--bg:#181818;--surface:#232323;--raised:#2c2c2c;--hover:#383838;--inset:#1b1b1b;--border:#383838;--control-border:#484848;--strong-border:#606060;--text:#f0f0ee;--sub:#aaa9a5;--soft:#c8c7c3;--editor-bg:#1c1c1c;--line-bg:#292929;--canvas-dot:#383838}
+[data-palette=paper] {--bg:#f4f0e8;--surface:#fffdf8;--raised:#f5f0e5;--hover:#e9e2d5;--inset:#eee8dd;--border:#dcd4c6;--control-border:#c9beab;--strong-border:#aa9d87;--text:#342e26;--sub:#706454;--soft:#625646;--editor-bg:#fffdf8;--line-bg:#f5f0e5;--canvas-dot:#dcd4c6}
