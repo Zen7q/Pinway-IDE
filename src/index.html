@@ -196,7 +196,7 @@
 
 <dialog id="settings-dialog" aria-labelledby="settings-title"><div class="dialog-head"><div><div class="eyebrow">PINWAY IDE</div><h2 id="settings-title">Налаштування</h2></div><button type="button" class="icon-button dismiss" aria-label="Закрити налаштування" data-icon="x"></button></div><div class="settings-layout">
   <nav class="settings-nav" role="tablist" aria-label="Розділи налаштувань" aria-orientation="vertical"><button type="button" id="settings-tab-appearance" role="tab" aria-controls="settings-appearance" aria-selected="true" tabindex="0" data-settings-tab="appearance"><span data-icon="settings"></span>Вигляд</button><button type="button" id="settings-tab-editor" role="tab" aria-controls="settings-editor" aria-selected="false" tabindex="-1" data-settings-tab="editor"><span data-icon="code"></span>Редактор коду</button><button type="button" id="settings-tab-general" role="tab" aria-controls="settings-general" aria-selected="false" tabindex="-1" data-settings-tab="general"><span data-icon="folder"></span>Робота з проєктами</button><button type="button" id="settings-tab-serial" role="tab" aria-controls="settings-serial" aria-selected="false" tabindex="-1" data-settings-tab="serial"><span data-icon="plot"></span>Консоль і Serial</button><button type="button" id="settings-tab-packages" role="tab" aria-controls="settings-packages" aria-selected="false" tabindex="-1" data-settings-tab="packages"><span data-icon="book"></span>Пакети</button><button type="button" id="settings-tab-about" role="tab" aria-controls="settings-about" aria-selected="false" tabindex="-1" data-settings-tab="about"><span data-icon="info"></span>Про програму</button></nav>
-    
+
   <div class="settings-content">
 
   <section id="settings-appearance" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-appearance"><header><h3>Ваш робочий простір</h3><p>Тема інтерфейсу, кольори та зручний масштаб.</p></header>
@@ -206,7 +206,7 @@
     <label class="settings-row"><span>Сітка робочого простору<small>Фон навколо редакторів; не змінює сітку електричної схеми.</small></span><input id="setting-grid" type="checkbox"></label>
     <label class="settings-row"><span>Зменшити рух<small>Вимкнути декоративні переходи інтерфейсу.</small></span><input id="setting-motion" type="checkbox"></label>
     </section>
-    
+
   <section id="settings-editor" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-editor" hidden><header><h3>Редактор коду</h3><p>Окрема палітра підсвічування, незалежна від теми програми.</p></header>
     <label class="settings-row"><span>Кольорова схема</span><select id="setting-syntax"><option value="auto">За темою інтерфейсу</option><option value="one-dark">One Dark</option><option value="github">GitHub Light</option><option value="dracula">Dracula</option><option value="nord">Nord</option><option value="monokai">Monokai</option></select></label>
     <div id="settings-code-preview" aria-label="Попередній перегляд кольорів коду"></div><label class="settings-row"><span>Розмір шрифту</span><select id="setting-font"><option value="12">12 px</option><option value="13">13 px</option><option value="14">14 px</option><option value="15">15 px</option><option value="16">16 px</option><option value="18">18 px</option><option value="20">20 px</option><option value="22">22 px</option><option value="24">24 px</option></select></label>
@@ -218,21 +218,21 @@
     <label class="settings-row"><span>Підсвічувати поточний рядок</span><input id="setting-activeLine" type="checkbox"></label>
     <label class="settings-row"><span>Автодоповнення під час набору<small>Ручний виклик Ctrl+Space залишається доступним.</small></span><input id="setting-completion" type="checkbox"></label>
     </section>
-    
+
   <section id="settings-general" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-general" hidden><header><h3>Робота з проєктами</h3><p>Збереження та відновлення вашого сеансу.</p></header>
     <label class="settings-row"><span>Автозбереження<small>Зберігати зміни після паузи в редагуванні.</small></span><input id="setting-autosave" type="checkbox"></label>
     <label class="settings-row"><span>Пауза перед збереженням</span><select id="setting-autosaveDelay"><option value="800">0,8 секунди</option><option value="1200">1,2 секунди</option><option value="3000">3 секунди</option><option value="5000">5 секунд</option></select></label>
     <label class="settings-row"><span>Відновлювати попередній сеанс<small>Повертати проєкт і відкриті файли після запуску.</small></span><input id="setting-restore" type="checkbox"></label>
     <div class="settings-note">Повний проєкт Pinway зберігається у форматі <strong>.pw</strong>. Окремі скетчі <strong>.ino</strong> також підтримуються.</div></section>
-    
+
   <section id="settings-serial" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-serial" hidden><header><h3>Консоль і Serial</h3><p>Історія повідомлень і поведінка виводу.</p></header>
     <label class="settings-row"><span>Рядків в історії Serial<small>Старі повідомлення прибираються, коли ліміт вичерпано.</small></span><select id="setting-serialLimit"><option value="500">500</option><option value="2000">2 000</option><option value="5000">5 000</option></select></label>
     <label class="settings-row"><span>Автопрокручування консолі<small>Показувати нові повідомлення, якщо ви вже внизу журналу.</small></span><input id="setting-follow" type="checkbox"></label>
     <div class="settings-note">Порт, швидкість і часові мітки змінюються безпосередньо в Serial Monitor.</div></section>
-    
+
   <section id="settings-packages" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-packages" hidden><header><h3>Пакети</h3><p>Додавайте інструменти та підтримку плат за потреби.</p></header>
     <div id="package-list"></div><p id="package-status" class="installation-status" role="status"></p></section>
-    
+
   <section id="settings-about" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-about" hidden><header><h3>Про програму</h3><p>Швейцарський ніж для IoT-розробки.</p></header>
     <div class="settings-about-card"><strong>Pinway IDE</strong><p id="installed-version">Pinway IDE</p><span>Code · Build · Display</span></div><div class="settings-row"><span>Розробник</span><strong>Andrii Binio · Zen7q</strong></div><div class="settings-links"><button class="button" type="button" data-project-link="website">Сайт Pinway <span data-icon="open"></span></button><button class="button" type="button" data-project-link="repository">GitHub репозиторій <span data-icon="open"></span></button><button class="button" type="button" data-project-link="issues">Повідомити про проблему <span data-icon="open"></span></button></div><h4>Оновлення</h4><label class="settings-row"><span>Перевіряти оновлення при запуску</span><input id="setting-updates" type="checkbox"></label>
     <div class="settings-update-actions"><button id="update-check" class="button">Перевірити оновлення</button><button class="button primary" data-update hidden>Оновити IDE</button></div><p id="update-status" class="installation-status" role="status"></p></section>
