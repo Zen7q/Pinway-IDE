@@ -1,7 +1,7 @@
 {
   "name": "pinway-ide",
   "productName": "Pinway IDE",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "private": true,
   "scripts": {
     "dev": "bash scripts/package-tauri.sh --dev",
