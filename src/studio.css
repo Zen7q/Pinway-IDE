@@ -484,7 +484,7 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 .design-library-filters small {margin-left:auto;font-variant-numeric:tabular-nums}
 .design-library-card {display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:stretch;gap:3px;margin-bottom:5px;border:1px solid var(--border);border-radius:var(--control-radius);background:var(--raised)}
 #designer .design-library-card .design-card {min-width:0;width:100%;margin:0;border:0;background:transparent}
-.design-component-star {display:grid;place-items:center;align-self:start;margin:5px 3px 0 0;padding:5px;width:28px;height:30px;border:0;border-radius:5px;color:var(--sub);background:transparent}
+.design-component-star {display:grid;place-items:center;align-self:center;justify-self:center;margin:0 3px 0 0;padding:5px;width:28px;height:28px;border:0;border-radius:5px;color:var(--sub);background:transparent}
 .design-component-star svg {width:17px;height:17px}
 .design-component-star:hover {background:var(--hover);color:var(--text)}
 .design-component-star[aria-pressed=true] {color:var(--warning)}
@@ -492,3 +492,6 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 .design-library-card .design-custom-actions {grid-column:1/-1}
 [data-host=tauri] :where(.design-parts,.settings-nav,.toolbar,.chrome) {user-select:none;-webkit-user-select:none}
 [data-host=tauri] :where(input,textarea,[contenteditable=true]) {user-select:text;-webkit-user-select:text}
+
+#designer .design-library-card .design-card small {display:grid;place-items:center;flex:none;width:28px;height:28px;line-height:1}
+#designer .design-library-card .design-card small svg {width:17px;height:17px}
