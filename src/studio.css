@@ -495,3 +495,4 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 
 #designer .design-library-card .design-card small {display:grid;place-items:center;flex:none;width:28px;height:28px;line-height:1}
 #designer .design-library-card .design-card small svg {width:17px;height:17px}
+.design-wire-handle,[data-bend] {cursor:move}

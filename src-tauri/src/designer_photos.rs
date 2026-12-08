@@ -109,6 +109,8 @@ pub fn validate_boards(boards: &[PhotoBoard]) -> Result<()> {
         for p in &b.pins {
             if p.id.trim().is_empty()
                 || p.id.chars().count() > 40
+                || p.label.chars().count() > 40
+                || p.label.chars().any(char::is_control)
                 || !pins.insert(&p.id)
                 || p.bus.len() > 40
                 || !p.x.is_finite()
@@ -247,6 +249,7 @@ mod tests {
             thumbnail: image,
             pins: vec![Terminal {
                 id: "GND".into(),
+                label: String::new(),
                 x: 10.,
                 y: 20.,
                 bus: "".into(),
@@ -264,6 +267,16 @@ mod tests {
         b = board();
         b.pins[0].x = f64::NAN;
         assert!(validate_boards(&[b]).is_err());
+    }
+    #[test]
+    fn duplicate_pin_labels_keep_distinct_stable_ids() {
+        let mut b=board();b.pins[0].label="GND".into();
+        let mut second=b.pins[0].clone();second.id="pin-other-ground".into();second.x=30.;b.pins.push(second);
+        assert!(validate_boards(&[b.clone()]).is_ok());
+        let saved:PhotoBoard=serde_json::from_slice(&serde_json::to_vec(&b).unwrap()).unwrap();
+        assert_eq!(saved.pins[0].label,saved.pins[1].label);
+        assert_ne!(saved.pins[0].id,saved.pins[1].id);
+        b.pins[1].id=b.pins[0].id.clone();assert!(validate_boards(&[b]).is_err());
     }
     #[test]
     fn library_roundtrip_preserves_photo_and_contacts() {

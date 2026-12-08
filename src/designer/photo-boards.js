@@ -62,7 +62,7 @@ export async function editPhotoBoard(source,{validate=()=>{}}={}){
     const svg=$('.photo-board-preview svg');svg.setAttribute('viewBox','0 0 100 100');svg.innerHTML=pins.map((p,i)=>`<circle cx="${p.x*100}" cy="${p.y*100}" r="1.7"/><text x="${p.x*100+2.5}" y="${p.y*100-2}">${i+1}</text>`).join('');
     $('[data-count]').textContent=pins.length;
     const list=$('.photo-board-contacts');list.replaceChildren();
-    pins.forEach((p,i)=>{const row=document.createElement('div'),input=document.createElement('input'),remove=document.createElement('button');input.value=p.id;input.maxLength=40;input.required=true;input.setAttribute('aria-label','Contact '+(i+1)+' name');input.oninput=()=>p.id=input.value;remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove contact '+(i+1));remove.onclick=()=>{pins.splice(i,1);renderPins();};row.append(input,remove);list.append(row);});
+    pins.forEach((p,i)=>{const row=document.createElement('div'),input=document.createElement('input'),remove=document.createElement('button');input.value=p.label||p.id;input.maxLength=40;input.required=true;input.setAttribute('aria-label','Contact '+(i+1)+' name');input.oninput=()=>p.label=input.value;remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove contact '+(i+1));remove.onclick=()=>{pins.splice(i,1);renderPins();};row.append(input,remove);list.append(row);});
   }
   function updateImage(){
     const box=trim?crop:{x:0,y:0,width:prepared.width,height:prepared.height},swap=quarter%2;
@@ -79,7 +79,7 @@ export async function editPhotoBoard(source,{validate=()=>{}}={}){
   $('[data-trim]').onchange=e=>{trim=e.target.checked;$('[data-strength]').disabled=!trim;prepare();};
   $('[data-strength]').onchange=prepare;
   width.onchange=()=>{height.value=Math.max(2.54,Math.min(508,Number(width.value)*current.height/current.width)).toFixed(2);};
-  $('.photo-board-preview').onclick=e=>{if(pins.length>=120)return;const r=e.currentTarget.getBoundingClientRect();let n=1;while(pins.some(p=>p.id==='P'+n))n++;pins.push({id:'P'+n,x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});renderPins();};
+  $('.photo-board-preview').onclick=e=>{if(pins.length>=120)return;const r=e.currentTarget.getBoundingClientRect();let n=1;while(pins.some(p=>(p.label||p.id)==='P'+n))n++;pins.push({id:'pin-'+crypto.randomUUID(),label:'P'+n,x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))});renderPins();};
   prepare();
   if(editing){pins=source.pins.map(p=>({...p,x:p.x/source.width,y:p.y/source.height}));height.value=(source.height*2.54/10).toFixed(2);$('[data-strength]').disabled=true;renderPins();}
   dialog.showModal();
@@ -87,9 +87,9 @@ export async function editPhotoBoard(source,{validate=()=>{}}={}){
     let result=null,finished=false;
     const finish=value=>{if(finished)return;finished=true;dialog.close();dialog.remove();resolve(value);};
     form.onsubmit=e=>{if(e.submitter?.value!=='add'){e.preventDefault();finish(null);return;}
-      try{const ids=pins.map(p=>p.id.trim());if(!form.elements.boardName.value.trim())throw Error('Enter a board name.');if(ids.some(id=>!id)||new Set(ids).size!==ids.length)throw Error('Each contact needs a unique name.');
+      try{const labels=pins.map(p=>(p.label??p.id).trim());if(!form.elements.boardName.value.trim())throw Error('Enter a board name.');if(labels.some(label=>!label))throw Error('Each contact needs a name.');
         const w=Number(width.value)/2.54*10,h=Number(height.value)/2.54*10;
-        result={id:source.id||'photo-'+crypto.randomUUID(),name:form.elements.boardName.value.trim(),width:w,height:h,image:encode(current,1200,800000),thumbnail:encode(current,224,100000),pins:pins.map((p,i)=>({id:ids[i],x:p.x*w,y:p.y*h,bus:p.bus||''}))};
+        result={id:source.id||'photo-'+crypto.randomUUID(),name:form.elements.boardName.value.trim(),width:w,height:h,image:encode(current,1200,800000),thumbnail:encode(current,224,100000),pins:pins.map((p,i)=>({id:p.id,label:labels[i],x:p.x*w,y:p.y*h,bus:p.bus||''}))};
         validate(result);e.preventDefault();finish(result);
       }catch(error){e.preventDefault();$('.photo-board-error').textContent=error.message;}
     };

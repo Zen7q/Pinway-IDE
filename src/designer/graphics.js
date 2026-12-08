@@ -31,7 +31,7 @@ export function artwork(def,part,view) {
       case 'button':body=stroke('M0 10H18V50H0M40 10H80V50H40M18 10L38 -2')+label(40,35,'PUSH','#8b9ba8',7);break;
       default:
         body=box(10,0,w-20,h,'#1b252e',2,'#bac8d4')+label(w/2,h/2,def.title,'#d4dde3',10);
-        for(const p of s.terminals)body+=label(p.x,p.y+(p.y<h/2?14:-7),p.id,'#9baab8',4.8);
+        for(const p of s.terminals)body+=label(p.x,p.y+(p.y<h/2?14:-7),p.label||p.id,'#9baab8',4.8);
     }
   } else switch(k) {
     case 'breadboard':
@@ -66,7 +66,7 @@ export function component(def,part,mode,{selected=false,lit=new Set(),interactiv
   const p=part.poses[mode];
   const pins=shape.terminals.map(t=>{
     const active=lit.has(part.uid+'/'+t.id),hole=part.kind==='breadboard';
-    return tag('circle',{cx:t.x,cy:t.y,r:hole?2.1:mode==='pcb'?4.2:3,fill:active?'#7de4ba':hole?'#53625a':mode==='pcb'?'#c49554':'#d0b774',stroke:active?'#d6ffe7':'#283a38','stroke-width':active?2:1,...(interactive?{'data-contact':part.uid,'data-pin':t.id}:{})},tag('title',{},t.id))+(mode==='pcb'?tag('circle',{cx:t.x,cy:t.y,r:1.7,fill:'#17372d','pointer-events':'none'}):'');
+    return tag('circle',{cx:t.x,cy:t.y,r:hole?2.1:mode==='pcb'?4.2:3,fill:active?'#7de4ba':hole?'#53625a':mode==='pcb'?'#c49554':'#d0b774',stroke:active?'#d6ffe7':'#283a38','stroke-width':active?2:1,...(interactive?{'data-contact':part.uid,'data-pin':t.id}:{})},tag('title',{},t.label||t.id))+(mode==='pcb'?tag('circle',{cx:t.x,cy:t.y,r:1.7,fill:'#17372d','pointer-events':'none'}):'');
   }).join('');
   return tag('g',{transform:`translate(${p.x} ${p.y}) rotate(${p.angle} ${shape.width/2} ${shape.height/2})`,...(interactive?{'data-component':part.uid,role:'button','aria-label':`${part.label} · ${def.title}`,tabindex:'-1'}:{})},
     (selected?box(-7,-7,shape.width+14,shape.height+14,'#7ba6e910',5,'var(--accent)'):'')+
@@ -81,6 +81,6 @@ export function contactTargets(def,part,mode,links) {
   return tag('g',{transform:`translate(${pose.x} ${pose.y}) rotate(${pose.angle} ${shape.width/2} ${shape.height/2})`},shape.terminals.map(pin=>{
     const connections=links.filter(link=>[link.a,link.b].some(ref=>ref.part===part.uid&&ref.pin===pin.id)).length;
     const junction=connections>1?tag('circle',{cx:pin.x,cy:pin.y,r:2.8,fill:'#d0b774',stroke:'#283a38','stroke-width':1,'pointer-events':'none'}):'';
-    return junction+tag('circle',{cx:pin.x,cy:pin.y,r:part.kind==='breadboard'?3.5:6,fill:'transparent','pointer-events':'all','data-contact':part.uid,'data-pin':pin.id,'aria-label':`${part.label}: ${pin.id}`,class:'design-contact-target'},tag('title',{},`${part.label} · ${pin.id} · ${connections} wires`));
+    return junction+tag('circle',{cx:pin.x,cy:pin.y,r:part.kind==='breadboard'?3.5:6,fill:'transparent','pointer-events':'all','data-contact':part.uid,'data-pin':pin.id,'aria-label':`${part.label}: ${pin.label||pin.id}`,class:'design-contact-target'},tag('title',{},`${part.label} · ${pin.label||pin.id} · ${connections} wires`));
   }).join(''));
 }

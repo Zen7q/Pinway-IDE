@@ -21,3 +21,11 @@ test('rotated component bounds and exits keep wires outside the body',()=>{
  orthogonal(wireRoute(a,{x:250,y:150},{start,obstacles:[bounds]}));
 });
 test('coincident contacts produce a finite route',()=>{assert.deepEqual(wireRoute({x:1,y:2},{x:1,y:2}),[{x:1,y:2}]);});
+
+test('free wires preserve diagonal decimal anchors and never add grid elbows',async()=>{
+ const {freeWireRoute,nearestWireSegment}=await import('../src/designer/routing.mjs');
+ const a={x:1.25,y:2.5},b={x:103.75,y:84.125},bends=[{x:22.3,y:46.8}];
+ assert.deepEqual(freeWireRoute(a,b,bends),[a,...bends,b]);
+ assert.deepEqual(freeWireRoute(a,b),[a,b]);
+ assert.equal(nearestWireSegment([{x:0,y:0},{x:100,y:0},{x:100,y:100}],{x:99,y:70}),1);
+});

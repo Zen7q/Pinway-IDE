@@ -25,6 +25,8 @@ pub struct Pose {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Terminal {
     pub id: String,
+    #[serde(default, skip_serializing_if="String::is_empty")]
+    pub label: String,
     pub x: f64,
     pub y: f64,
     pub bus: String,
@@ -87,6 +89,7 @@ pub struct Circuit {
 fn pin(id: impl Into<String>, x: f64, y: f64, bus: impl Into<String>) -> Terminal {
     Terminal {
         id: id.into(),
+        label: String::new(),
         x,
         y,
         bus: bus.into(),

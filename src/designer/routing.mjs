@@ -43,3 +43,16 @@ export function wireRoute(a,b,{start,end,bends=[],obstacles=[]}={}){
   const anchors=[a,...(start?[start]:[]),...bends,...(end?[end]:[]),b];
   return simplify(anchors.flatMap((p,i)=>i?elbowRoute(anchors[i-1],p,obstacles).slice(1):[p]));
 }
+
+// Breadboard wires follow user anchors exactly, without orthogonal routing or snapping.
+export function freeWireRoute(a,b,bends=[]){return [a,...bends,b].map(p=>({x:p.x,y:p.y}));}
+export function nearestWireSegment(points,at){
+ let best=Infinity,index=0;
+ for(let i=0;i<points.length-1;i++){
+  const a=points[i],b=points[i+1],dx=b.x-a.x,dy=b.y-a.y;
+  const t=Math.max(0,Math.min(1,((at.x-a.x)*dx+(at.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+  const distance=Math.hypot(at.x-a.x-t*dx,at.y-a.y-t*dy);
+  if(distance<best){best=distance;index=i;}
+ }
+ return index;
+}
