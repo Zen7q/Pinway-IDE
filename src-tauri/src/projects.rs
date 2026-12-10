@@ -165,6 +165,27 @@ pub fn open(file: &Path) -> Result<Project> {
     })
 }
 
+/// A portable project owns its archive, never the temporary extraction folder.
+/// An INO opened directly in an unrelated folder owns only that sketch file.
+pub fn recent_target(project: &Project) -> Result<PathBuf> {
+    if let Some(archive) = &project.archive {
+        if !matches!(extension(archive).as_str(), "pw" | "pv") || !archive.is_file() {
+            return Err("Project file is missing.".into());
+        }
+        return Ok(archive.clone());
+    }
+    let primary = fs::canonicalize(&project.primary).map_err(err)?;
+    let root = fs::canonicalize(&project.root).map_err(err)?;
+    if primary.parent() != Some(root.as_path()) || extension(&primary) != "ino" {
+        return Err("Invalid project path.".into());
+    }
+    if root.file_name() == primary.file_stem() {
+        Ok(root)
+    } else {
+        Ok(primary)
+    }
+}
+
 pub fn create(parent: &Path, name: &str, code: &str) -> Result<Project> {
     if !SKETCH.is_match(name) || name.ends_with('.') {
         return Err("Назва скетчу має містити до 63 латинських літер, цифр, крапок, дефісів або підкреслень.".into());
@@ -417,6 +438,27 @@ pub fn diagnostics(log: &str, project: &Project, input: &BuildInput) -> Vec<Valu
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn recent_management_targets_archive_or_owned_sketch_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut project = create(temp.path(), "Managed", "void setup() {}\nvoid loop() {}\n").unwrap();
+        assert_eq!(recent_target(&project).unwrap(), project.root);
+        let archive = temp.path().join("Portable.pw");
+        fs::write(&archive, "archive fixture").unwrap();
+        project.archive = Some(archive.clone());
+        assert_eq!(recent_target(&project).unwrap(), archive);
+        fs::remove_file(&archive).unwrap();
+        assert!(recent_target(&project).is_err()); // Do not fall back to extracted files.
+    }
+
+    #[test]
+    fn recent_management_does_not_trash_unrelated_parent_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("Standalone.ino");
+        fs::write(&file, "void setup() {}\nvoid loop() {}\n").unwrap();
+        let project = open(&file).unwrap();
+        assert_eq!(recent_target(&project).unwrap(), project.primary);
+    }
     use super::*;
 
     const SKETCH_SOURCE: &str = "void setup() {}\nvoid loop() {}\n";

@@ -540,6 +540,44 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             project.archive=item.archive;project.archive_hash=item.archive_hash;project.preferences=item.preferences;project.workspace=item.workspace;project.contains=item.contains;
             host.set_project(app,Some(project))
         }
+        "recentAction" => {
+            let item = host.session.lock().unwrap().recent.iter()
+                .find(|item| item.primary == Path::new(text(&p["primary"])))
+                .cloned().ok_or("Project is no longer in the recent list.")?;
+            let action = text(&p["action"]);
+            if action == "reveal" {
+                let path = item.archive.as_ref().unwrap_or(&item.primary);
+                app.opener().reveal_item_in_dir(path).map_err(err)?;
+                return Ok(Value::Null);
+            }
+            if !matches!(action, "forget" | "trash") { return Err("Unknown project action.".into()); }
+            if action == "trash" {
+                // Management is exposed on Home; never delete an open project's files.
+                if host.session.lock().unwrap().project.is_some() {
+                    return Err("Close the current project before moving it to Trash.".into());
+                }
+                let path = projects::recent_target(&item)?;
+                let home = app.path().home_dir().map_err(err)?;
+                if path == home || home.starts_with(&path) ||
+                    ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Movies", "Library"]
+                        .iter().any(|name| path == home.join(name)) {
+                    return Err("This folder cannot be moved to Trash from Pinway.".into());
+                }
+                let message = format!("{}\n\n{}\n\n{}", tr(&host,"Move this project to Trash?"), path.display(), tr(&host,"You can restore it from the system Trash."));
+                if !app.dialog().message(message).title("Pinway IDE").parent(window)
+                    .buttons(MessageDialogButtons::OkCancelCustom(tr(&host,"До Кошика"),tr(&host,"Скасувати"))).blocking_show() {
+                    return Ok(Value::Null);
+                }
+                trash::delete(projects::recent_target(&item)?).map_err(err)?;
+            }
+            let mut session = host.session.lock().unwrap();
+            let recent: Vec<_> = session.recent.iter().filter(|other|
+                other.primary != item.primary && !(item.archive.is_some() && other.archive == item.archive)
+            ).cloned().collect();
+            projects::atomic_write(&host.storage.join("recent.json"), &serde_json::to_vec(&recent).map_err(err)?, false)?;
+            session.recent = recent;
+            value(&session.recent)
+        }
         "close" => host.set_project(app, None),
         "projectFiles" => value(projects::files(&host.project()?.root)?),
         "children" => value(projects::entries(&projects::checked(

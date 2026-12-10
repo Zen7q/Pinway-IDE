@@ -377,12 +377,16 @@ function renderRecent() {
   list.replaceChildren();
   if (!recent.length) list.append(node('div', 'recent-empty', 'Відкриті скетчі з’являться тут. Щоб почати, створіть проєкт або відкрийте файл .ino.'));
   for (const item of recent) {
+    const wrapper=node('div','recent-item');
     const row = button('recent-row', '', () => changeProject(() => call('reopen', item.primary)));
     const info = node('div');
-    info.append(node('strong', '', item.name), node('small', '', item.root));
+    info.append(node('strong', '', item.name), node('small', '', item.archive||item.root));
     row.append(icon('folder'), info, node('span', 'spacer'), icon('chevron'));
-    row.title = item.root;
-    list.append(row);
+    row.title = item.archive||item.root;
+    const more=button('tree-more recent-more','⋯',()=>showRecentMenu(item,more));
+    more.title='Дії: '+item.name;more.setAttribute('aria-label',more.title);more.setAttribute('aria-haspopup','menu');
+    wrapper.append(row,more);wrapper.oncontextmenu=e=>{e.preventDefault();showRecentMenu(item,more);};
+    list.append(wrapper);
   }
 }
 function isDirty(doc) { return doc.state.sliceDoc() !== doc.saved; }
@@ -418,6 +422,25 @@ async function closeFile(file) {
 const within=(file,parent)=>file===parent||file.startsWith(parent+'/')||file.startsWith(parent+'\\');
 let fileMenu,fileMenuAnchor;
 function closeFileMenu(){fileMenu?.remove();fileMenu=null;}
+async function recentAction(item,action){
+  const result=await call('recentAction',{primary:item.primary,action});
+  if(Array.isArray(result)){recent=result;renderRecent();}
+}
+function showRecentMenu(item,anchor){
+  closeFileMenu();if(changing||task)return;
+  const menu=node('div','file-actions-menu');fileMenu=menu;fileMenuAnchor=anchor;menu.setAttribute('role','menu');
+  for(const [label,action] of [
+    ['Open project',()=>changeProject(()=>call('reopen',item.primary))],
+    ['Показати у папці',()=>recentAction(item,'reveal')],
+    ['Remove from recent projects',()=>recentAction(item,'forget')],
+    ['Перемістити до Кошика',()=>recentAction(item,'trash')]]){
+    const entry=button('',label,()=>{closeFileMenu();Promise.resolve().then(action).catch(error);});
+    entry.setAttribute('role','menuitem');menu.append(entry);
+  }
+  menu.onkeydown=e=>{if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const rows=[...menu.querySelectorAll('button')],i=rows.indexOf(document.activeElement);rows[e.key==='Home'?0:e.key==='End'?rows.length-1:(i+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length]?.focus();}};
+  document.body.append(menu);const r=anchor.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(r.right-190,innerWidth-198))+'px';menu.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-menu.offsetHeight-8))+'px';
+  menu.querySelector('button').focus();
+}
 function showFileMenu(child,anchor){
   closeFileMenu();if(changing||task)return;
   const menu=node('div','file-actions-menu');fileMenu=menu;fileMenuAnchor=anchor;menu.setAttribute('role','menu');
@@ -1691,7 +1714,7 @@ $('board-query').onkeydown = event => {
 };
 $('tools-button').onclick = () => toggleMenu('tools');
 document.addEventListener('pointerdown', e => {
-  if (e.target.closest('#tools-picker')) return;
+  if (e.target.closest('#tools-picker,.file-actions-menu')) return;
   if (!e.target.closest('.menu-anchor')) closeMenus();
   else if (!e.target.closest('.tools-select')) closeToolsPicker();
 });

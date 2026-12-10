@@ -2101,12 +2101,12 @@
   },
   "Перемістити до Кошика": {
     "uk": "Перемістити до Кошика",
-    "en": "Move to Cart",
+    "en": "Move to Trash",
     "ru": "Переместить в Корзину",
-    "es": "Mover al carrito",
+    "es": "Mover a la papelera",
     "de": "In den Warenkorb verschieben",
     "fr": "Déplacer vers le panier",
-    "pt": "Mover para o carrinho",
+    "pt": "Mover para a lixeira",
     "pl": "Przejdź do koszyka",
     "zh-CN": "移至购物车",
     "ja": "カートに移動"
@@ -6205,12 +6205,12 @@
   },
   "До Кошика": {
     "uk": "До Кошика",
-    "en": "To Basket",
+    "en": "Move to Trash",
     "ru": "В Корзину",
-    "es": "A la cesta",
+    "es": "A la papelera",
     "de": "Zum Korb",
     "fr": "Vers le panier",
-    "pt": "Para a cesta",
+    "pt": "Para a lixeira",
     "pl": "Do Kosza",
     "zh-CN": "到篮子",
     "ja": "バスケットへ"
@@ -9454,5 +9454,53 @@
     "pl": "Przeciągaj punkty segmentów, aby swobodnie zginać przewód. Dwukrotne kliknięcie usuwa punkt.",
     "zh-CN": "拖动线段上的控制点可自由弯曲导线。双击弯折点即可删除。",
     "ja": "線分のハンドルをドラッグして自由に曲げられます。曲げ点をダブルクリックすると削除できます。"
+  },
+  "Remove from recent projects": {
+    "en": "Remove from recent projects",
+    "uk": "Прибрати зі списку проєктів",
+    "ru": "Убрать из списка проектов",
+    "es": "Quitar de proyectos recientes",
+    "de": "Aus letzten Projekten entfernen",
+    "fr": "Retirer des projets récents",
+    "pt": "Remover dos projetos recentes",
+    "pl": "Usuń z ostatnich projektów",
+    "zh-CN": "从最近项目中移除",
+    "ja": "最近のプロジェクトから削除"
+  },
+  "Move this project to Trash?": {
+    "en": "Move this project to Trash?",
+    "uk": "Перемістити цей проєкт до Кошика?",
+    "ru": "Переместить этот проект в Корзину?",
+    "es": "¿Mover este proyecto a la papelera?",
+    "de": "Dieses Projekt in den Papierkorb verschieben?",
+    "fr": "Déplacer ce projet dans la corbeille ?",
+    "pt": "Mover este projeto para a lixeira?",
+    "pl": "Przenieść ten projekt do kosza?",
+    "zh-CN": "将此项目移到废纸篓？",
+    "ja": "このプロジェクトをゴミ箱に移動しますか？"
+  },
+  "You can restore it from the system Trash.": {
+    "en": "You can restore it from the system Trash.",
+    "uk": "Його можна відновити з Кошика системи.",
+    "ru": "Его можно восстановить из системной Корзины.",
+    "es": "Puedes restaurarlo desde la papelera del sistema.",
+    "de": "Es kann aus dem Papierkorb wiederhergestellt werden.",
+    "fr": "Vous pouvez le restaurer depuis la corbeille du système.",
+    "pt": "Você pode restaurá-lo da lixeira do sistema.",
+    "pl": "Możesz go przywrócić z kosza systemowego.",
+    "zh-CN": "可以从系统废纸篓恢复。",
+    "ja": "システムのゴミ箱から復元できます。"
+  },
+  "Open project": {
+    "en": "Open project",
+    "uk": "Відкрити проєкт",
+    "ru": "Открыть проект",
+    "es": "Abrir proyecto",
+    "de": "Projekt öffnen",
+    "fr": "Ouvrir le projet",
+    "pt": "Abrir projeto",
+    "pl": "Otwórz projekt",
+    "zh-CN": "打开项目",
+    "ja": "プロジェクトを開く"
   }
 }

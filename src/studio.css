@@ -496,3 +496,10 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 #designer .design-library-card .design-card small {display:grid;place-items:center;flex:none;width:28px;height:28px;line-height:1}
 #designer .design-library-card .design-card small svg {width:17px;height:17px}
 .design-wire-handle,[data-bend] {cursor:move}
+
+/* Keep project opening and management as separate keyboard-accessible controls. */
+.recent-item {display:flex;align-items:center;border-bottom:1px solid var(--border);padding-right:10px}
+.recent-item:last-child {border-bottom:0}
+.recent-item .recent-row {flex:1;min-width:0;border-bottom:0}
+.recent-item .recent-row small {max-width:100%}
+.recent-more {width:30px;height:32px}
