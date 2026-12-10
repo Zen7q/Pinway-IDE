@@ -3,15 +3,15 @@
 # Pinway IDE
 
 [![Build and test](https://github.com/Zen7q/Pinway-IDE/actions/workflows/build.yml/badge.svg)](https://github.com/Zen7q/Pinway-IDE/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.3.9_alpha-75dfbc)](https://github.com/Zen7q/Pinway-IDE/releases)
+[![Version](https://img.shields.io/badge/version-0.3.10_alpha-75dfbc)](https://github.com/Zen7q/Pinway-IDE/releases)
 [![License](https://img.shields.io/badge/license-source--available-75dfbc)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/Zen7q/Pinway-IDE/total)](https://github.com/Zen7q/Pinway-IDE/releases)
 
 **The Swiss Army knife for IoT development.** Pinway brings firmware editing, flashing, serial monitoring, data plotting, breadboard prototyping, schematic and PCB planning, and device display design into one modular desktop workspace. Start with Arduino C++ and ESP32 in Code, then open Build, PCB or Display as your project grows.
 
-**[Download Pinway IDE](https://github.com/Zen7q/Pinway-IDE/releases/tag/v0.3.9)** · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/Zen7q/Pinway-IDE/issues)
+**[Download Pinway IDE](https://github.com/Zen7q/Pinway-IDE/releases/tag/v0.3.10)** · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/Zen7q/Pinway-IDE/issues)
 
-**0.3.9 alpha** adds a sectioned Settings window, more interface themes, independent syntax highlighting palettes and 10 offline interface languages (English by default). Build now has persistent component favorites with aligned star/add actions. Desktop browser context menus are disabled. The illustrated ESP board library and portable **`.pw`** projects remain available.
+**0.3.10 alpha** improves Build zoom and pan on larger circuits, adds freely editable wire bends with segment handles, and allows repeated visible pin names such as GND in custom components. Existing project connections keep their stable pin IDs.
 
 ## Install
 
