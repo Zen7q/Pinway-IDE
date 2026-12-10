@@ -9442,5 +9442,17 @@
     "pl": "Brak ulubionych. Kliknij gwiazdkę obok komponentu.",
     "zh-CN": "暂无收藏。点击组件旁的星标即可添加。",
     "ja": "お気に入りはまだありません。部品の横の星を押して追加してください。"
+  },
+  "Drag the segment handles to bend freely. Double-click a bend to remove it.": {
+    "en": "Drag the segment handles to bend freely. Double-click a bend to remove it.",
+    "uk": "Перетягуй точки на сегментах, щоб вільно згинати дріт. Подвійний клік по вигину прибирає його.",
+    "ru": "Перетаскивайте точки на сегментах, чтобы свободно сгибать провод. Двойной щелчок по изгибу удаляет его.",
+    "es": "Arrastra los puntos de los segmentos para doblar el cable libremente. Haz doble clic en un punto para eliminarlo.",
+    "de": "Ziehe die Segmentpunkte, um den Draht frei zu biegen. Ein Doppelklick entfernt einen Biegepunkt.",
+    "fr": "Déplacez les points des segments pour plier librement le fil. Un double-clic supprime un point.",
+    "pt": "Arraste os pontos dos segmentos para dobrar o fio livremente. Clique duas vezes num ponto para removê-lo.",
+    "pl": "Przeciągaj punkty segmentów, aby swobodnie zginać przewód. Dwukrotne kliknięcie usuwa punkt.",
+    "zh-CN": "拖动线段上的控制点可自由弯曲导线。双击弯折点即可删除。",
+    "ja": "線分のハンドルをドラッグして自由に曲げられます。曲げ点をダブルクリックすると削除できます。"
   }
 }

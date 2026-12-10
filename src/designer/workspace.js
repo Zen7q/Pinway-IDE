@@ -130,9 +130,9 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     const routed=mode!=='pcb'||circuit.routing[e.uid]?.copper;
     const d=path(pts),color=mode==='pcb'&&routed?'#d4a15c':e.tint;
     let content=tag('path',{d,fill:'none',stroke:interactive&&selection===e.uid?'var(--accent)':color,'stroke-width':mode==='pcb'?3:3.1,'stroke-dasharray':routed?'none':'5 5','stroke-linejoin':'round','stroke-linecap':'round'});
-    if(interactive){content+=tag('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-link':e.uid,'aria-label':'Wire connection'});
-      if(selection===e.uid&&mode==='breadboard')for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];content+=tag('circle',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,r:4/camera().scale,fill:'var(--surface)',stroke:'var(--accent)','stroke-width':1.5,'vector-effect':'non-scaling-stroke','data-segment':i,'data-route':e.uid,class:'design-wire-handle'});}
-      if(selection===e.uid)for(const [i,p] of (circuit.routing[e.uid]?.points?.[mode]||[]).entries())content+=tag('circle',{cx:p.x,cy:p.y,r:5/camera().scale,fill:'var(--accent)',stroke:'#12222c','stroke-width':1,'data-bend':i,'data-route':e.uid});}
+    if(interactive){content+=tag('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-link':e.uid,role:'button','aria-label':'Wire connection'});
+      if(selection===e.uid&&mode==='breadboard')for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];content+=tag('circle',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,r:4/camera().scale,fill:'var(--surface)',stroke:'var(--accent)','stroke-width':1.5,'vector-effect':'non-scaling-stroke','data-segment':i,'data-route':e.uid,class:'design-wire-handle',role:'button','aria-label':'Add bend on segment '+(i+1)});}
+      if(selection===e.uid)for(const [i,p] of (circuit.routing[e.uid]?.points?.[mode]||[]).entries())content+=tag('circle',{cx:p.x,cy:p.y,r:5/camera().scale,fill:'var(--accent)',stroke:'#12222c','stroke-width':1,'data-bend':i,'data-route':e.uid,role:'button','aria-label':'Wire bend '+(i+1)});}
     return content;
   }).join('');}
   function drawing(interactive=true){
@@ -170,7 +170,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       for(const t of definition(p.kind).shapes[mode].terminals){const b=document.createElement('button');b.textContent=t.label||t.id;b.dataset.terminal=p.uid;b.dataset.pin=t.id;b.title='Connect '+(t.label||t.id);pins.append(b);}target.append(pins);
     }else if(edge){const h=document.createElement('h2');h.textContent=mode==='pcb'?'Copper route':'Wire';target.append(h);
       if(!edge.automatic)field(target,'Wire color',edge.tint,v=>{const actual=circuit.links.find(l=>l.uid===edge.uid);if(actual)actual.tint=v;},{type:'color'});
-      const p=document.createElement('p');p.textContent='З’єднання згинається автоматично. Подвійний клік додає опорну точку; перетягни її, щоб змінити маршрут.';target.append(p);
+      const p=document.createElement('p');p.textContent=mode==='breadboard'?'Drag the segment handles to bend freely. Double-click a bend to remove it.':'З’єднання згинається автоматично. Подвійний клік додає опорну точку; перетягни її, щоб змінити маршрут.';target.append(p);
       if(mode==='pcb'){const b=document.createElement('button');b.className='design-route';b.textContent=circuit.routing[edge.uid]?.copper?'Mark as unrouted':'Route on copper layer';b.onclick=()=>edit(()=>{const r=ensureRoute(edge.uid);r.copper=!r.copper;});target.append(b);}
       target.insertAdjacentHTML('beforeend',btn('delete','Delete connection','trash'));
     }else target.innerHTML=`<div class="design-inspector-empty">${icon('cursor')}<h2>Місце для кожної деталі.</h2><p>Вибери компонент або з’єднання, щоб змінити його властивості.</p></div>`;
@@ -340,7 +340,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     else if(t){const ref={part:t.dataset.contact,pin:t.dataset.pin};if(pending)wireTerminal(ref);else{wireTerminal(ref);drag={kind:'terminal',start:at};}}
     else if(segment){const before=snapshot(),uid=segment.dataset.route,index=Number(segment.dataset.segment),route=ensureRoute(uid);route.points[mode]||=[];if(route.points[mode].length>=150)return;route.points[mode].splice(index,0,{x:free(at.x),y:free(at.y)});drag={kind:'bend',uid,index,before};draw();}
     else if(b){drag={kind:'bend',uid:b.dataset.route,index:Number(b.dataset.bend),before:snapshot()};}
-    else if(pending){pending.points.push({x:mode==='breadboard'?free(at.x):bounded(at.x),y:mode==='breadboard'?free(at.y):bounded(at.y)});draw();}
+    else if(pending){if(pending.points.length>=150)return;pending.points.push({x:mode==='breadboard'?free(at.x):bounded(at.x),y:mode==='breadboard'?free(at.y):bounded(at.y)});draw();}
     else if(p&&tool==='select'){selection=p.dataset.component;drag={kind:'move',uid:selection,start:at,origin:clone(partById(selection).poses[mode]),before:snapshot()};render();}
     else if(wire){selection=wire.dataset.link;render();}
     else{selection='';inspector();stateBar();draw();}
