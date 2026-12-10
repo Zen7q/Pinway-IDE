@@ -2,6 +2,7 @@ import {circuitSvg,circuitPng} from './export-image';
 import {catalogSections,catalogItems,catalogTitle,catalogVisible} from './catalog.mjs';
 import {choosePhotoSource} from './photo-ai';
 import {photoDefinition,editPhotoBoard} from './photo-boards';
+import {createCameraRenderer} from './camera.mjs';
 import {freeWireRoute,nearestWireSegment} from './routing.mjs';
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
 import { component, contactTargets, artwork, artworkSource, boardCredits, xml, tag } from './graphics';
@@ -144,13 +145,22 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(interactive)content+=tag('g',{'data-contact-layer':'', 'aria-label':'Component contacts'},ordered.map(p=>contactTargets(definition(p.kind),p,mode,circuit.links)).join(''));
     return content;
   }
+  // Camera changes preserve the SVG subtree, including decoded component artwork.
+  const cameraRenderer=createCameraRenderer(()=>{
+    if(!enabled)return;
+    const width=viewport.clientWidth,height=viewport.clientHeight;
+    if(!width||!height)return;
+    const c=camera();
+    scene.setAttribute('viewBox',`${c.x} ${c.y} ${width/c.scale} ${height/c.scale}`);
+    for(const node of scene.querySelectorAll('[data-segment]'))node.setAttribute('r',4/c.scale);
+    for(const node of scene.querySelectorAll('[data-bend]'))node.setAttribute('r',5/c.scale);
+    $('design-zoom').textContent=Math.round(c.scale*100)+'%';
+  });
   function draw(){if(!defs.length||!enabled)return;
-    const c=camera(),w=viewport.clientWidth/c.scale,h=viewport.clientHeight/c.scale;
-    scene.setAttribute('viewBox',`${c.x} ${c.y} ${w} ${h}`);
     scene.innerHTML=drawing()+
       (pending?tag('path',{d:path(mode==='breadboard'&&pending.cursor?freeWireRoute(contactPosition(pending.a),pending.cursor,pending.points):[contactPosition(pending.a),...pending.points,pending.cursor].filter(Boolean)),stroke:$('design-wire').value,'stroke-width':2.4,'stroke-dasharray':'4 4',fill:'none','pointer-events':'none'}):'');
     root.querySelector('.design-welcome').hidden=circuit.parts.length>0;
-    $('design-zoom').textContent=Math.round(c.scale*100)+'%';
+    cameraRenderer.flush();
   }
   function field(parent,title,value,change,{type='text',min,max,step}={}){
     const label=document.createElement('label');label.textContent=title;const input=document.createElement('input');input.type=type;input.value=value;input.setAttribute('aria-label',title);if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;if(step!==undefined)input.step=step;label.append(input);parent.append(label);
@@ -185,8 +195,8 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     for(const e of edges())for(const p of routePoints(e)){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);}
     return Number.isFinite(minX)?{x:minX-35,y:minY-35,w:maxX-minX+70,h:maxY-minY+70}:{x:0,y:0,w:700,h:500};
   }
-  function fit(){const b=bounds(),c=camera();c.scale=Math.max(.15,Math.min(1.6,viewport.clientWidth/b.w,viewport.clientHeight/b.h));c.x=b.x-(viewport.clientWidth/c.scale-b.w)/2;c.y=b.y-(viewport.clientHeight/c.scale-b.h)/2;draw();}
-  function zoom(factor,anchor={x:viewport.clientWidth/2,y:viewport.clientHeight/2}){const c=camera(),scale=Math.max(.15,Math.min(4,c.scale*factor));c.x+=anchor.x/c.scale-anchor.x/scale;c.y+=anchor.y/c.scale-anchor.y/scale;c.scale=scale;draw();}
+  function fit(){const b=bounds(),c=camera();c.scale=Math.max(.15,Math.min(1.6,viewport.clientWidth/b.w,viewport.clientHeight/b.h));c.x=b.x-(viewport.clientWidth/c.scale-b.w)/2;c.y=b.y-(viewport.clientHeight/c.scale-b.h)/2;cameraRenderer.request();}
+  function zoom(factor,anchor={x:viewport.clientWidth/2,y:viewport.clientHeight/2}){const c=camera(),scale=Math.max(.15,Math.min(4,c.scale*factor));c.x+=anchor.x/c.scale-anchor.x/scale;c.y+=anchor.y/c.scale-anchor.y/scale;c.scale=scale;cameraRenderer.request();}
   function world(e){const b=viewport.getBoundingClientRect(),c=camera();return{x:c.x+(e.clientX-b.left)/c.scale,y:c.y+(e.clientY-b.top)/c.scale};}
   function setMode(next){if(studio==='build'&&next!=='breadboard'||studio==='pcb'&&next==='breadboard')return;mode=next;if(studio==='pcb')pcbMode=next;pending=null;selection='';hover.clear();for(const m of MODES)root.querySelector(`[data-action=${m}]`).setAttribute('aria-pressed',m===mode);catalog();render();fit();}
   function changeTool(next){tool=next;pending=null;for(const t of ['select','wire'])tools.querySelector(`[data-action=${t}]`).setAttribute('aria-pressed',t===next);draw();viewport.focus();}
@@ -348,7 +358,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   });
   viewport.addEventListener('pointermove',e=>{
     const at=world(e);if(pending){pending.cursor=at;}
-    if(drag){if(drag.kind==='pan'){camera().x=drag.origin.x-(e.clientX-drag.start.x)/camera().scale;camera().y=drag.origin.y-(e.clientY-drag.start.y)/camera().scale;}
+    if(drag){if(drag.kind==='pan'){camera().x=drag.origin.x-(e.clientX-drag.start.x)/camera().scale;camera().y=drag.origin.y-(e.clientY-drag.start.y)/camera().scale;cameraRenderer.request();return;}
       else if(drag.kind==='move'){const pose=partById(drag.uid).poses[mode];pose.x=bounded(drag.origin.x+at.x-drag.start.x);pose.y=bounded(drag.origin.y+at.y-drag.start.y);}
       else if(drag.kind==='bend'){const route=ensureRoute(drag.uid);route.points[mode][drag.index]={x:mode==='breadboard'?free(at.x):bounded(at.x),y:mode==='breadboard'?free(at.y):bounded(at.y)};if(mode==='pcb')route.copper=true;}
       draw();return;}
@@ -371,7 +381,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       if(mode==='pcb')r.copper=true;selection=uid;
     });
   });
-  viewport.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){const r=viewport.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.008),{x:e.clientX-r.left,y:e.clientY-r.top});}else{camera().x+=e.deltaX/camera().scale;camera().y+=e.deltaY/camera().scale;draw();}},{passive:false});
+  viewport.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey){const r=viewport.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.008),{x:e.clientX-r.left,y:e.clientY-r.top});}else{camera().x+=e.deltaX/camera().scale;camera().y+=e.deltaY/camera().scale;cameraRenderer.request();}},{passive:false});
   for(const [id,axis] of [['design-width','x'],['design-height','y']])$(id).onchange=e=>{const value=Number(e.target.value);if(value>=25.4&&value<=508)edit(()=>circuit.board[axis]=snap(value/2.54*10));else{notice('Board dimensions must be between 25.4 and 508 mm.');inspector();}};
   document.addEventListener('keydown',e=>{
     if(!enabled||document.querySelector('dialog[open]')||e.target.closest('input,textarea,[contenteditable=true]'))return;
@@ -381,7 +391,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     if(e.code==='Space'){space=true;e.preventDefault();}if(k==='escape'){pending=null;changeTool('select');}
   },true);
   document.addEventListener('keyup',e=>{if(e.code==='Space')space=false;});window.addEventListener('blur',()=>{space=false;});
-  new ResizeObserver(()=>draw()).observe(viewport);
+  new ResizeObserver(()=>cameraRenderer.request()).observe(viewport);
   const loading=(async()=>{defs=await run('library');photoBoards=await run('photoLibrary')||[];favoriteKinds=new Set(await run('favorites'));catalog();render();})();attempt(loading);
   return {
     showMessage:notice,
