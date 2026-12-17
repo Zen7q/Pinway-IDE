@@ -5701,7 +5701,7 @@
   },
   "Тач": {
     "uk": "Тач",
-    "en": "Tach",
+    "en": "Touch",
     "ru": "Тач",
     "es": "tacómetro",
     "de": "Tacho",
@@ -5713,7 +5713,7 @@
   },
   "Контролер тачу": {
     "uk": "Контролер тачу",
-    "en": "The controller is rolling",
+    "en": "Touch controller",
     "ru": "Контроллер тачу",
     "es": "El controlador está rodando.",
     "de": "Der Controller rollt",
@@ -5737,7 +5737,7 @@
   },
   "Орієнтація тачу": {
     "uk": "Орієнтація тачу",
-    "en": "The orientation of the wheel",
+    "en": "Touch orientation",
     "ru": "Ориентация тача",
     "es": "La orientación de la rueda.",
     "de": "Die Ausrichtung des Rades",
@@ -5761,7 +5761,7 @@
   },
   "Тач X мін.": {
     "uk": "Тач X мін.",
-    "en": "Tach X min.",
+    "en": "Touch X min.",
     "ru": "Тач X мин.",
     "es": "Tacómetro X min.",
     "de": "Drehzahl X min.",
@@ -5785,7 +5785,7 @@
   },
   "Тач Y мін.": {
     "uk": "Тач Y мін.",
-    "en": "Tach Y min.",
+    "en": "Touch Y min.",
     "ru": "Тач Y мин.",
     "es": "Tacómetro Y mín.",
     "de": "Drehzahl Y min.",
@@ -9502,5 +9502,101 @@
     "pl": "Otwórz projekt",
     "zh-CN": "打开项目",
     "ja": "プロジェクトを開く"
+  },
+  "Generate code": {
+    "en": "Generate code",
+    "uk": "Згенерувати код",
+    "ru": "Сгенерировать код",
+    "es": "Generar código",
+    "de": "Code generieren",
+    "fr": "Générer le code",
+    "pt": "Gerar código",
+    "pl": "Generuj kod",
+    "zh-CN": "生成代码",
+    "ja": "コードを生成"
+  },
+  "Generating code…": {
+    "en": "Generating code…",
+    "uk": "Генерація коду…",
+    "ru": "Генерация кода…",
+    "es": "Generando código…",
+    "de": "Code wird generiert…",
+    "fr": "Génération du code…",
+    "pt": "Gerando código…",
+    "pl": "Generowanie kodu…",
+    "zh-CN": "正在生成代码…",
+    "ja": "コードを生成中…"
+  },
+  "Board pins": {
+    "en": "Board pins",
+    "uk": "Контакти плати",
+    "ru": "Контакты платы",
+    "es": "Pines de la placa",
+    "de": "Platinenpins",
+    "fr": "Broches de la carte",
+    "pt": "Pinos da placa",
+    "pl": "Piny płytki",
+    "zh-CN": "开发板引脚",
+    "ja": "ボードのピン"
+  },
+  "SPI mode": {
+    "en": "SPI mode",
+    "uk": "Режим SPI",
+    "ru": "Режим SPI",
+    "es": "Modo SPI",
+    "de": "SPI-Modus",
+    "fr": "Mode SPI",
+    "pt": "Modo SPI",
+    "pl": "Tryb SPI",
+    "zh-CN": "SPI 模式",
+    "ja": "SPI モード"
+  },
+  "Choose and configure a physical display first.": {
+    "en": "Choose and configure a physical display first.",
+    "uk": "Спочатку вибери й налаштуй фізичний дисплей.",
+    "ru": "Сначала выберите и настройте физический дисплей.",
+    "es": "Primero elige y configura una pantalla física.",
+    "de": "Zuerst ein physisches Display auswählen und konfigurieren.",
+    "fr": "Choisissez et configurez d’abord un écran physique.",
+    "pt": "Primeiro escolha e configure um display físico.",
+    "pl": "Najpierw wybierz i skonfiguruj fizyczny wyświetlacz.",
+    "zh-CN": "请先选择并配置实体显示屏。",
+    "ja": "最初に実際のディスプレイを選択して設定してください。"
+  },
+  "Display code generated in src/pinway_display.": {
+    "en": "Display code generated in src/pinway_display.",
+    "uk": "Код дисплея створено в src/pinway_display.",
+    "ru": "Код дисплея создан в src/pinway_display.",
+    "es": "Código de pantalla generado en src/pinway_display.",
+    "de": "Display-Code in src/pinway_display generiert.",
+    "fr": "Code de l’écran généré dans src/pinway_display.",
+    "pt": "Código do display gerado em src/pinway_display.",
+    "pl": "Kod wyświetlacza wygenerowano w src/pinway_display.",
+    "zh-CN": "显示屏代码已生成到 src/pinway_display。",
+    "ja": "ディスプレイのコードを src/pinway_display に生成しました。"
+  },
+  "Arduino / ESP · configure the pin numbers for your board. Drivers are included in Pinway.": {
+    "en": "Arduino / ESP · configure the pin numbers for your board. Drivers are included in Pinway.",
+    "uk": "Arduino / ESP · налаштуй номери контактів своєї плати. Драйвери включено в Pinway.",
+    "ru": "Arduino / ESP · настройте номера контактов своей платы. Драйверы включены в Pinway.",
+    "es": "Arduino / ESP · configura los pines de tu placa. Los controladores están incluidos en Pinway.",
+    "de": "Arduino / ESP · Pinnummern der eigenen Platine einstellen. Treiber sind in Pinway enthalten.",
+    "fr": "Arduino / ESP · configurez les broches de votre carte. Les pilotes sont inclus dans Pinway.",
+    "pt": "Arduino / ESP · configure os pinos da sua placa. Os drivers estão incluídos no Pinway.",
+    "pl": "Arduino / ESP · ustaw numery pinów swojej płytki. Sterowniki są dołączone do Pinway.",
+    "zh-CN": "Arduino / ESP · 请设置您的开发板引脚编号。Pinway 已包含驱动程序。",
+    "ja": "Arduino / ESP · 使用するボードのピン番号を設定してください。ドライバーは Pinway に含まれています。"
+  },
+  "Натисни Generate code, щоб створити файли в Pinway Code.": {
+    "en": "Press Generate code to create files in Pinway Code.",
+    "uk": "Натисни «Згенерувати код», щоб створити файли в Pinway Code.",
+    "ru": "Нажмите «Сгенерировать код», чтобы создать файлы в Pinway Code.",
+    "es": "Pulsa Generar código para crear los archivos en Pinway Code.",
+    "de": "Mit Code generieren die Dateien in Pinway Code erstellen.",
+    "fr": "Appuyez sur Générer le code pour créer les fichiers dans Pinway Code.",
+    "pt": "Clique em Gerar código para criar os arquivos no Pinway Code.",
+    "pl": "Naciśnij Generuj kod, aby utworzyć pliki w Pinway Code.",
+    "zh-CN": "点击生成代码以在 Pinway Code 中创建文件。",
+    "ja": "「コードを生成」で Pinway Code にファイルを作成します。"
   }
 }

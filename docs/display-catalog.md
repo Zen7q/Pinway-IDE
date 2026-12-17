@@ -4,7 +4,7 @@ Install the optional Pinway Display package to use the visual editor and its dri
 
 ## Automatic profiles
 
-The current automatic profiles target the classic **ESP32 Dev Module**.
+The automatic color adapters support Arduino-compatible cores through Adafruit display drivers. Compilation is checked on Uno, Mega and several ESP32 families; other cores and physical modules need their own validation. Configure pin numbers for the actual board.
 
 | Profile | Resolution | Controller |
 |---|---|---|
@@ -14,13 +14,13 @@ The current automatic profiles target the classic **ESP32 Dev Module**.
 | Round TFT | 240 × 240 | GC9A01 |
 | ST7735S | 128 × 160 | ST7735S |
 
-Custom profiles use the supported LovyanGFX adapter. Configure the display dimensions, offsets, rotation, color order and GPIO pins. Supported touch choices include CST816S, FT5x06/FT6206, GT911 and XPT2046. The configuration validates pin availability and conflicts before saving.
+Custom profiles use the portable Adafruit GFX adapter. Legacy LovyanGFX profile documents remain readable. Configure the display dimensions, offsets, rotation, color order and GPIO pins. Supported touch choices include CST816S, FT5x06/FT6206, GT911 and XPT2046. The configuration validates numeric pin ranges and duplicate assignments; users must choose pins available on their particular board.
 
 Panel revisions can require different offsets, wiring or touch calibration. Compilation of a profile does not establish physical compatibility with every module using the same controller.
 
 ## Driver libraries
 
-The package includes LovyanGFX, TFT_eSPI, U8g2, hd44780, GxEPD2, XPT2046_Touchscreen, Adafruit FT6206, Adafruit ILI9341, Adafruit GFX and Adafruit BusIO. The pinned versions and checksums are recorded in [display-libraries.lock.json](../config/display-libraries.lock.json).
+The package includes LovyanGFX, TFT_eSPI, U8g2, hd44780, GxEPD2, XPT2046_Touchscreen, Adafruit FT6206, Adafruit ILI9341, Adafruit ST7735/ST7789, Adafruit GC9A01A, Adafruit GFX and Adafruit BusIO. The pinned versions and checksums are recorded in [display-libraries.lock.json](../config/display-libraries.lock.json).
 
 These libraries also cover families such as SSD1306/SH1106 OLEDs, HD44780 character displays and supported GxEPD2 e-paper panels. Those families need application-specific sketch integration when an automatic Pinway profile is unavailable.
 

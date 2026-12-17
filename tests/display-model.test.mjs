@@ -124,7 +124,8 @@ test('Waveshare profiles validate pins and plan new multi-page projects without 
  d.hardwarePreview={target:'TouchLed169/RGB565',pin:-1,page:d.pages[0].id,source,frames:{off:png,on:png},dynamic:{name:'brightness',min:0,max:255,pages:[{id:d.pages[0].id,images:[png]},{id:second.id,images:Array(256).fill(png)}]}};
  validate(d);assert.equal(hardwareFrame(d,second.id,{}, {brightness:190}),png);
  d.hardware.pins.LCD_CS=wavePins.LCD_DC;assert.ok(hardwareErrors(d.hardware).some(s=>s.includes('одночасно')));assert.throws(()=>scenePlan(d));
- d.hardware.pins.LCD_CS=6;assert.ok(hardwareErrors(d.hardware).some(s=>s.includes('недоступний')));
+ d.hardware.pins.LCD_CS=6;assert.deepEqual(hardwareErrors(d.hardware),[]); // Valid Arduino pin, not tied to classic ESP32.
+ d.hardware.pins.LCD_CS=100;assert.ok(hardwareErrors(d.hardware).length);
  function uidForTest(){return 'control';}
 });
 

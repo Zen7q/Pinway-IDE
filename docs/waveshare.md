@@ -1,12 +1,12 @@
 # Waveshare 1.69-inch Touch LCD
 
-The built-in profile targets a 240 × 280 ST7789V2 panel with CST816-family touch and a classic ESP32 Dev Module.
+The built-in profile targets a 240 × 280 ST7789V2 panel with CST816-family touch. Its default pin assignment is for a classic ESP32; configure the pin numbers for other Arduino or ESP boards.
 
-1. Install the ESP32 and Pinway Display packages in Settings.
+1. Install Pinway Display and the board support package for your board in Settings.
 2. Open Display and choose the Waveshare 1.69-inch Touch LCD model.
 3. Configure the connections for your module. Use 3.3 V and ground as specified by the hardware. Pinway checks supported GPIOs and duplicate assignments.
 4. Add pages and interface elements. For a slider, select a supported Code variable and configure its integer range. Use page navigation actions for touch buttons that switch pages.
-5. Select ESP32 Dev Module in Code, then Verify or Upload.
+5. Press Generate code in Display. Pinway opens the generated files in Code; select your actual board, then Verify or Upload.
 
 Pinway generates the display and touch adapters, page graphics, touch regions and runtime files in `src/pinway_display`. The primary sketch is preserved. Integration hooks are added to the temporary compilation copy.
 

@@ -1,6 +1,6 @@
 import {bindSidebarResize} from '../workspace-panels';
 import {deviceDialog,personalDisplays} from './device-dialog.js';
-import {wavePins,pinLabels,outputPins,inputPins,hardwareErrors,scenePlan,displaySize,displayPresets} from './hardware.mjs';
+import {hardwareErrors,scenePlan,displaySize,displayPresets} from './hardware.mjs';
 import {scanCodeVariables} from './code-variables.mjs';
 import {firmwareSource, firmwareButton, rgb565Frame, dynamicPlan, deltaRuns} from './firmware.mjs';
 import { clone, canonical, uid, kinds, fonts, fresh, element, validate, availableKinds, issues, displayText, boundValue, compatible, interact, hardwareFrame, duplicatePage, removePage, movePage } from './model.mjs';
@@ -8,9 +8,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const paths={select:'m4 3 13 9-7 1-3 7Z',undo:'m8 4-5 5 5 5M3 9h10a6 6 0 0 1 6 6',redo:'m16 4 5 5-5 5M21 9H11a6 6 0 0 0-6 6',plus:'M12 5v14M5 12h14',minus:'M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7M14 10v7',copy:'M9 8h11v13H9ZM5 16H3V3h12v2',up:'m6 14 6-6 6 6',down:'m6 10 6 6 6-6',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',lock:'M6 10h12v11H6ZM8 10V6a4 4 0 0 1 8 0v4',grid:'M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18',save:'M4 3h13l3 3v15H4ZM8 3v6h8V3M8 21v-7h8v7',image:'M3 3h18v18H3ZM3 17l6-6 5 5 3-3 4 4M17 7h.01',export:'M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7',fit:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'};
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]||paths.select}"/></svg>`;
 const btn=(action,label,glyph,extra='')=>`<button type="button" data-do="${action}" title="${esc(label)}" aria-label="${esc(label)}" ${extra}>${glyph?icon(glyph):esc(label)}</button>`;
-export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,preferences,codeSource=async()=>''}) {
+export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew,onOpen,preferences,codeSource=async()=>''}) {
   const root=document.createElement('main');root.id='display-editor';root.hidden=true;
-  root.innerHTML=`<aside class="dp-panel dp-left"><header><div><span class="dp-eyebrow">PINWAY</span><h2>Display <span class="dp-beta">EDITOR</span></h2></div>${btn('save','Зберегти проєкт · ⌘S','save')}</header><section class="dp-add"><h3>ДОДАТИ ЕЛЕМЕНТ</h3><div class="dp-palette"></div></section><section class="dp-pages"><h3>СТОРІНКИ ${btn('page-add','Додати сторінку','plus')}</h3><div class="dp-page-list"></div></section><section class="dp-layers"><h3>ШАРИ <span id="dp-layer-count"></span></h3><div class="dp-layer-list"></div></section><footer><span class="dp-dot"></span><span class="dp-save-state">Відкрийте проєкт</span></footer></aside>
+  root.innerHTML=`<aside class="dp-panel dp-left"><header><div><span class="dp-eyebrow">PINWAY</span><h2>Display <span class="dp-beta">EDITOR</span></h2></div><button type="button" class="dp-generate" data-do="generate">${icon('export')}<span>Generate code</span></button></header><section class="dp-add"><h3>ДОДАТИ ЕЛЕМЕНТ</h3><div class="dp-palette"></div></section><section class="dp-pages"><h3>СТОРІНКИ ${btn('page-add','Додати сторінку','plus')}</h3><div class="dp-page-list"></div></section><section class="dp-layers"><h3>ШАРИ <span id="dp-layer-count"></span></h3><div class="dp-layer-list"></div></section><footer><span class="dp-dot"></span><span class="dp-save-state">Відкрийте проєкт</span></footer></aside>
     <nav class="dp-toolbar workspace-toolbar" aria-label="Інструменти Display"><div>${btn('undo','Скасувати · ⌘Z','undo')}${btn('redo','Повторити · ⇧⌘Z','redo')}</div><i></i><div class="dp-modes">${btn('edit','Редактор')}${btn('preview','Превʼю')}${btn('map','Мапа')}</div><i></i><div>${btn('zoom-out','Зменшити','minus')}<button data-do="zoom-reset" class="dp-zoom">100%</button>${btn('zoom-in','Збільшити','plus')}${btn('fit','Вписати полотно','fit')}</div><i></i>${btn('grid','Прив’язка до сітки','grid')}</nav>
     <section class="dp-stage" tabindex="0" aria-label="Полотно Display"><div class="dp-screen-group"><div class="dp-screen-caption"></div><div class="dp-screen-wrap"><svg class="dp-screen" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Інтерфейс дисплея"></svg></div><div class="dp-screen-meta"></div></div><div class="dp-map" hidden></div><div class="dp-start design-welcome" hidden><div class="design-welcome-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 22h8m-4-4v4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div><span class="dp-eyebrow">PINWAY DISPLAY</span><h1>Створи інтерфейс свого пристрою.</h1><p>Спочатку вибери та налаштуй дисплей.<br>Після цього відкриється редактор інтерфейсу.</p><button data-do="device-add">Вибрати й налаштувати дисплей</button></div></section>
     <aside class="dp-panel dp-right"><header><div><span class="dp-eyebrow">ІНСПЕКТОР</span><h2 class="dp-inspector-title">Полотно</h2></div>${btn('canvas','Параметри полотна','grid')}</header><div class="dp-properties"></div></aside>
@@ -18,7 +18,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,pre
   document.querySelector('.statusbar').before(root);
   const sash=document.createElement('div');sash.className='dp-sidebar-sash';sash.setAttribute('aria-label','Ширина бічної панелі Display');sash.setAttribute('aria-controls','display-editor');root.append(sash);bindSidebarResize(sash);
   const $=s=>root.querySelector(s),screen=$('.dp-screen'),stage=$('.dp-stage');
-  let pageMenu=null;
+  let pageMenu=null,generating=false;
   let codeTicket=0;
   let doc=fresh(),owner=null,enabled=false,ready=false,visited=false,pageId=doc.pages[0].id,selection='',mode='edit',scale=1,history=[],future=[],clipboard=null,drag=null,values={},gpioValues={},localValues={},base=null,saved='',loading=0,saving=Promise.resolve(),guides=[],recoveryWarning='';
   const page=()=>doc.pages.find(p=>p.id===pageId)||doc.pages[0];
@@ -36,7 +36,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,pre
     if(before===snapshot())return;
     history.push(before);while(history.length>100 || history.reduce((n,s)=>n+s.length,0)>24*1024*1024)history.shift();future=[];recover();onChange();render();
   }
-  function edit(fn) {if(!ready||drag)return;const before=snapshot();fn();changed(before);}
+  function edit(fn) {if(!ready||drag||generating)return;const before=snapshot();fn();changed(before);}
   async function refreshCode() {
     if(!owner||!ready)return;
     const ticket=++codeTicket,projectOwner=owner;
@@ -64,19 +64,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,pre
   function actionButton(label,fn) {const b=document.createElement('button');b.className='dp-wide';b.textContent=label;b.onclick=fn;$('.dp-properties').append(b);}
   function applyDevice(h){edit(()=>{doc.hardware=h;delete doc.hardwarePreview;Object.assign(doc.canvas,displaySize(h),{class:"color"});});}
   function addDevice(existing){const projectOwner=owner;deviceDialog(existing,h=>{if(owner===projectOwner)applyDevice(h);});}
-  function hardwareDialog() {
-    if(doc.hardware?.profile!=="waveshare169")return addDevice(doc.hardware);
-    const projectOwner=owner,draft=clone(doc.hardware);if(!draft)return;
-    const dialog=document.createElement('dialog');dialog.className='dp-confirm dp-hardware';
-    dialog.innerHTML='<form><h2>Підключення Waveshare 1.69″</h2><p>ESP32 Dev Module · VCC → 3V3 · GND → GND</p><div class="dp-pin-grid"></div><p class="dp-pin-errors" role="status"></p><div class="dp-pin-presets"><button type="button" data-default>Типові контакти</button><button type="button" data-personal>Зберегти моє підключення</button></div><div><button type="button" data-cancel>Скасувати</button><button type="submit">Застосувати контакти</button></div></form>';
-    const drawPins=()=>{dialog.querySelector('.dp-pin-grid').innerHTML=Object.keys(wavePins).map(k=>`<label>${esc(pinLabels[k])}<select aria-label="${esc(k)}">${(k==='TOUCH_IRQ'?inputPins:outputPins).map(n=>`<option value="${n}" ${draft.pins[k]===n?'selected':''}>GPIO ${n}</option>`).join('')}</select></label>`).join('');dialog.querySelectorAll('select').forEach((s,i)=>s.onchange=()=>{draft.pins[Object.keys(wavePins)[i]]=Number(s.value);check();});check();};
-    const check=()=>{const errors=hardwareErrors(draft);dialog.querySelector('.dp-pin-errors').textContent=errors.join(' ');dialog.querySelector('[type=submit]').disabled=!!errors.length;};
-    dialog.querySelector('[data-default]').onclick=()=>{draft.pins={...wavePins};drawPins();};
-    dialog.querySelector('[data-personal]').onclick=()=>{const errors=hardwareErrors(draft);if(errors.length)return check();localStorage.setItem('pinway.waveshare169.pins',JSON.stringify(draft.pins));dialog.querySelector('.dp-pin-errors').textContent='Підключення збережено для наступних проєктів.';};
-    dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
-    dialog.querySelector('form').onsubmit=ev=>{ev.preventDefault();if(hardwareErrors(draft).length)return check();if(owner===projectOwner)edit(()=>doc.hardware=clone(draft));dialog.close();};
-    dialog.onclose=()=>dialog.remove();document.body.append(dialog);drawPins();dialog.showModal();
-  }
+  function hardwareDialog(){return addDevice(doc.hardware);}
   function inspector() {
     $('.dp-properties').replaceChildren();const e=doc.hardware?selected():null,c=doc.canvas;
     $('.dp-inspector-title').textContent=mode==='preview'?'Значення з Code':e?kinds[e.kind]:'Полотно';
@@ -144,7 +132,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,pre
       doc.hardware=h;Object.assign(c,displaySize(h),{class:'color'});
     },{choices:[['','Дисплей не вибрано'],...presets.map(p=>[p.id,p.name])]});
     actionButton('Додати дисплей',()=>addDevice());
-    if(doc.hardware){const size=displaySize(doc.hardware);paragraph(`${doc.hardware.profile==='waveshare169'?'ST7789V2 · CST816':doc.hardware.library+' · '+doc.hardware.config.controller} · ESP32 · ${size.width} × ${size.height}`);actionButton('Налаштувати дисплей і контакти',hardwareDialog);paragraph('Драйвери, тач і запуск будуть підготовлені автоматично під час компіляції.');}
+    if(doc.hardware){const size=displaySize(doc.hardware);paragraph(`${doc.hardware.profile==='waveshare169'?'ST7789V2 · CST816':'Adafruit GFX · '+doc.hardware.config.controller} · Arduino / ESP · ${size.width} × ${size.height}`);actionButton('Налаштувати дисплей і контакти',hardwareDialog);paragraph('Натисни Generate code, щоб створити файли в Pinway Code.');}
     else paragraph('Вибери свій модуль або додай його на основі підтримуваного драйвера.');
     if(!doc.hardware)return;
     section('ПОЛОТНО');
@@ -232,7 +220,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,pre
     root.querySelector('[data-do="page-add"]').disabled=!ready||!doc.hardware;
     const isDirty=dirty();root.classList.toggle('dp-dirty',isDirty);
     $('.dp-save-state').textContent=!ready?'Відкрийте проєкт':isDirty?'Незбережені зміни':'Збережено в проєкті';
-    for(const [a,disabled]of [['undo',!history.length],['redo',!future.length],['save',!ready]])root.querySelector(`[data-do="${a}"]`).disabled=disabled||!ready;
+    for(const [a,disabled]of [['undo',!history.length],['redo',!future.length],['generate',!doc.hardware||generating]])root.querySelector(`[data-do="${a}"]`).disabled=disabled||!ready;
     root.querySelector('[data-do="grid"]').setAttribute('aria-pressed',String(doc.canvas.snap));
     for(const a of ['edit','preview','map'])root.querySelector(`[data-do="${a}"]`).setAttribute('aria-pressed',String(mode===a));
     $('.dp-zoom').textContent=Math.round(scale*100)+'%';
@@ -256,6 +244,11 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onNew,onOpen,pre
   }
   document.addEventListener('pointerdown',ev=>{if(pageMenu&&!pageMenu.contains(ev.target)&&!ev.target.closest('[data-do="page-menu"]'))closePageMenu();});
   function command(action,target) {
+    if(generating)return;
+    if(action==='generate'){
+      generating=true;state();notice('Generating code…');
+      Promise.resolve().then(()=>onGenerate()).catch(e=>notice(e.message)).finally(()=>{generating=false;state();});return;
+    }
     if(action==='new-project')return onNew();
     if(action==='open-project')return onOpen();
     if(!ready)return;

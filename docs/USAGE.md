@@ -57,7 +57,11 @@ Place components, connect their contacts and use Breadboard, Schematic or PCB vi
 
 Choose Pinway Display and install its package if prompted. Select and configure a physical display before adding interface elements. Display supports pages, layers, previews and bindings to supported global variables in the sketch.
 
-Layouts are saved in `.pinway/display.json`. Supported profiles can generate drivers and firmware assets when compiling. Manually edited generated files are checked before replacement.
+Press **Generate code** in the Display sidebar. Pinway saves the layout, creates drivers and graphics in `src/pinway_display`, then opens the generated code in Pinway Code. Generation needs no USB connection, board toolchain or compilation. Command-S / Control-S still saves the project. Verify and Upload remain separate actions in Code.
+
+Configure the display pins for your actual board before generation. The portable color adapters use Adafruit drivers for ST7789, ST7735S, ILI9341 and GC9A01, including the Waveshare 1.69-inch profile. Generated sketches have been compiled for Arduino Uno/Mega and classic ESP32, ESP32-C3 and ESP32-S3. Other Arduino-compatible cores can use the portable software SPI path; physical display and touch behavior still depends on the module and wiring. Designs must fit the board's Flash/RAM; AVR uses Flash-resident graphics and a one-row buffer instead of an eight-row buffer.
+
+Layouts are saved in `.pinway/display.json`. Manually edited generated files are checked before replacement. The main sketch remains yours: Pinway inserts Display startup and update hooks into its temporary compilation copy, so the generated files are intended to be built with Pinway.
 
 See the [display catalog](display-catalog.md) for supported profiles and the [Waveshare guide](waveshare.md) for the 1.69-inch touch display workflow.
 

@@ -1,0 +1,97 @@
+// Generated Pinway display adapter. Adafruit GFX drivers retain their own licenses.
+#include <Arduino.h>
+#include <Wire.h>
+#include <@HEADER@>
+#include "display_ui.h"
+#include "touch.h"
+namespace {
+constexpr int MOSI_PIN=@MOSI@, CLK_PIN=@CLK@, MISO_PIN=@MISO@;
+constexpr int CS_PIN=@CS@, DC_PIN=@DC@, RST_PIN=@RST@, BL_PIN=@BL@;
+constexpr int PANEL_WIDTH=@WIDTH@, PANEL_HEIGHT=@HEIGHT@, TOUCH_KIND=@TOUCH_KIND@;
+constexpr int SDA_PIN=@SDA@, SCL_PIN=@SCL@, TOUCH_RST_PIN=@TOUCH_RST@, TOUCH_CS_PIN=@TOUCH_CS@, TOUCH_IRQ_PIN=@TOUCH_IRQ@;
+constexpr int TOUCH_ADDRESS=@ADDRESS@;
+#if defined(ARDUINO_ARCH_ESP32)
+constexpr bool USE_HARDWARE_SPI=true;
+#elif defined(ARDUINO_ARCH_AVR) || defined(ESP8266) || defined(ARDUINO_ARCH_SAMD) || defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RENESAS_UNO)
+constexpr bool USE_HARDWARE_SPI=MOSI_PIN==MOSI&&CLK_PIN==SCK&&(MISO_PIN<0||MISO_PIN==MISO);
+#else
+constexpr bool USE_HARDWARE_SPI=false;
+#endif
+#if defined(ARDUINO_ARCH_ESP32) || defined(ESP8266)
+constexpr bool USE_HARDWARE_I2C=true;
+#elif defined(ARDUINO_ARCH_AVR) || defined(ARDUINO_ARCH_SAMD) || defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RENESAS_UNO)
+constexpr bool USE_HARDWARE_I2C=SDA_PIN==SDA&&SCL_PIN==SCL;
+#else
+constexpr bool USE_HARDWARE_I2C=false;
+#endif
+template<bool Hardware> class Connection;
+template<> class Connection<true>:public @CLASS@ {public:Connection():@CLASS@(CS_PIN,DC_PIN,RST_PIN){}};
+template<> class Connection<false>:public @CLASS@ {public:Connection():@CLASS@(CS_PIN,DC_PIN,MOSI_PIN,CLK_PIN,RST_PIN@MISO_ARG@){}};
+class Display:public Connection<USE_HARDWARE_SPI> {
+public:
+ void initialize(){@INIT@;setRotation(@ROTATION@);invertDisplay(@INVERT@);
+   _width=PANEL_WIDTH;_height=PANEL_HEIGHT;_xstart=_ystart=0;
+   uint8_t orientation=@ORIENTATION@;sendCommand(0x36,&orientation,1);
+ }
+};
+Display lcd;
+bool initialized=false,touchReady=false;
+int lastX=0,lastY=0;
+uint32_t lastTouch=0;
+// Small open-drain I2C transport: no ESP-specific Wire.begin overloads and no
+// restriction to one core's fixed SDA/SCL pins. Supports clock stretching.
+void releasePin(int pin){pinMode(pin,INPUT_PULLUP);}
+void lowPin(int pin){digitalWrite(pin,LOW);pinMode(pin,OUTPUT);}
+bool clockHigh(){releasePin(SCL_PIN);uint32_t start=micros();while(!digitalRead(SCL_PIN))if(uint32_t(micros()-start)>2000)return false;delayMicroseconds(3);return true;}
+void busStop(){lowPin(SDA_PIN);clockHigh();releasePin(SDA_PIN);delayMicroseconds(3);}
+bool busStart(){releasePin(SDA_PIN);if(!clockHigh())return false;lowPin(SDA_PIN);delayMicroseconds(3);lowPin(SCL_PIN);return true;}
+bool writeByte(uint8_t byte){for(uint8_t mask=128;mask;mask>>=1){if(byte&mask)releasePin(SDA_PIN);else lowPin(SDA_PIN);if(!clockHigh())return false;lowPin(SCL_PIN);}releasePin(SDA_PIN);if(!clockHigh())return false;bool ack=!digitalRead(SDA_PIN);lowPin(SCL_PIN);return ack;}
+bool readByte(uint8_t& byte,bool ack){byte=0;releasePin(SDA_PIN);for(uint8_t bit=0;bit<8;bit++){if(!clockHigh())return false;byte=(byte<<1)|!!digitalRead(SDA_PIN);lowPin(SCL_PIN);}if(ack)lowPin(SDA_PIN);else releasePin(SDA_PIN);if(!clockHigh())return false;lowPin(SCL_PIN);releasePin(SDA_PIN);return true;}
+bool beginRegister(uint16_t reg){if(!busStart()||!writeByte(TOUCH_ADDRESS<<1))return false;if(TOUCH_KIND==3&&!writeByte(reg>>8))return false;return writeByte(reg&255);}
+bool readRegisters(uint16_t reg,uint8_t* data,uint8_t count){if(USE_HARDWARE_I2C){Wire.beginTransmission(uint8_t(TOUCH_ADDRESS));if(TOUCH_KIND==3)Wire.write(uint8_t(reg>>8));Wire.write(uint8_t(reg));if(Wire.endTransmission(false)!=0)return false;if(Wire.requestFrom(uint8_t(TOUCH_ADDRESS),count)!=count)return false;for(uint8_t i=0;i<count;i++)data[i]=Wire.read();return true;}bool ok=beginRegister(reg)&&busStart()&&writeByte((TOUCH_ADDRESS<<1)|1);for(uint8_t i=0;ok&&i<count;i++)ok=readByte(data[i],i+1<count);busStop();return ok;}
+bool writeRegister(uint16_t reg,uint8_t value){if(USE_HARDWARE_I2C){Wire.beginTransmission(uint8_t(TOUCH_ADDRESS));if(TOUCH_KIND==3)Wire.write(uint8_t(reg>>8));Wire.write(uint8_t(reg));Wire.write(value);return Wire.endTransmission()==0;}bool ok=beginRegister(reg)&&writeByte(value);busStop();return ok;}
+uint8_t spiByte(uint8_t byte){if(USE_HARDWARE_SPI)return SPI.transfer(byte);uint8_t result=0;for(uint8_t bit=0;bit<8;bit++){digitalWrite(MOSI_PIN,byte&128?HIGH:LOW);byte<<=1;digitalWrite(CLK_PIN,HIGH);result=(result<<1)|!!digitalRead(MISO_PIN);digitalWrite(CLK_PIN,LOW);}return result;}
+int sample(uint8_t command){spiByte(command);int value=spiByte(0)<<8;value|=spiByte(0);return value>>3;}
+}
+namespace PinwayHardware {
+void displayBegin(){
+#if defined(ARDUINO_ARCH_ESP32)
+ SPI.begin(CLK_PIN,MISO_PIN,MOSI_PIN,CS_PIN);
+#endif
+ lcd.initialize();if(BL_PIN>=0){pinMode(BL_PIN,OUTPUT);digitalWrite(BL_PIN,HIGH);}initialized=true;}
+void displayPixelRows(const uint16_t* data,int y,int rows){
+ lcd.startWrite();lcd.setAddrWindow(@OFFSET_X@,y+@OFFSET_Y@,PANEL_WIDTH,rows);lcd.writePixels(const_cast<uint16_t*>(data),uint32_t(PANEL_WIDTH)*rows);lcd.endWrite();
+}
+bool touchBegin(){
+ if(!TOUCH_KIND)return false;
+ if(TOUCH_KIND==4){pinMode(TOUCH_CS_PIN,OUTPUT);digitalWrite(TOUCH_CS_PIN,HIGH);if(!USE_HARDWARE_SPI){pinMode(CLK_PIN,OUTPUT);pinMode(MOSI_PIN,OUTPUT);pinMode(MISO_PIN,INPUT);}touchReady=true;return true;}
+ if(USE_HARDWARE_I2C){
+#if defined(ARDUINO_ARCH_ESP32)
+  if(!Wire.begin(SDA_PIN,SCL_PIN,100000))return false;Wire.setTimeOut(25);
+#elif defined(ESP8266)
+  Wire.begin(SDA_PIN,SCL_PIN);Wire.setClock(100000);
+#else
+  Wire.begin();Wire.setClock(100000);
+#endif
+ }else{releasePin(SDA_PIN);releasePin(SCL_PIN);}
+ if(TOUCH_RST_PIN>=0){pinMode(TOUCH_RST_PIN,OUTPUT);digitalWrite(TOUCH_RST_PIN,LOW);if(TOUCH_KIND==3&&TOUCH_IRQ_PIN>=0){pinMode(TOUCH_IRQ_PIN,OUTPUT);digitalWrite(TOUCH_IRQ_PIN,TOUCH_ADDRESS==0x14?HIGH:LOW);}delay(10);digitalWrite(TOUCH_RST_PIN,HIGH);delay(10);if(TOUCH_KIND==3&&TOUCH_IRQ_PIN>=0)pinMode(TOUCH_IRQ_PIN,INPUT_PULLUP);delay(110);}
+ if(TOUCH_KIND==1&&!writeRegister(0xFE,0xFE))return false;
+ uint8_t probe;touchReady=readRegisters(TOUCH_KIND==3?0x8140:TOUCH_KIND==1?0xA7:0,&probe,1);return touchReady;
+}
+bool touchIsReady(){return touchReady;}
+bool touchPosition(int& x,int& y,bool& down){
+ if(!touchReady||uint32_t(millis()-lastTouch)<16)return false;lastTouch=millis();int rawX=0,rawY=0;down=false;
+ if(TOUCH_KIND==4){if(USE_HARDWARE_SPI)SPI.beginTransaction(SPISettings(1000000,MSBFIRST,SPI_MODE0));else digitalWrite(CLK_PIN,LOW);digitalWrite(TOUCH_CS_PIN,LOW);int z=sample(0xB0)+4095-sample(0xC0);rawX=sample(0xD0);rawY=sample(0x90);digitalWrite(TOUCH_CS_PIN,HIGH);if(USE_HARDWARE_SPI)SPI.endTransaction();down=z>400;}
+ else if(TOUCH_KIND==3){uint8_t status;if(!readRegisters(0x814E,&status,1)||!(status&0x80))return false;uint8_t data[5];down=(status&15)>0;if(down){if(!readRegisters(0x8150,data,5))return false;rawX=data[0]|(data[1]<<8);rawY=data[2]|(data[3]<<8);}writeRegister(0x814E,0);}
+ else {uint8_t data[5];if(!readRegisters(2,data,5))return false;down=(data[0]&15)>0;rawX=((data[1]&15)<<8)|data[2];rawY=((data[3]&15)<<8)|data[4];if(TOUCH_KIND==1&&(data[1]>>6)==1)down=false;}
+ if(down){
+  int tx=map(rawX,@XMIN@,@XMAX@,0,@RAW_WIDTH@-1),ty=map(rawY,@YMIN@,@YMAX@,0,@RAW_HEIGHT@-1);
+  constexpr int rotation=@TOUCH_ROTATION@;
+  if(rotation&1){int old=tx;tx=ty;ty=old;}
+  if(rotation&2)tx=(rotation&1?@RAW_HEIGHT@:@RAW_WIDTH@)-1-tx;
+  if(bool(rotation&2)^bool(rotation&1)^bool(rotation&4))ty=(rotation&1?@RAW_WIDTH@:@RAW_HEIGHT@)-1-ty;
+  lastX=tx;lastY=ty;
+ }
+ x=lastX;y=lastY;return initialized;
+}
+}

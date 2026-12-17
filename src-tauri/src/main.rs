@@ -219,19 +219,11 @@ fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
     }
     let dir = tempfile::tempdir().map_err(err)?;
     let workspace = fs::canonicalize(dir.path()).map_err(err)?;
-    let mut layout=display::load(&project.root)?;
+    let layout=display::load(&project.root)?;
     let managed=!layout["hardware"].is_null();
     if managed {
-        if board!="esp32:esp32:esp32" {return Err("Для цих профілів дисплея вибери ESP32 Dev Module.".into());}
-        let input=&payload["display"];
-        layout.as_object_mut().ok_or("Некоректний Display")?.remove("hardwarePreview");
-        if input["source"]!=layout {return Err("Макет змінився. Повтори збірку.".into());}
-        let scene=&input["scene"];
-        let original=fs::read_to_string(&project.primary).map_err(err)?;
-        display_scene::entry(&original,scene)?;
-        let files=display_scene::generate(&layout,scene)?;
-        let conflicts=display_managed::sync(&project.root,&files)?;
-        if !conflicts.is_empty(){return Ok(json!({"ok":false,"diagnostics":[],"message":"Файли Display змінено вручну. Збірку зупинено без перезапису.","generatedConflicts":conflicts}));}
+        let result=display_scene::sync_project(&project,&payload["display"])?;
+        if result["ok"]!=true{return Ok(json!({"ok":false,"diagnostics":[],"message":"Display files have manual edits. Generation stopped without overwriting them.","generatedConflicts":result["generatedConflicts"]}));}
     }
     let generated = !payload["display"].is_null();
     let staged = if generated { projects::stage_generated(&project, &workspace)? } else { projects::stage(&project, &workspace)? };
@@ -334,6 +326,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             | "reopen"
             | "createEntry"
             | "build"
+            | "displayGenerate"
             | "probe"
             | "install"
             | "refreshLibraries"
@@ -709,6 +702,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             }
             cli.probe(&port, app)
         }
+        "displayGenerate" => display_scene::sync_project(&host.project()?,&p),
         "build" => build(&host, app, &p),
         "installed" => {
             let result = cli.json(&["lib", "list"])?;

@@ -140,6 +140,35 @@
       "tree_sha256": "d602e8e1ae6fb797b20b2d97adec199619ff5b099fcec597866db3fd10050bb8",
       "name": "Adafruit ILI9341",
       "version": "1.7.0"
+    },
+    {
+      "id": "Adafruit_ST77xx",
+      "repository": "adafruit/Adafruit-ST7735-Library",
+      "tag": "1.12.0",
+      "url": "https://downloads.arduino.cc/libraries/github.com/adafruit/Adafruit_ST7735_and_ST7789_Library-1.12.0.zip",
+      "headers": [
+        "Adafruit_ST7789.h",
+        "Adafruit_ST7735.h"
+      ],
+      "role": "portable-color",
+      "sha256": "60a88b11a026559712154df97488cc7512b72d5ac1b8ec91c8cace9c2ef853a8",
+      "tree_sha256": "5aacc8c9001be14c03608298389b0fdbbcc9d00f4526aed36e9537d0e9abf283",
+      "name": "Adafruit ST7735 and ST7789 Library",
+      "version": "1.12.0"
+    },
+    {
+      "id": "Adafruit_GC9A01A",
+      "repository": "adafruit/Adafruit_GC9A01A",
+      "tag": "1.2.0",
+      "url": "https://downloads.arduino.cc/libraries/github.com/adafruit/Adafruit_GC9A01A-1.2.0.zip",
+      "headers": [
+        "Adafruit_GC9A01A.h"
+      ],
+      "role": "portable-color",
+      "sha256": "49037ab04a6c695591a688f47db5c0d8b063f38dd4539d75e6a42dcde2a09494",
+      "tree_sha256": "46d32ead418d1cca5844a47260753681d99a646f1e7b4484645c07aada83b290",
+      "name": "Adafruit GC9A01A",
+      "version": "1.2.0"
     }
   ]
 }

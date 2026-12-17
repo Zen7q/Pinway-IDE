@@ -1195,6 +1195,30 @@ async function build(upload) {
   } catch (e) { error(e, true); }
   finally { setTask(''); }
 }
+async function generateDisplayCode(){
+  if(task||changing||!project)throw Error('Зачекайте, поки поточна операція завершиться.');
+  const owner=project;let result;
+  setTask('generate');
+  try{
+    const input=await display.prepareBuild();
+    if(!input?.scene)throw Error('Choose and configure a physical display first.');
+    await save(true,false);
+    result=await call('displayGenerate',input);
+    if(!result.ok){display.showMessage('Display files have manual edits. Generation stopped without overwriting them.');display.showGenerationConflicts(result.generatedConflicts);return;}
+    markArchiveDirty();
+    // Update saved editor buffers after a successful managed-file update.
+    for(const file of result.files)files.delete(file);
+    await refreshTree();
+    for(const path of [project.root+'/src',project.root+'/src/pinway_display'])await loadFolder(path);
+    renderTree();
+    await save(true,true,true);
+  }finally{setTask('');}
+  if(result?.ok&&project===owner){
+    display.showMessage('Display code generated in src/pinway_display.');
+    await switchWorkspace('code');await openFile(result.entry);
+    status('Display code generated in src/pinway_display.','success');
+  }
+}
 async function toggleSerial() {
   if (task) return;
   try {
@@ -1403,7 +1427,7 @@ const designerOptions = { call, settings: () => $('settings-view').click(), proj
   $('caption').textContent = active ? '' : project?.name || '';
   closeMenus();
 } };
-const displayOptions = { call, preferences: () => preferences,
+const displayOptions = { call, onGenerate:generateDisplayCode, preferences: () => preferences,
   async codeSource() {
     if(!project)return '';
     return files.get(project.primary)?.state.sliceDoc() ?? await call('read',project.primary);

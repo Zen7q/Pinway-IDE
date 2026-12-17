@@ -28,6 +28,22 @@ jobs:
       - run: node node_modules/@tauri-apps/cli/tauri.js icon assets/Pinway.png --output .toolchain/icons
       - run: mkdir -p .toolchain/release-runtime .toolchain/legal
       - run: cargo test --locked -p pinway-ide
+        env:
+          PINWAY_BOARD_FIXTURES: ${{ runner.temp }}/pinway-display-fixtures
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .toolchain/display-library-downloads
+            .toolchain/display-libraries
+            .toolchain/release-runtime
+          key: ${{ runner.os }}-display-avr-1.5.1-${{ hashFiles('config/display-libraries.lock.json') }}
+      - name: Compile generated Display code for Arduino Uno and Mega
+        run: |
+          python3 scripts/prepare-release.py
+          python3 scripts/display-libraries.py
+          export ARDUINO_DIRECTORIES_DATA="$PWD/.toolchain/release-runtime/seed"
+          .toolchain/release-runtime/arduino-cli compile --fqbn arduino:avr:uno --libraries "$PWD/.toolchain/display-libraries" --build-path "$RUNNER_TEMP/display-uno" "$RUNNER_TEMP/pinway-display-fixtures/Uno"
+          .toolchain/release-runtime/arduino-cli compile --fqbn arduino:avr:mega --libraries "$PWD/.toolchain/display-libraries" --build-path "$RUNNER_TEMP/display-mega" "$RUNNER_TEMP/pinway-display-fixtures/Mega"
       - run: node --test tests/*.test.mjs
       - run: c++ -std=c++17 tests/touch-button.cpp -o /tmp/pinway-touch-button && /tmp/pinway-touch-button
   windows:
