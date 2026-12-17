@@ -9598,5 +9598,41 @@
     "pl": "Naciśnij Generuj kod, aby utworzyć pliki w Pinway Code.",
     "zh-CN": "点击生成代码以在 Pinway Code 中创建文件。",
     "ja": "「コードを生成」で Pinway Code にファイルを作成します。"
+  },
+  "Update and restart": {
+    "uk": "Оновити й перезапустити",
+    "en": "Update and restart",
+    "ru": "Обновить и перезапустить",
+    "es": "Actualizar y reiniciar",
+    "de": "Aktualisieren und neu starten",
+    "fr": "Mettre à jour et redémarrer",
+    "pt": "Atualizar e reiniciar",
+    "pl": "Zaktualizuj i uruchom ponownie",
+    "zh-CN": "更新并重启",
+    "ja": "更新して再起動"
+  },
+  "Restarting Pinway…": {
+    "uk": "Перезапуск Pinway…",
+    "en": "Restarting Pinway…",
+    "ru": "Перезапуск Pinway…",
+    "es": "Reiniciando Pinway…",
+    "de": "Pinway wird neu gestartet…",
+    "fr": "Redémarrage de Pinway…",
+    "pt": "Reiniciando o Pinway…",
+    "pl": "Ponowne uruchamianie Pinway…",
+    "zh-CN": "正在重启 Pinway…",
+    "ja": "Pinway を再起動中…"
+  },
+  "Pinway will download the update, restart automatically, and keep your installed tools.": {
+    "uk": "Pinway завантажить оновлення, автоматично перезапуститься та збереже встановлені інструменти.",
+    "en": "Pinway will download the update, restart automatically, and keep your installed tools.",
+    "ru": "Pinway загрузит обновление, автоматически перезапустится и сохранит установленные инструменты.",
+    "es": "Pinway descargará la actualización, se reiniciará automáticamente y conservará tus herramientas instaladas.",
+    "de": "Pinway lädt das Update herunter, startet automatisch neu und behält die installierten Werkzeuge.",
+    "fr": "Pinway téléchargera la mise à jour, redémarrera automatiquement et conservera vos outils installés.",
+    "pt": "O Pinway baixará a atualização, reiniciará automaticamente e manterá suas ferramentas instaladas.",
+    "pl": "Pinway pobierze aktualizację, uruchomi się ponownie i zachowa zainstalowane narzędzia.",
+    "zh-CN": "Pinway 将下载更新、自动重启并保留已安装的工具。",
+    "ja": "Pinway は更新をダウンロードし、自動的に再起動して、インストール済みツールを保持します。"
   }
 }

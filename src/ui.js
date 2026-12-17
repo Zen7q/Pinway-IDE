@@ -1446,7 +1446,7 @@ const displayOptions = { call, onGenerate:generateDisplayCode, preferences: () =
 };
 const workspaceSwitch = document.createElement('div');
 workspaceSwitch.className = 'workspace-switch';
-workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Prototype on a breadboard</small></span><span class="workspace-check"></span></button><button data-workspace="pcb" role="menuitem" disabled aria-disabled="true"><span>Pinway PCB<small>Coming soon</small></span><span class="workspace-check"></span></button><button data-workspace="web" role="menuitem" disabled aria-disabled="true"><span>Pinway Web<small>Coming soon</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button></div>';
+workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Prototype on a breadboard</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button><button data-workspace="web" role="menuitem" disabled aria-disabled="true"><span>Pinway Web<small>Coming soon</small></span><span class="workspace-check"></span></button><button data-workspace="pcb" role="menuitem" disabled aria-disabled="true"><span>Pinway PCB<small>Coming soon</small></span><span class="workspace-check"></span></button></div>';
 document.querySelector('.title').before(workspaceSwitch);
 $('caption').textContent = '';
 const workspaceClose = () => { $('workspace-options').hidden = true; $('workspace-toggle').setAttribute('aria-expanded', 'false'); };
@@ -1484,6 +1484,12 @@ const installation = mountInstallation({ call, theme: () => preferences.theme,
   autoUpdates: () => preferences.updates,
   setTheme(value) { preferences.theme = value; applyPreferences(); },
   busy: () => !!task || changing, setBusy: value => setTask(value ? 'pack' : ''),
+  async beforeUpdate() {
+    if (!await canClose()) return false;
+    await designer.flushProject();
+    await rememberSession(false);
+    return true;
+  },
   async beforeRemove(id) {
     await save(true); await designer.flushProject();
     if ((id === 'build' && designer.active) || (id === 'display' && display.active)) await switchWorkspace('code');

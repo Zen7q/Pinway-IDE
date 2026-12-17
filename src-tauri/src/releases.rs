@@ -30,11 +30,19 @@ pub fn asset_url(version: &str, name: &str) -> Result<String> {
     Ok(format!("https://github.com/{REPOSITORY}/releases/download/v{version}/{name}"))
 }
 
-pub fn download(url: &str, destination: &Path, expected: &Value, mut progress: impl FnMut(u64, u64)) -> Result<()> {
+pub fn download(url: &str, destination: &Path, expected: &Value, progress: impl FnMut(u64, u64)) -> Result<()> {
+    download_checked(url,destination,expected,false,progress)
+}
+
+pub fn download_library(lib:&Value,path:&Path,progress:impl FnMut(u64,u64))->Result<()> {
+    download_checked(lib["url"].as_str().ok_or("Missing library URL")?,path,lib,true,progress)
+}
+
+fn download_checked(url:&str,destination:&Path,expected:&Value,library:bool,mut progress:impl FnMut(u64,u64))->Result<()> {
     let hash = expected["sha256"].as_str().filter(|h| h.len() == 64 && h.bytes().all(|c| c.is_ascii_hexdigit()))
         .ok_or("У пакета відсутня контрольна сума.")?;
-    let size = expected["bytes"].as_u64().filter(|s| *s > 0 && *s <= 1024 * 1024 * 1024)
-        .ok_or("Некоректний розмір пакета.")?;
+    let size = if library { None } else { Some(expected["bytes"].as_u64().filter(|s| *s > 0 && *s <= 1024 * 1024 * 1024).ok_or("Некоректний розмір пакета.")?) };
+    let limit=size.unwrap_or(256*1024*1024);
     let mut response = client()?.get(url).send().map_err(err)?.error_for_status().map_err(err)?;
     let parent = destination.parent().ok_or("Некоректний шлях завантаження.")?;
     fs::create_dir_all(parent).map_err(err)?;
@@ -47,20 +55,20 @@ pub fn download(url: &str, destination: &Path, expected: &Value, mut progress: i
         let count = response.read(&mut buffer).map_err(err)?;
         if count == 0 { break; }
         total += count as u64;
-        if total > size { return Err("Розмір завантаження перевищує заявлений.".into()); }
+        if total > limit { return Err("Розмір завантаження перевищує заявлений.".into()); }
         temporary.write_all(&buffer[..count]).map_err(err)?;
         digest.update(&buffer[..count]);
         if last_report.elapsed() >= Duration::from_millis(250) {
-            progress(total, size);
+            progress(total, size.unwrap_or(total));
             last_report = std::time::Instant::now();
         }
     }
-    if total != size || format!("{:x}", digest.finalize()) != hash.to_lowercase() {
+    if size.is_some_and(|size|total != size) || format!("{:x}", digest.finalize()) != hash.to_lowercase() {
         return Err("Пакет пошкоджено. Контрольна сума не збігається. Повторіть завантаження.".into());
     }
     temporary.as_file().sync_all().map_err(err)?;
     temporary.persist(destination).map_err(err)?;
-    progress(total, size);
+    progress(total, size.unwrap_or(total));
     Ok(())
 }
 

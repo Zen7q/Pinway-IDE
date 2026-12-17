@@ -159,7 +159,7 @@ impl Arduino {
     }
 
     pub fn display_libraries(&self) -> Option<PathBuf> {
-        let installed = self.storage.join("modules").join(crate::releases::VERSION).join("display/libraries");
+        let installed = self.storage.join("modules/shared/display/libraries");
         if installed.join("manifest.json").is_file() { return Some(installed); }
         let path=self.runtime.parent()?.join("display-libraries");
         path.join("manifest.json").is_file().then_some(path)

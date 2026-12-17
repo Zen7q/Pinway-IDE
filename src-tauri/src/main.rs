@@ -16,6 +16,7 @@ mod projects;
 mod project_archive;
 mod packs;
 mod releases;
+mod app_update;
 
 use arduino::{Arduino, Monitor};
 use projects::{err, Project, Result};
@@ -381,8 +382,9 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "updateInstall" => {
             let installer = releases::installer(&host.storage, |received, total| emit(app, "updateProgress",
                 json!({"received":received,"total":total})))?;
-            app.opener().open_path(installer.to_string_lossy(), None::<&str>).map_err(err)?;
-            value(installer)
+            app_update::launch(&installer,&host.storage)?;
+            app.exit(0);
+            Ok(Value::Null)
         },
         "display" => {
             let project = host.project()?;

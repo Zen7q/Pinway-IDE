@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+require('node:child_process').execFileSync(process.execPath, [path.join(root, 'scripts/build-addons.mjs')], { cwd: root, stdio: 'inherit' });
 const output = path.join(root, 'dist/tauri-ui');
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });

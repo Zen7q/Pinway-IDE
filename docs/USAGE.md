@@ -81,3 +81,10 @@ In Build, wires follow their manual bend points without snapping to the grid or 
 ### Manage recent projects
 
 On Home, use the **⋯** button beside a project (or right-click its row) to open it, show its location, remove it from the recent list, or move it to the system Trash. Removing a recent entry keeps its files. Moving to Trash asks for confirmation and displays the exact path: a portable project targets its `.pw`/`.pv` archive; a standard sketch targets its own folder. An `.ino` opened in an unrelated folder targets only that file. Files can be restored using the system Trash.
+
+
+### Updating Pinway
+
+In Settings → About, choose **Update and restart**. Pinway prompts to save unsaved work, downloads and verifies the installer, then replaces and reopens the application on macOS. Run the application from a writable Applications folder, rather than directly from a disk image. Windows uses the installer’s passive update mode and restarts automatically; Windows may request installation permission. Linux continues to use the system package manager.
+
+Installed Build and Display tools persist across application versions. Existing versioned installations migrate automatically to shared storage. Workspace code updates with Pinway; unchanged display libraries are reused, and only missing or changed libraries are downloaded when Display opens. Projects and custom components stay in their existing locations. This updater becomes available after installing the first release that includes it; older versions still use their previous update procedure.

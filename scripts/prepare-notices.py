@@ -17,6 +17,9 @@ def main():
     for name in ('LICENSE', 'THIRD_PARTY.md'):
         shutil.copy2(ROOT / name, destination / name)
     shutil.copytree(ROOT / 'licenses', destination / 'toolchain-licenses')
+    shutil.copy2(ROOT / 'assets/build-boards/ATTRIBUTION.md', destination / 'BOARD-ATTRIBUTION.md')
+    shutil.copytree(ROOT / 'assets/build-esp/licenses', destination / 'esp-board-licenses')
+    shutil.copy2(ROOT / 'assets/build-esp/README.md', destination / 'ESP-BOARDS.md')
     npm = json.loads((ROOT / 'package-lock.json').read_text(encoding="utf-8"))['packages']
     with (destination / 'npm-notices.txt').open('w', encoding='utf-8') as output:
         for location, package in npm.items():

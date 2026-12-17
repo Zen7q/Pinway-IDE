@@ -2,7 +2,7 @@ const displayVersion = version => String(version).replace(/-alpha(?=\.|$)/, " al
 const $ = id => document.getElementById(id);
 const names = { arduino: 'Arduino AVR', esp32: 'ESP32', build: 'Pinway Build', display: 'Pinway Display' };
 
-export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, setBusy, beforeRemove, changed }) {
+export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, setBusy, beforeRemove, beforeUpdate, changed }) {
   let state = { packs: [] };
   let running = false;
   let step = 0;
@@ -110,20 +110,26 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
   $('update-check').onclick = () => void checkUpdates();
   function showUpdate() {
     $('settings-dialog').close();
-    $('update-version').textContent = 'Версія ' + displayVersion(update.version) + '. Поточна версія залишиться доступною, доки ви самі не встановите нову.';
+    const explanation = document.createElement('span');
+    explanation.textContent = 'Pinway will download the update, restart automatically, and keep your installed tools.';
+    $('update-version').replaceChildren('Версія ' + displayVersion(update.version) + '. ', explanation);
     $('update-dialog').showModal();
   }
   document.querySelectorAll('[data-update]').forEach(button => { button.onclick = showUpdate; });
   $('update-download').onclick = async () => {
     if (running || busy()) return;
-    running = true; setBusy(true); $('update-download').disabled = true;
+    running = true; $('update-download').disabled = true;
+    $('update-dialog').querySelector('.dismiss').disabled = true;
     $('update-download-status').textContent = 'Завантаження інсталятора…';
     try {
+      if (!await beforeUpdate()) return;
+      setBusy(true);
       await call('updateInstall');
-      $('update-download-status').textContent = 'Інсталятор відкрито. Збережіть роботу перед заміною застосунку.';
+      $('update-download-status').textContent = 'Restarting Pinway…';
     } catch (error) { $('update-download-status').textContent = error.message; }
-    finally { running = false; setBusy(false); $('update-download').disabled = false; }
+    finally { running = false; setBusy(false); $('update-download').disabled = false; $('update-dialog').querySelector('.dismiss').disabled = false; }
   };
+  $('update-dialog').addEventListener('cancel',event=>{if(running)event.preventDefault();});
   return {
     has, offer, refresh,
     subscribe(type, data) {
