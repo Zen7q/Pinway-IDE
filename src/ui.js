@@ -1465,7 +1465,6 @@ async function switchWorkspace(id, restoring=false) {
     workspaceClose();
     if (id !== 'code') {
       const pack = id === 'pcb' ? 'build' : id;
-      if (!installation.has(pack) && !await installation.offer(pack)) return;
       await loadWorkspace(pack);
     }
     await designer.activate(false);

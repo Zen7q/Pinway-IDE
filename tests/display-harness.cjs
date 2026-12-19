@@ -9,8 +9,8 @@ document.querySelector('#toolbar').before(document.querySelector('.zoom-controls
 window.testErrors=[];addEventListener('error',e=>testErrors.push(e.message));addEventListener('unhandledrejection',e=>testErrors.push(String(e.reason)));
 const stores=JSON.parse(localStorage.getItem('test-display-store')||'{}');
 window.testCalls=[];window.testChoice=2;window.testProject='/test/'+(new URLSearchParams(location.search).get('project')||'One');window.testSubscriber=null;
-const packageFlags={esp32:false,build:!new URLSearchParams(location.search).has('minimal'),display:!new URLSearchParams(location.search).has('minimal')};
-const packageState=()=>({version:'0.3.0',onboarded:!new URLSearchParams(location.search).has('setup'),packs:['arduino','esp32','build','display'].map(id=>({id,name:id,description:'Package '+id,required:id==='arduino',installed:id==='arduino'||packageFlags[id]}))});
+const packageFlags={esp32:false};
+const packageState=()=>({version:'0.3.0',onboarded:!new URLSearchParams(location.search).has('setup'),packs:['arduino','esp32'].map(id=>({id,name:id,description:'Package '+id,required:id==='arduino',installed:id==='arduino'||packageFlags[id]}))});
 const addonBundles=${JSON.stringify(addons)};
 const code='void setup() {}\\nvoid loop() {}\\n';
 window.pinway={subscribe(fn){testSubscriber=fn;},async call(action,p){testCalls.push({action,p});

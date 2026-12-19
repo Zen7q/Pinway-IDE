@@ -10,7 +10,7 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
   let update = null;
   let checking = false;
   const selected = new Set();
-  const has = id => id === 'code' || state.packs.some(pack => pack.id === id && pack.installed);
+  const has = id => ['code', 'build', 'display'].includes(id) || state.packs.some(pack => pack.id === id && pack.installed);
   function message(text, error = false) {
     for (const id of ['package-status', 'setup-status', 'package-prompt-status']) {
       $(id).textContent = text;
@@ -37,16 +37,16 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
       action.onclick = () => void change(pack.id, !pack.installed);
       row.append(detail, action); list.append(row);
     }
-    for (const id of ['esp32', 'build', 'display']) {
+    for (const id of ['esp32']) {
       const input = $('setup-' + id);
       input.checked = has(id) || selected.has(id);
       input.disabled = has(id) || running;
     }
     for (const button of document.querySelectorAll('#setup-dialog button, #package-prompt button')) button.disabled = running;
     $('setup-back').hidden = step === 0;
-    $('setup-next').textContent = step === 2 ? 'Почати роботу' : 'Далі';
+    $('setup-next').textContent = step === 1 ? 'Почати роботу' : 'Далі';
     document.querySelectorAll('[data-setup-step]').forEach(el => { el.hidden = Number(el.dataset.setupStep) !== step; });
-    $('setup-step-label').textContent = `Крок ${step + 1} із 3`;
+    $('setup-step-label').textContent = `Крок ${step + 1} із 2`;
     document.querySelectorAll('.setup-steps span').forEach((el, index) => el.classList.toggle('active', index === step));
     $('package-prompt-install').textContent = 'Встановити ' + (names[requested] || 'пакет');
   }
@@ -79,13 +79,13 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
     if (await change(requested, true)) $('package-prompt').close();
   };
   $('package-prompt-later').onclick = () => $('package-prompt').close();
-  for (const id of ['esp32', 'build', 'display']) $('setup-' + id).onchange = event => {
+  for (const id of ['esp32']) $('setup-' + id).onchange = event => {
     if (event.target.checked) selected.add(id); else selected.delete(id);
   };
   $('setup-theme').onchange = event => setTheme(event.target.value);
   $('setup-back').onclick = () => { step = Math.max(0, step - 1); render(); };
   $('setup-next').onclick = async () => {
-    if (step < 2) { step++; render(); return; }
+    if (step < 1) { step++; render(); return; }
     for (const id of selected) if (!has(id) && !await change(id, true)) return;
     try {
       await call('finishSetup'); state.onboarded = true; $('setup-dialog').close();

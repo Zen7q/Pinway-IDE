@@ -34,10 +34,6 @@ pub fn download(url: &str, destination: &Path, expected: &Value, progress: impl 
     download_checked(url,destination,expected,false,progress)
 }
 
-pub fn download_library(lib:&Value,path:&Path,progress:impl FnMut(u64,u64))->Result<()> {
-    download_checked(lib["url"].as_str().ok_or("Missing library URL")?,path,lib,true,progress)
-}
-
 fn download_checked(url:&str,destination:&Path,expected:&Value,library:bool,mut progress:impl FnMut(u64,u64))->Result<()> {
     let hash = expected["sha256"].as_str().filter(|h| h.len() == 64 && h.bytes().all(|c| c.is_ascii_hexdigit()))
         .ok_or("У пакета відсутня контрольна сума.")?;

@@ -25,6 +25,7 @@ def main():
         os.environ.update(RUSTUP_HOME=str(local / 'rustup'), CARGO_HOME=str(local / 'cargo'))
         os.environ['PATH'] = str(local / 'cargo/bin') + os.pathsep + os.environ['PATH']
     run('python3' if platform.system() != 'Windows' else 'python', 'scripts/prepare-release.py')
+    run('python3' if platform.system() != 'Windows' else 'python', 'scripts/display-libraries.py')
     run('node', 'node_modules/@tauri-apps/cli/tauri.js', 'icon', 'assets/Pinway.png', '--output', '.toolchain/icons')
     run('python3' if platform.system() != 'Windows' else 'python', 'scripts/prepare-notices.py')
     output = Path(os.environ.get('PINWAY_TAURI_OUT', str(ROOT / 'dist' / ('release-' + time.strftime('%Y%m%d-%H%M%S')))))
@@ -33,7 +34,13 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     system = platform.system()
     bundle = {'Darwin': 'app', 'Windows': 'nsis', 'Linux': 'deb'}[system]
-    args = ['node', 'node_modules/@tauri-apps/cli/tauri.js', 'build', '--bundles', bundle]
+    resources = {'bundle': {'resources': {
+        '../.toolchain/release-runtime/': 'arduino/',
+        '../.toolchain/legal/': 'legal/',
+        '../.toolchain/display-libraries/': 'display-libraries/'
+    }}}
+    args = ['node', 'node_modules/@tauri-apps/cli/tauri.js', 'build', '--bundles', bundle,
+            '--config', json.dumps(resources)]
     if options.debug:
         args.append('--debug')
     run(*args)

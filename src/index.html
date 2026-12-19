@@ -241,7 +241,7 @@
 
 <dialog id="setup-dialog" aria-labelledby="setup-title">
   <div class="dialog-head"><img src="Pinway.png" class="setup-logo" width="44" height="44" alt="Логотип Pinway"><div><div class="eyebrow">PINWAY IDE</div><h2 id="setup-title">Ваш робочий простір</h2></div><span id="setup-step-label"></span></div>
-  <div class="setup-steps" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="setup-steps" aria-hidden="true"><span></span><span></span></div>
   <section data-setup-step="0"><h3>Оберіть тему</h3><p>Оформлення можна змінити в налаштуваннях.</p>
     <label class="field">Тема<select id="setup-theme"><option value="system">Як у системі</option><option value="dark">Темна</option><option value="light">Світла</option></select></label>
     <div class="setup-preview"><span></span><div><i></i><i></i><i></i></div></div>
@@ -249,11 +249,6 @@
   <section data-setup-step="1" hidden><h3>З якими платами працюватимете?</h3><p>Arduino AVR вже готовий до роботи. Додаткові пакети завантажуються через інтернет.</p>
     <label class="setup-choice"><input type="checkbox" checked disabled><span><strong>Arduino AVR</strong><small>Uno, Nano, Mega · у комплекті</small></span></label>
     <label class="setup-choice"><input id="setup-esp32" type="checkbox"><span><strong>ESP32</strong><small>ESP32, C3, S3 та інші · близько 6,4 ГБ на диску</small></span></label>
-  </section>
-  <section data-setup-step="2" hidden><h3>Додайте потрібні інструменти</h3><p>Будь-який пакет можна встановити пізніше в налаштуваннях.</p>
-    <label class="setup-choice"><input type="checkbox" checked disabled><span><strong>Pinway Code</strong><small>Редактор, компіляція та Serial Monitor · у комплекті</small></span></label>
-    <label class="setup-choice"><input id="setup-build" type="checkbox"><span><strong>Pinway Build</strong><small>Електронні схеми й макетні плати</small></span></label>
-    <label class="setup-choice"><input id="setup-display" type="checkbox"><span><strong>Pinway Display</strong><small>Інтерфейси пристроїв і драйвери · близько 271 МБ</small></span></label>
   </section>
   <p id="setup-status" class="installation-status" role="status"></p>
   <div class="dialog-actions"><button id="setup-back" class="button" hidden>Назад</button><button id="setup-next" class="button primary">Далі</button></div>
