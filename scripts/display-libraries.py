@@ -18,8 +18,9 @@ CACHE=ROOT/'.toolchain/display-library-downloads'
 
 def tree_hash(root):
     digest=hashlib.sha256()
-    for path in sorted(p for p in root.rglob('*') if p.is_file()):
-        digest.update(path.relative_to(root).as_posix().encode()+b'\0')
+    files=((path.relative_to(root).as_posix(),path)for path in root.rglob('*')if path.is_file())
+    for relative,path in sorted(files,key=lambda item:item[0]):
+        digest.update(relative.encode()+b'\0')
         digest.update(path.read_bytes())
     return digest.hexdigest()
 
