@@ -2,8 +2,9 @@ import {applyLanguage} from './i18n-dom';
 import {validLanguage} from './i18n.mjs';
 import {bindSidebarResize,refreshSidebarWidth,panelHeading} from './workspace-panels';
 import { basicSetup } from 'codemirror';
-import { EditorState, Compartment } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { EditorState, Compartment, Prec } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
+import { indentWithTab } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
 import { autocompletion, completeFromList } from '@codemirror/autocomplete';
 import { setDiagnostics, lintGutter } from '@codemirror/lint';
@@ -12,6 +13,7 @@ import completions from './arduino-completions.json';
 import { pinouts } from './pinouts';
 import { mountInstallation } from './installation';
 import plotData from './plot-data.cjs';
+import { pastePlainText } from './editor-input.mjs';
 const { parsePlotLine } = plotData;
 
 const $ = id => document.getElementById(id);
@@ -551,7 +553,10 @@ function createState(file, content) {
   return EditorState.create({
     doc: content,
     extensions: [
-      basicSetup, editorAppearance.of(editorTheme()), EditorState.lineSeparator.of(content.includes('\r\n') ? '\r\n' : '\n'),
+      basicSetup,
+      Prec.high(keymap.of([indentWithTab])),
+      EditorView.domEventHandlers({paste:pastePlainText}),
+      editorAppearance.of(editorTheme()), EditorState.lineSeparator.of(content.includes('\r\n') ? '\r\n' : '\n'),
       ...(/\.(ino|pde|c|cc|cpp|cxx|h|hh|hpp)$/i.test(file) ? [cpp(), completionMode.of(arduinoComplete())] : []),
       lintGutter(), editorWrapping.of(preferences.wrap ? EditorView.lineWrapping : []),
       EditorView.updateListener.of(update => {
