@@ -1,5 +1,6 @@
 import {canonical, clone, uid} from '../display/model.mjs';
 import {actionProblems,identifier,validateManualSymbol} from './bindings.mjs';
+import {defaultNetwork,networkIssues} from './network.mjs';
 export {canonical, clone, uid};
 export const kinds = {text:'Текст',image:'Зображення',button:'Кнопка',toggle:'Перемикач',slider:'Повзунок',input:'Поле введення',select:'Список вибору',value:'Індикатор',chart:'Лінійний графік',joystick:'Джойстик'};
 export const fonts = {sans:'system-ui, sans-serif',mono:'monospace',serif:'serif'};
@@ -7,7 +8,7 @@ const action = () => ({type:'none'});
 export function fresh() {
   return {format:'pinway.web/1',pages:[{id:uid(),name:'Головна',blocks:[]}],navigation:false,
     theme:{background:'#101419',surface:'#1c232b',text:'#eef1f7',accent:'#75dfbc',font:'sans',spacing:16,radius:12,width:420},
-    updateMs:250,network:{mode:'ap',hostname:'pinway',apSsid:'Pinway',passwordEnabled:true},symbols:[]};
+    updateMs:250,network:defaultNetwork(),symbols:[]};
 }
 export function component(kind) {
   if(!Object.hasOwn(kinds,kind))throw Error('Невідомий компонент Web.');
@@ -43,6 +44,7 @@ export function duplicatePage(doc,id) {
 }
 export function issues(doc,symbols=doc.symbols) {
   const result=[],catalog=new Map(symbols.map(s=>[s.name,s]));
+  for(const text of networkIssues(doc.network))result.push({page:doc.pages[0].id,component:'',code:'network',text,severity:'critical'});
   for(const p of doc.pages)for(const e of p.blocks){
     const add=(code,text,severity='critical')=>result.push({page:p.id,component:e.id,code,text,severity});
     if(e.target&&!doc.pages.some(p=>p.id===e.target))add('page','Сторінку переходу видалено. Вибери заміну.');

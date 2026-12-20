@@ -3,6 +3,7 @@ import {createWebSession} from './session.mjs';
 import {component,kinds,duplicatePage,issues,fonts} from './model.mjs';
 import {scanCodeSymbols} from './code-symbols.mjs';
 import {cppTypes,typedSymbol,mergeSymbols,validateManualSymbol,previewEvent} from './bindings.mjs';
+import {randomPassword} from './network.mjs';
 import {renderPanel} from './preview.mjs';
 const node=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text!==undefined)n.textContent=text;return n;};
 const button=(label,fn)=>{const b=node('button','',label);b.type='button';b.onclick=fn;return b;};
@@ -97,6 +98,20 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
    for(const [key,label]of [['background','Тло'],['surface','Блоки'],['text','Текст'],['accent','Акцент']])field(label,doc().theme[key],v=>edit(d=>{d.theme[key]=v;}),{type:'color'});
    field('Шрифт',doc().theme.font,v=>edit(d=>{d.theme.font=v;}),{options:Object.keys(fonts).map(k=>[k,k])});
    for(const [key,label]of [['spacing','Відступи'],['radius','Заокруглення'],['width','Ширина панелі']])field(label,doc().theme[key],v=>edit(d=>{d.theme[key]=v;}),{type:'number'});
+   properties.append(node('h3','pw-event-title','Мережа й доступ'));
+   const net=doc().network,setNetwork=(key,value)=>edit(d=>{d.network[key]=value;});
+   field('Режим Wi-Fi',net.mode,v=>setNetwork('mode',v),{options:[['ap','Власна мережа ESP'],['sta','Наявна Wi-Fi мережа']]});
+   field('Ім’я пристрою',net.hostname,v=>setNetwork('hostname',v));
+   field('Назва AP',net.apSsid,v=>setNetwork('apSsid',v));
+   field('Пароль AP',net.apPassword,v=>setNetwork('apPassword',v),{type:'password'});
+   properties.append(button('Створити пароль AP',()=>setNetwork('apPassword',randomPassword())));
+   if(net.mode==='sta'){
+    field('SSID мережі',net.ssid,v=>setNetwork('ssid',v));field('Пароль Wi-Fi',net.staPassword,v=>setNetwork('staPassword',v),{type:'password'});
+    properties.append(node('p','','Порожній SSID залишає вибір мережі для першого запуску ESP. Якщо підключення не вдасться, ESP використає захищену AP з налаштувань вище.'));
+   }
+   field('Пароль вебпанелі',net.passwordEnabled,v=>setNetwork('passwordEnabled',v),{type:'checkbox'});
+   if(net.passwordEnabled){field('Пароль доступу',net.webPassword,v=>setNetwork('webPassword',v),{type:'password'});properties.append(button('Створити пароль доступу',()=>setNetwork('webPassword',randomPassword(16))));}
+   properties.append(node('p','','Паролі зберігаються в проєкті й конфігурації прошивки. Перед поширенням проєкту прибери облікові дані. Зміни мережі й доступу набудуть чинності після застосування та завантаження через USB.'));
   }
   properties.append(button('Додати символ вручну',manualSymbol));
   if(mode==='preview')for(const s of symbols.filter(s=>s.kind!=='function'))field('Тестове '+s.name,values[s.name]??s.value,v=>{values[s.name]=v;draw();},{type:s.type==='boolean'?'checkbox':'number'});
