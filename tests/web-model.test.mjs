@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,component,kinds,validate,duplicatePage,issues,canonical} from '../src/web/model.mjs';
+test('empty document and all ten components roundtrip without shared state',()=>{
+ const a=fresh(),b=fresh();assert.equal(a.pages[0].blocks.length,0);assert.notEqual(a.pages[0].id,b.pages[0].id);
+ for(const kind of Object.keys(kinds))a.pages[0].blocks.push(component(kind));
+ assert.equal(a.pages[0].blocks.length,10);assert.equal(canonical(validate(JSON.parse(JSON.stringify(a)))),canonical(a));
+ a.pages[0].blocks[0].events.press={type:'gpio',pin:2};assert.equal(b.pages[0].blocks.length,0);
+ assert.equal(a.pages[0].blocks[1].events.press.type,'none');
+});
+test('duplicating pages preserves destinations and remaps self navigation',()=>{
+ const d=fresh(),p=d.pages[0],e=component('button');e.target=p.id;p.blocks.push(e);
+ const id=duplicatePage(d,p.id);assert.equal(d.pages[1].blocks[0].target,id);assert.notEqual(d.pages[1].blocks[0].id,e.id);
+ assert.equal(e.target,p.id);
+});
+test('deleted and readonly bindings retain components and expose actionable issues',()=>{
+ const d=fresh(),e=component('slider');e.binding='brightness';d.pages[0].blocks.push(e);
+ assert.equal(issues(d)[0].code,'binding');assert.equal(e.binding,'brightness');
+ assert.equal(issues(d,[{name:'brightness',type:'number',readonly:true}])[0].code,'readonly');
+ assert.deepEqual(issues(d,[{name:'brightness',type:'number'}]),[]);
+});
+test('function argument count, scalar type and declared bounds are checked',()=>{
+ const d=fresh(),e=component('button');d.pages[0].blocks.push(e);
+ const symbols=[{name:'setBrightness',kind:'function',parameters:[{type:'number',min:0,max:255}]}];
+ e.events.press={type:'call',name:'setBrightness',args:[]};assert.equal(issues(d,symbols)[0].code,'arguments');
+ e.events.press.args=[{source:'literal',value:256}];assert.equal(issues(d,symbols)[0].code,'argument-type');
+ e.events.press.args=[{source:'literal',value:100}];assert.deepEqual(issues(d,symbols),[]);
+});
+test('invalid geometry, external images and duplicate IDs are rejected',()=>{
+ const d=fresh(),e=component('image');d.pages[0].blocks.push(e);e.image='https://example.com/a.png';assert.throws(()=>validate(d));
+ delete e.image;d.pages[0].blocks.push(structuredClone(e));assert.throws(()=>validate(d));
+});
+test('joystick requires an explicit disconnect action',()=>{
+ const d=fresh(),e=component('joystick');d.pages[0].blocks.push(e);assert.equal(issues(d)[0].code,'disconnect');
+ e.events.disconnect={type:'gpio',pin:2};assert.deepEqual(issues(d),[]);
+});

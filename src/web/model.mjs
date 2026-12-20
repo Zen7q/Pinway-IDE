@@ -1,0 +1,57 @@
+import {canonical, clone, uid} from '../display/model.mjs';
+export {canonical, clone, uid};
+export const kinds = {text:'Текст',image:'Зображення',button:'Кнопка',toggle:'Перемикач',slider:'Повзунок',input:'Поле введення',select:'Список вибору',value:'Індикатор',chart:'Лінійний графік',joystick:'Джойстик'};
+export const fonts = {sans:'system-ui, sans-serif',mono:'monospace',serif:'serif'};
+const action = () => ({type:'none'});
+export function fresh() {
+  return {format:'pinway.web/1',pages:[{id:uid(),name:'Головна',blocks:[]}],navigation:false,
+    theme:{background:'#101419',surface:'#1c232b',text:'#eef1f7',accent:'#75dfbc',font:'sans',spacing:16,radius:12,width:420},
+    updateMs:250,network:{mode:'ap',hostname:'pinway',apSsid:'Pinway',passwordEnabled:true},symbols:[]};
+}
+export function component(kind) {
+  if(!Object.hasOwn(kinds,kind))throw Error('Невідомий компонент Web.');
+  return {id:uid(),kind,name:kinds[kind],text:kind==='text'?'Текст':kinds[kind],layout:'column',span:1,
+    min:0,max:100,step:1,neutral:0,updateMs:0,binding:'',target:'',options:['Перший','Другий'],series:[],
+    events:{press:action(),release:action(),hold:action(),change:action(),disconnect:action()},holdMs:600};
+}
+export function validate(doc) {
+  const fail=()=>{throw Error('Некоректний документ Web.');};
+  if(doc?.format!=='pinway.web/1'||!Array.isArray(doc.pages)||!doc.pages.length||doc.pages.length>40)fail();
+  const ids=new Set(),id=value=>{if(typeof value!=='string'||!/^[\w-]{1,80}$/.test(value)||ids.has(value))fail();ids.add(value);};
+  const text=v=>typeof v==='string'&&v.length<=1000;
+  const num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
+  const t=doc.theme;
+  if(!t||!Object.hasOwn(fonts,t.font)||!['background','surface','text','accent'].every(k=>/^#[a-f\d]{6}$/i.test(t[k]))||!num(t.spacing,0,48)||!num(t.radius,0,48)||!num(t.width,280,600)||!num(doc.updateMs,50,10000)||typeof doc.navigation!=='boolean')fail();
+  if(!doc.network||!['ap','sta'].includes(doc.network.mode)||typeof doc.network.passwordEnabled!=='boolean'||!Array.isArray(doc.symbols)||doc.symbols.length>200)fail();
+  for(const p of doc.pages){id(p.id);if(!text(p.name)||!Array.isArray(p.blocks)||p.blocks.length>200)fail();
+    for(const e of p.blocks){id(e.id);if(!Object.hasOwn(kinds,e.kind)||!['row','column'].includes(e.layout)||!text(e.name)||!text(e.text)||!text(e.binding)||!text(e.target)||!num(e.min,-1000000,1000000)||!num(e.max,-1000000,1000000)||e.min>=e.max||!num(e.step,.000001,1000000)||!num(e.neutral,e.min,e.max)||!num(e.span,1,12)||!Number.isInteger(e.span)||!num(e.updateMs,0,10000)||!num(e.holdMs,100,10000))fail();
+      if(!Array.isArray(e.options)||e.options.length>100||!e.options.every(text)||!Array.isArray(e.series)||e.series.length>8)fail();
+      if(e.image&&(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(e.image)||e.image.length>2800000))fail();
+      for(const key of ['press','release','hold','change','disconnect']){const a=e.events?.[key];if(!a||!['none','set','call','gpio'].includes(a.type))fail();}
+    }
+  }
+  return doc;
+}
+export function duplicatePage(doc,id) {
+  if(doc.pages.length>=40)return null;
+  const index=doc.pages.findIndex(p=>p.id===id);if(index<0)return null;
+  const p=clone(doc.pages[index]);p.id=uid();p.name=(p.name+' · копія').slice(0,1000);
+  for(const e of p.blocks){e.id=uid();if(e.target===id)e.target=p.id;}
+  doc.pages.splice(index+1,0,p);return p.id;
+}
+export function issues(doc,symbols=doc.symbols) {
+  const result=[],catalog=new Map(symbols.map(s=>[s.name,s]));
+  for(const p of doc.pages)for(const e of p.blocks){
+    const add=(code,text,severity='critical')=>result.push({page:p.id,component:e.id,code,text,severity});
+    if(e.target&&!doc.pages.some(p=>p.id===e.target))add('page','Сторінку переходу видалено. Вибери заміну.');
+    if(e.binding){const s=catalog.get(e.binding);if(!s)add('binding','Змінну не знайдено. Вибери заміну.');else if((['slider','value','chart','joystick'].includes(e.kind)&&s.type!=='number')||(e.kind==='toggle'&&s.type!=='boolean'))add('type','Тип змінної несумісний із компонентом.');else if(s.readonly&&['toggle','slider','input','select','joystick'].includes(e.kind))add('readonly','Цю змінну можна лише читати.');}
+    for(const [event,a]of Object.entries(e.events)){
+      if(a.type==='call'){const s=catalog.get(a.name);if(!s||s.kind!=='function')add('function','Функцію не знайдено. Вибери заміну.');else if(!Array.isArray(a.args)||a.args.length!==s.parameters.length)add('arguments','Кількість аргументів функції не збігається.');else for(let i=0;i<a.args.length;i++){const arg=a.args[i],param=s.parameters[i];if(arg?.source==='literal'&&(typeof arg.value!==({number:'number',boolean:'boolean',text:'string'}[param.type])||typeof arg.value==='number'&&(!Number.isFinite(arg.value)||param.min!==undefined&&arg.value<param.min||param.max!==undefined&&arg.value>param.max)))add('argument-type','Тип або діапазон аргументу несумісний.');}}
+      if(a.type==='set'&&!catalog.has(a.name))add('binding','Змінну дії не знайдено.');
+      if(a.type==='gpio'&&(!Number.isInteger(a.pin)||a.pin<0||a.pin>99))add('gpio','Вкажи коректний GPIO.');
+      if(event==='hold'&&a.type!=='none')add('hold','Утримання викликає дію один раз після заданої паузи.','warning');
+    }
+    if(e.kind==='joystick'&&e.events.disconnect.type==='none')add('disconnect','Признач дію нейтралі або зупинки при втраті зв’язку.');
+  }
+  return result;
+}

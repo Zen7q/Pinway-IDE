@@ -30,7 +30,7 @@ fn code_workspace() -> String {
     "code".into()
 }
 fn workspace(value: &str) -> String {
-    if matches!(value, "build" | "display") {
+    if matches!(value, "build" | "display" | "web") {
         value.into()
     } else {
         code_workspace()
@@ -57,7 +57,7 @@ fn ignored(name: &str, metadata: bool) -> bool {
     if metadata {
         return !matches!(
             name,
-            "circuit.json" | "display.json" | "display-generated.json"
+            "circuit.json" | "display.json" | "display-generated.json" | "web.json" | "web-generated.json"
         );
     }
     name.starts_with('.') && name != ".pinway"
@@ -292,7 +292,7 @@ pub fn open(path: &Path, storage: &Path) -> Result<Project> {
     project.archive_hash = Some(hash);
     project.preferences = manifest.preferences;
     project.workspace = Some(workspace(&manifest.workspace));
-    project.contains = [("build", "circuit.json"), ("display", "display.json")]
+    project.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
         .into_iter()
         .filter(|(_, file)| root.join(".pinway").join(file).is_file())
         .map(|(id, _)| id.to_string())
@@ -308,7 +308,7 @@ pub fn save_as(project: &Project, destination: &Path, preferences: Value, view: 
     result.archive_hash = Some(fingerprint(destination)?);
     result.preferences = preferences;
     result.workspace = Some(workspace(view));
-    result.contains = [("build", "circuit.json"), ("display", "display.json")]
+    result.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
         .into_iter().filter(|(_, file)| project.root.join(".pinway").join(file).is_file())
         .map(|(id, _)| id.to_string()).collect();
     Ok(result)
@@ -331,7 +331,7 @@ pub fn save(project: &Project, preferences: Value, view: &str) -> Result<Project
     let mut result = project.clone();
     result.archive_hash = Some(fingerprint(path)?);
     result.preferences = preferences;
-    result.contains = [("build", "circuit.json"), ("display", "display.json")]
+    result.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
         .into_iter()
         .filter(|(_, file)| project.root.join(".pinway").join(file).is_file())
         .map(|(id, _)| id.to_string())
@@ -399,6 +399,7 @@ mod tests {
                 ".pinway/display.json",
                 r#"{"pages":[{"image":"embedded"}],"hardware":{"pins":[14]}}"#,
             ),
+            (".pinway/web.json", r#"{"format":"pinway.web/1","pages":[{"name":"Web"}]}"#),
             ("src/helper.h", "#define VALUE 1"),
             (".env", "secret"),
         ] {
@@ -410,7 +411,8 @@ mod tests {
         let storage = temp.path().join("storage");
         let imported = open(&archive, &storage).unwrap();
         assert_eq!(imported.preferences, prefs);
-        assert_eq!(imported.contains, vec!["build", "display"]);
+        assert_eq!(imported.contains, vec!["build", "display", "web"]);
+        assert_eq!(fs::read(imported.root.join(".pinway/web.json")).unwrap(), fs::read(project.root.join(".pinway/web.json")).unwrap());
         assert!(!imported.root.join(".env").exists());
         assert_eq!(
             fs::read(imported.root.join(".pinway/display.json")).unwrap(),

@@ -7,6 +7,7 @@ mod designer_ai;
 mod designer_photos;
 mod designer_image;
 mod display;
+mod web;
 mod display_firmware;
 mod display_dynamic;
 mod display_scene;
@@ -386,6 +387,20 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             app.exit(0);
             Ok(Value::Null)
         },
+        "web" => {
+            let project = host.project()?;
+            if p["root"].as_str() != project.root.to_str() {
+                return Err("Активний проєкт змінився. Web не записано в інший проєкт.".into());
+            }
+            match p["op"].as_str() {
+                Some("load") => web::load(&project.root),
+                Some("save") => {
+                    web::save(&project.root, &p["document"], &p["base"])?;
+                    Ok(Value::Null)
+                }
+                _ => Err("Невідома дія Web.".into()),
+            }
+        }
         "display" => {
             let project = host.project()?;
             if p["root"].as_str() != project.root.to_str() {
