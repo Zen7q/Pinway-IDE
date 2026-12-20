@@ -3,7 +3,7 @@
 // No Arduino process, user files or device ports are accessed.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const addons=Object.fromEntries(['build','display'].map(id=>[id,{javascript:fs.readFileSync(path.join(root,'.toolchain/addons',id,'workspace.js'),'utf8'),css:fs.readFileSync(path.join(root,'.toolchain/addons',id,'workspace.css'),'utf8')}]));
+const addons=Object.fromEntries(['build','display','web'].map(id=>[id,{javascript:fs.readFileSync(path.join(root,'.toolchain/addons',id,'workspace.js'),'utf8'),css:fs.readFileSync(path.join(root,'.toolchain/addons',id,'workspace.css'),'utf8')}]));
 const mock=`
 document.querySelector('#toolbar').before(document.querySelector('.zoom-controls'));
 window.testErrors=[];addEventListener('error',e=>testErrors.push(e.message));addEventListener('unhandledrejection',e=>testErrors.push(String(e.reason)));
@@ -46,7 +46,7 @@ window.pinway={subscribe(fn){testSubscriber=fn;},async call(action,p){testCalls.
   if(p.op==='inspect')return {nets:p.circuit.links.map(l=>[l.a,l.b])};
   return null;
  }
- if(action==='display'){if(p.op==='load')return structuredClone(stores[p.root]||null);stores[p.root]=structuredClone(p.document);localStorage.setItem('test-display-store',JSON.stringify(stores));return null;}
+ if(action==='display'||action==='web'){const key=action+':'+p.root;if(p.op==='load')return structuredClone(stores[key]||null);stores[key]=structuredClone(p.document);localStorage.setItem('test-display-store',JSON.stringify(stores));return null;}
  if(action==='dirtyPrompt')return testChoice;
  return null;
 }};

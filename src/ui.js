@@ -568,7 +568,7 @@ function createState(file, content) {
         if (activeFile === currentFile) {
           if (update.docChanged && wasDirty !== isDirty(doc)) renderTabs();
           if (update.docChanged || update.selectionSet) cursor(update.state);
-          if (update.docChanged) { markArchiveDirty();scheduleRecovery(); scheduleAutosave(); void display.refreshCode(); }
+          if (update.docChanged) { markArchiveDirty();scheduleRecovery(); scheduleAutosave(); void display.refreshCode(); void web.refreshCode(); }
         }
       })
     ]
@@ -626,7 +626,7 @@ function save(all = false, syncArchive = true, recoverMissing = false) {
 }
 async function persistFiles(all,syncArchive=true,recoverMissing=false) {
   if (!project) return;
-  if(project.archive&&!archiveDirty&&([...files.values()].some(isDirty)||display.dirty))markArchiveDirty(false);
+  if(project.archive&&!archiveDirty&&([...files.values()].some(isDirty)||display.dirty||web.dirty))markArchiveDirty(false);
   const archiveStamp=archiveRevision;
   if(project.archive)all=true;
   for (const [file, doc] of files) {
@@ -636,6 +636,7 @@ async function persistFiles(all,syncArchive=true,recoverMissing=false) {
     doc.saved = next;
   }
   await display.save();
+  await web.save();
   await designer.flushProject();
   if(project.archive&&syncArchive){
     const saved=await call('projectArchiveSave',{preferences:archivePreferences(),workspace:document.documentElement.dataset.workspace||'code',recoverMissing});
@@ -648,7 +649,7 @@ async function persistFiles(all,syncArchive=true,recoverMissing=false) {
 }
 async function canClose() {
   discardDisplayOnClose = false;
-  if (![...files.values()].some(isDirty) && !display.dirty && !archiveDirty) return true;
+  if (![...files.values()].some(isDirty) && !display.dirty && !web.dirty && !archiveDirty) return true;
   const choice = await call('dirtyPrompt');
   if (choice === 2) return false;
   if (choice === 0) {
@@ -661,7 +662,7 @@ async function canClose() {
   }
   else {
     if(project?.archive){
-      display.discardChanges();const restored=await call('projectArchiveDiscard');clearArchiveDirty(archiveRevision);
+      display.discardChanges();web.discardChanges();const restored=await call('projectArchiveDiscard');clearArchiveDirty(archiveRevision);
       projectProfiles.delete(project.primary);localStorage.setItem('pinway.projectProfiles',JSON.stringify(Object.fromEntries(projectProfiles)));
       await acceptProject(restored,undefined,false);
     }else discardDisplayOnClose = true;
@@ -669,7 +670,7 @@ async function canClose() {
   return true;
 }
 async function acceptProject(value, session, offerWorkspaces = true) {
-  if (discardDisplayOnClose) { display.discardChanges(); discardDisplayOnClose = false; }
+  if (discardDisplayOnClose) { display.discardChanges();web.discardChanges(); discardDisplayOnClose = false; }
   clearTimeout(recoveryTimer);
   recoveryTimer = undefined;
   restoringSession = !!session;
@@ -760,16 +761,18 @@ async function acceptProject(value, session, offerWorkspaces = true) {
   }
   if(value?.archive&&offerWorkspaces){
     for(const id of value.contains||[]){
-      if(!['build','display'].includes(id))continue;
-      if(!installation.has(id)&&!await installation.offer(id))continue;
+      if(!['build','display','web'].includes(id))continue;
+      if(id!=='web'&&!installation.has(id)&&!await installation.offer(id))continue;
       await loadWorkspace(id);
     }
   }
   await designer.setProject(installation.has('build') ? value : null);
   await display.setProject(installation.has('display') ? value : null);
+  await web.setProject(value);
   if (!value) {
     await designer.activate(false);
     display.activate(false);
+    web.activate(false);
     $('workspace-toggle').querySelector('span').textContent = 'Pinway Code';
     for (const button of workspaceSwitch.querySelectorAll('[data-workspace]')) button.querySelector('.workspace-check').textContent = button.dataset.workspace === 'code' ? '✓' : '';
     workspaceClose();
@@ -777,7 +780,8 @@ async function acceptProject(value, session, offerWorkspaces = true) {
   } else {
     if (designer.active) await designer.activate(true);
     if (display.active) display.activate(true);
-    if(value.archive){const workspace=value.workspace||'code';if(workspace==='code'||installation.has(workspace))await switchWorkspace(workspace,true);}
+    if (web.active) web.activate(true);
+    if(value.archive){const workspace=value.workspace||'code';if(workspace==='code'||workspace==='web'||installation.has(workspace))await switchWorkspace(workspace,true);}
   }
 }
 async function exportProject(){
@@ -1390,6 +1394,7 @@ function inactiveWorkspace() {
 }
 let designer = inactiveWorkspace();
 let display = inactiveWorkspace();
+let web = inactiveWorkspace();
 workspaceMessage=text=>{if(designer.active)designer.showMessage?.(text);else if(display.active)display.showMessage?.(text);};
 const loadedWorkspaces = new Set();
 const detachedWorkspaces = new Set();
@@ -1409,6 +1414,9 @@ async function loadWorkspace(id) {
     if (id === 'build') {
       designer = module.mountDesigner(designerOptions);
       await designer.setProject(project);
+    } else if (id === 'web') {
+      web = module.mountWeb({...displayOptions,onVisibility(active){displayOptions.onVisibility(active);if(active)document.documentElement.dataset.workspace='web';}});
+      await web.setProject(project);
     } else {
       display = module.mountDisplay(displayOptions);
       await display.setProject(project);
@@ -1451,14 +1459,14 @@ const displayOptions = { call, onGenerate:generateDisplayCode, preferences: () =
 };
 const workspaceSwitch = document.createElement('div');
 workspaceSwitch.className = 'workspace-switch';
-workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Prototype on a breadboard</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button><button data-workspace="web" role="menuitem" disabled aria-disabled="true"><span>Pinway Web<small>Coming soon</small></span><span class="workspace-check"></span></button><button data-workspace="pcb" role="menuitem" disabled aria-disabled="true"><span>Pinway PCB<small>Coming soon</small></span><span class="workspace-check"></span></button></div>';
+workspaceSwitch.innerHTML = '<button id="workspace-toggle" aria-haspopup="menu" aria-expanded="false"><span>Pinway Code</span><svg><use href="#i-down"></use></svg></button><div id="workspace-options" class="popover" role="menu" hidden><button data-workspace="code" role="menuitem"><span>Pinway Code<small>Write and upload firmware</small></span><span class="workspace-check">✓</span></button><button data-workspace="build" role="menuitem"><span>Pinway Build<small>Prototype on a breadboard</small></span><span class="workspace-check"></span></button><button data-workspace="display" role="menuitem"><span>Pinway Display<small>Інтерфейси фізичних дисплеїв</small></span><span class="workspace-check"></span></button><button data-workspace="web" role="menuitem"><span>Pinway Web<small>Вебпанелі керування IoT</small></span><span class="workspace-check"></span></button><button data-workspace="pcb" role="menuitem" disabled aria-disabled="true"><span>Pinway PCB<small>Coming soon</small></span><span class="workspace-check"></span></button></div>';
 document.querySelector('.title').before(workspaceSwitch);
 $('caption').textContent = '';
 const workspaceClose = () => { $('workspace-options').hidden = true; $('workspace-toggle').setAttribute('aria-expanded', 'false'); };
 $('workspace-toggle').onclick = () => { const opening = $('workspace-options').hidden; closeMenus(); $('workspace-options').hidden = !opening; $('workspace-toggle').setAttribute('aria-expanded', String(opening)); };
 let switchingWorkspace = false;
 async function switchWorkspace(id, restoring=false) {
-  if (id === 'pcb' || id === 'web') return;
+  if (id === 'pcb') return;
   if (switchingWorkspace || task || changing&&!restoring) return;
   switchingWorkspace = true;
   try {
@@ -1469,13 +1477,15 @@ async function switchWorkspace(id, restoring=false) {
     }
     await designer.activate(false);
     display.activate(false);
+    web.activate(false);
     if (id === 'build' || id === 'pcb') await designer.activate(true, id);
     else if (id === 'display') display.activate(true);
+    else if (id === 'web') web.activate(true);
     else {
       document.documentElement.dataset.workspace = 'code';
       designerOptions.onVisibility(false);
     }
-    $('workspace-toggle').querySelector('span').textContent = id === 'code' ? 'Pinway Code' : id === 'build' ? 'Pinway Build' : id === 'pcb' ? 'Pinway PCB' : 'Pinway Display';
+    $('workspace-toggle').querySelector('span').textContent = id === 'code' ? 'Pinway Code' : id === 'build' ? 'Pinway Build' : id === 'pcb' ? 'Pinway PCB' : id === 'web' ? 'Pinway Web' : 'Pinway Display';
     for (const b of workspaceSwitch.querySelectorAll('[data-workspace]')) b.querySelector('.workspace-check').textContent = b.dataset.workspace === id ? '✓' : '';
   } catch (e) { error(e); }
   finally { switchingWorkspace = false; }
@@ -1544,7 +1554,7 @@ async function shortcut(action) {
     changing = true;
     try {
       if (await canClose()) {
-        if (discardDisplayOnClose) { display.discardChanges(); discardDisplayOnClose = false; }
+        if (discardDisplayOnClose) { display.discardChanges();web.discardChanges(); discardDisplayOnClose = false; }
         quittingSession = true;
         await rememberSession(false);
         await call('quit', action === 'quit');

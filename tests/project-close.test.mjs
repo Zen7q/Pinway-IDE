@@ -8,7 +8,7 @@ const lifecycle=source.slice(source.indexOf('function save(all ='),source.indexO
 function harness({choice=0,result={},failure}={}) {
   const calls=[];
   const state={project:{archive:'/missing/old.pw'},archiveDirty:true,archiveRevision:1,
-    files:new Map(),display:{dirty:false,async save(){},discardChanges(){}},designer:{async flushProject(){}},
+    files:new Map(),display:{dirty:false,async save(){},discardChanges(){}},web:{dirty:false,async save(){},discardChanges(){}},designer:{async flushProject(){}},
     projectProfiles:new Map(),localStorage:{setItem(){}},
     async acceptProject(value,session,offerWorkspaces){calls.push(['acceptProject',{value,offerWorkspaces}]);},
     saveQueue:Promise.resolve(),document:{documentElement:{dataset:{workspace:'build'}}},

@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { mkdir, copyFile, readFile, cp } from 'node:fs/promises';
-for (const [id, source, css] of [['build', 'designer', 'designer.css'], ['display', 'display', 'display.css']]) {
+for (const [id, source, css] of [['build', 'designer', 'designer.css'], ['display', 'display', 'display.css'], ['web', 'web', 'web.css']]) {
   const directory = `.toolchain/addons/${id}`;
   await mkdir(directory, { recursive: true });
   await build({ entryPoints: [`src/${source}/workspace.js`], bundle: true, format: 'esm',

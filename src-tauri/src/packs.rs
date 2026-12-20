@@ -3,12 +3,12 @@ use serde_json::{json, Value};
 use std::{fs, path::{Path, PathBuf}};
 
 pub fn directory(storage: &Path, id: &str) -> Result<PathBuf> {
-    if !matches!(id, "build" | "display") { return Err("Невідомий пакет вкладки.".into()); }
+    if !matches!(id, "build" | "display" | "web") { return Err("Невідомий пакет вкладки.".into()); }
     Ok(storage.join("modules").join("shared").join(id))
 }
 
 pub fn installed(_storage: &Path, id: &str) -> bool {
-    matches!(id, "build" | "display")
+    matches!(id, "build" | "display" | "web")
 }
 
 pub fn state(storage: &Path, arduino: &Arduino) -> Result<Value> {
@@ -28,6 +28,7 @@ pub fn module(storage: &Path, id: &str) -> Result<Value> {
     let (javascript,css)=match id {
         "build" => (include_str!("../../.toolchain/addons/build/workspace.js"),include_str!("../../.toolchain/addons/build/workspace.css")),
         "display" => (include_str!("../../.toolchain/addons/display/workspace.js"),include_str!("../../.toolchain/addons/display/workspace.css")),
+        "web" => (include_str!("../../.toolchain/addons/web/workspace.js"),include_str!("../../.toolchain/addons/web/workspace.css")),
         _ => return Err("Unknown workspace".into())
     };
     let _=path;
