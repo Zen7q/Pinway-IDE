@@ -1,0 +1,20 @@
+#pragma once
+#include <Arduino.h>
+namespace PinwayWeb {
+extern const unsigned fieldCount;
+extern const unsigned componentCount;
+extern const unsigned chartCount;
+const char* fieldName(unsigned index);
+String fieldValue(unsigned index);
+unsigned chartField(unsigned index);
+unsigned componentPeriod(unsigned index);
+unsigned holdPeriod(unsigned index);
+bool isJoystick(unsigned index);
+bool isButton(unsigned index);
+bool command(unsigned component,unsigned event,double value,double x,double y,const String& text);
+void disconnect(unsigned component);
+String quote(const String& value);
+}
+void pinwayWebSetup();
+void pinwayWebTick();
+void pinwayWebDelay(unsigned long duration);

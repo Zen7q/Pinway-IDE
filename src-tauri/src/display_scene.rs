@@ -110,7 +110,7 @@ pub fn entry(code:&str,s:&Value)->Result<String>{
    let write=if v["readonly"].as_bool().unwrap_or(false){"(void)value;".to_owned()}else{format!("{name}=value;")};
    format!("int32_t pinwaySceneRead(){{return int32_t(lround(double({name})));}}\nvoid pinwaySceneWrite(int32_t value){{{write}}}\nvoid pinwaySceneInitialize(){{}}\n")
   },
-  Some("gpio")=>{let pin=integer(&s["gpio"],0,99)?;format!("static int pinwayGpioValue=0;\nint32_t pinwaySceneRead(){{return pinwayGpioValue;}}\nvoid pinwaySceneWrite(int32_t value){{pinwayGpioValue=!!value;digitalWrite({pin},value?HIGH:LOW);}}\nvoid pinwaySceneInitialize(){{pinMode({pin},OUTPUT);digitalWrite({pin},LOW);}}\n")},
+  Some("gpio")=>{let pin=integer(&s["gpio"],0,99)?;format!("static int pinwayGpioValue=0;\nint32_t pinwaySceneRead(){{return digitalRead({pin})?1:0;}}\nvoid pinwaySceneWrite(int32_t value){{pinwayGpioValue=!!value;digitalWrite({pin},value?HIGH:LOW);}}\nvoid pinwaySceneInitialize(){{pinMode({pin},OUTPUT);digitalWrite({pin},LOW);}}\n")},
   Some("static")=>"int32_t pinwaySceneRead(){return 0;}\nvoid pinwaySceneWrite(int32_t){}\nvoid pinwaySceneInitialize(){}\n".into(),
   _=>return Err("Невідомий режим Display.".into())
  };

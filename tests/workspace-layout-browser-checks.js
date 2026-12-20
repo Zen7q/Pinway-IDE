@@ -18,8 +18,8 @@
     $(`[data-workspace="${id}"]`).click();
     await wait(() => $('#workspace-toggle span').textContent === label);
   };
-  const panels = { code: '#sidebar', build: '.design-sidebar', display: '.dp-left' };
-  const handles = { code: '#sidebar-split', build: '.design-sash', display: '.dp-sidebar-sash' };
+  const panels = { code: '#sidebar', build: '.design-sidebar', display: '.dp-left',web:'.pw-left' };
+  const handles = { code: '#sidebar-split', build: '.design-sash', display: '.dp-sidebar-sash',web:'.pw-sash' };
   const checkWidth = id => {
     const expected = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--workspace-sidebar-width'));
     assert(Math.abs($(panels[id]).getBoundingClientRect().width - expected) < 1, `${id} panel ignores shared width`);
@@ -35,6 +35,7 @@
     const first = new URLSearchParams(location.search).get('first') || 'display';
     await choose(first);
     if (first === 'display') assert(!$('#designer'), 'Display depends on Build startup');
+    if (first === 'web') assert(!$('#designer')&&!$('#display-editor'), 'Web depends on another workspace startup');
     await choose('display');
     for (const theme of ['light', 'dark']) {
       document.documentElement.dataset.theme = theme;
@@ -49,7 +50,7 @@
       assert(action.top >= card.top && action.bottom <= card.bottom, 'Welcome action is initially clipped');
       checkWidth('display');
     }
-    for (const id of ['display', 'build', 'code', 'display']) {
+    for (const id of ['display', 'build', 'web','code', 'display','web']) {
       await choose(id);
       checkWidth(id);
       $(handles[id]).dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true}));

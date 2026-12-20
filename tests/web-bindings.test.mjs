@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {actionProblems,previewEvent,matches,mergeSymbols,validateManualSymbol} from '../src/web/bindings.mjs';
+import {actionProblems,previewEvent,matches,mergeSymbols,validateManualSymbol,componentValueType} from '../src/web/bindings.mjs';
 import {component,fresh,validate} from '../src/web/model.mjs';
 const symbols=[{kind:'variable',name:'enabled',type:'boolean',cppType:'bool'},{kind:'variable',name:'level',type:'number',cppType:'uint8_t'},{kind:'function',name:'setBrightness',parameters:[{name:'value',cppType:'uint8_t',type:'number'}]},{kind:'function',name:'moveJoystick',parameters:[{name:'x',cppType:'float',type:'number'},{name:'y',cppType:'float',type:'number'}]}];
 test('scalar writes reject type coercion, fractions, nonfinite and out of bounds',()=>{
@@ -27,3 +27,4 @@ test('manual symbols persist and discovered declarations override manual signatu
 test('incomplete editor actions remain saveable and visible as issues',()=>{
  const d=fresh(),e=component('button');e.events.press={type:'call',name:'',args:[]};d.pages[0].blocks.push(e);validate(d);assert.equal(actionProblems(e.events.press,e,symbols).length,1);
 });
+test('unbound numeric inputs infer payload types from function parameters',()=>{const e=component('input');e.events.change={type:'call',name:'setBrightness',args:[{source:'value'}]};assert.equal(componentValueType(e,symbols),'number');const select=component('select');select.events.change=e.events.change;assert.ok(actionProblems(select.events.change,select,symbols).length);select.options=['0','100'];assert.deepEqual(actionProblems(select.events.change,select,symbols),[]);});

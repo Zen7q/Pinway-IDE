@@ -1,0 +1,137 @@
+#include "runtime.h"
+#include "config.h"
+#include "assets.h"
+#include <math.h>
+#if __has_include("../pinway_display/runtime.h")
+#include "../pinway_display/runtime.h"
+#define PW_HAS_DISPLAY 1
+#endif
+#if defined(ESP8266)
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <ESP8266mDNS.h>
+#include <LittleFS.h>
+extern "C" {
+#include <user_interface.h>
+}
+using PinwayServer=ESP8266WebServer;
+static uint32_t secureRandom(){return os_random();}
+#else
+#include <WiFi.h>
+#include <WebServer.h>
+#include <ESPmDNS.h>
+#include <LittleFS.h>
+#include <esp_random.h>
+#include <Preferences.h>
+using PinwayServer=WebServer;
+static uint32_t secureRandom(){return esp_random();}
+#endif
+#include <DNSServer.h>
+namespace {
+PinwayServer server(80);
+DNSServer dns;
+constexpr unsigned LEASE_MS=1800;
+struct Client {String token;uint32_t seen=0;};
+Client clients[PW_CLIENTS];
+struct Control {int owner=-1;uint32_t touched=0,last=0,pressedAt=0;bool held=false,holdFired=false;};
+Control controls[PW_COMPONENTS?PW_COMPONENTS:1];
+struct Series {double data[PW_HISTORY];unsigned head=0,count=0;};
+Series history[PW_CHARTS?PW_CHARTS:1];
+uint32_t historyAt=0,stationAt=0;
+bool started=false,apActive=false,stationPending=false,mdnsStarted=false;
+String stationSsid,stationPassword;
+bool saveNetwork(const String& ssid,const String& password){
+#if defined(ESP8266)
+ File f=LittleFS.open("/pinway-wifi","w");if(f){f.print(ssid);f.print("\n");f.print(password);f.close();return true;}
+ // Use the core's Wi-Fi credential store when a filesystem is unavailable.
+ WiFi.persistent(true);WiFi.begin(ssid.c_str(),password.c_str());WiFi.persistent(false);return true;
+#else
+ Preferences prefs;if(!prefs.begin("pinwayweb",false))return false;
+ bool ok=prefs.putString("ssid",ssid)>0;ok=(password.length()?prefs.putString("password",password)>0:prefs.putString("password",password)==0)&&ok;
+ prefs.putString("source",String(PW_STA_SSID)+"\n"+PW_STA_PASSWORD);prefs.end();return ok;
+#endif
+}
+void loadNetwork(String& ssid,String& password){
+#if defined(ESP8266)
+ File f=LittleFS.open("/pinway-wifi","r");if(f){ssid=f.readStringUntil('\n');password=f.readString();f.close();}else if(!ssid.length()){ssid=WiFi.SSID();password=WiFi.psk();}
+#else
+ Preferences prefs;if(!prefs.begin("pinwayweb",true))return;
+ if(prefs.getString("source","")==String(PW_STA_SSID)+"\n"+PW_STA_PASSWORD){ssid=prefs.getString("ssid",ssid);password=prefs.getString("password",password);}prefs.end();
+#endif
+}
+String token(){String out;out.reserve(32);for(unsigned i=0;i<4;i++){char part[9];snprintf(part,sizeof(part),"%08lx",(unsigned long)secureRandom());out+=part;}return out;}
+bool auth(){if(!PW_AUTH||server.authenticate("pinway",PW_PASSWORD))return true;server.requestAuthentication();return false;}
+bool sameOrigin(){String origin=server.header("Origin");if(origin.length()&&origin!=String("http://")+server.hostHeader()){server.send(403,"text/plain","Origin rejected");return false;}return true;}
+void release(unsigned index){if(controls[index].owner>=0){PinwayWeb::disconnect(index);controls[index]=Control();}}
+int client(){String id=server.header("X-Pinway-Client");for(unsigned i=0;i<PW_CLIENTS;i++)if(clients[i].token.length()&&clients[i].token==id){if((uint32_t)(millis()-clients[i].seen)>LEASE_MS)return -1;clients[i].seen=millis();return i;}return -1;}
+void ap(){if(apActive)return;WiFi.mode(WIFI_AP_STA);apActive=WiFi.softAP(PW_AP_SSID,PW_AP_PASSWORD,1,false,PW_CLIENTS);if(apActive){dns.start(53,"*",WiFi.softAPIP());Serial.print("Pinway Web AP: http://");Serial.println(WiFi.softAPIP());}}
+void connectStation(const String& ssid,const String& password){stationSsid=ssid;stationPassword=password;WiFi.mode(apActive?WIFI_AP_STA:WIFI_STA);WiFi.begin(ssid.c_str(),password.c_str());stationAt=millis();stationPending=true;}
+String numeric(double value){return isfinite(value)?String(value,6):String("null");}
+void state(){if(!auth())return;if(client()<0){server.send(401,"text/plain","Session expired");return;}String body="{\"values\":{";
+ for(unsigned i=0;i<PinwayWeb::fieldCount;i++){if(i)body+=',';body+=PinwayWeb::quote(PinwayWeb::fieldName(i))+':'+PinwayWeb::fieldValue(i);}body+="},\"history\":{";
+ for(unsigned i=0;i<PinwayWeb::chartCount;i++){if(i)body+=',';body+=PinwayWeb::quote(PinwayWeb::fieldName(PinwayWeb::chartField(i)))+":[";auto& h=history[i];for(unsigned n=0;n<h.count;n++){if(n)body+=',';body+=numeric(h.data[(h.head+PW_HISTORY-h.count+n)%PW_HISTORY]);}body+=']';}
+ body+="},\"owners\":[";int who=-1;for(unsigned i=0;i<PW_CLIENTS;i++)if(clients[i].token==server.header("X-Pinway-Client"))who=i;
+ for(unsigned i=0;i<PinwayWeb::componentCount;i++){if(controls[i].owner==who)controls[i].touched=millis();if(i)body+=',';body+=controls[i].owner<0?"0":controls[i].owner==who?"1":"2";}
+ body+="],\"ip\":"+PinwayWeb::quote(WiFi.status()==WL_CONNECTED?WiFi.localIP().toString():WiFi.softAPIP().toString())+",\"mdns\":"+(mdnsStarted?PinwayWeb::quote(String(PW_HOST)+".local"):String("null"))+"}";server.send(200,"application/json",body);
+}
+bool unsignedArg(const char* name,unsigned max,unsigned& out){String text=server.arg(name);if(!text.length()||text.length()>10)return false;for(unsigned i=0;i<text.length();i++)if(text[i]<'0'||text[i]>'9')return false;unsigned long n=strtoul(text.c_str(),nullptr,10);if(n>max)return false;out=n;return true;}
+bool validWifiPassword(const String& password){if(!password.length())return true;if(password.length()<8||password.length()>64)return false;for(unsigned i=0;i<password.length();i++){unsigned char c=password[i];if(password.length()==64){if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')||(c>='A'&&c<='F')))return false;}else if(c<32||c>126)return false;}return true;}
+bool numberArg(const char* name,double& out){String text=server.arg(name);if(!text.length()){out=0;return true;}if(text.length()>40)return false;char* end=nullptr;out=strtod(text.c_str(),&end);return end&&*end==0&&isfinite(out);}
+void command(){if(!auth()||!sameOrigin())return;int who=client();if(who<0){server.send(401,"text/plain","Session expired");return;}
+ unsigned index,event;double value,x,y;String text=server.arg("text");
+ if(!PinwayWeb::componentCount||!unsignedArg("component",PinwayWeb::componentCount-1,index)||!unsignedArg("event",4,event)||event==4||event==2||!numberArg("value",value)||!numberArg("x",x)||!numberArg("y",y)||text.length()>1000){server.send(400,"text/plain","Invalid command");return;}
+ auto& c=controls[index];bool lease=PinwayWeb::isJoystick(index)||PinwayWeb::isButton(index);
+ if(lease&&c.owner>=0&&c.owner!=who){server.send(409,"text/plain","Control in use");return;}
+ if(PinwayWeb::isButton(index)&&((event==0&&c.owner>=0)||(event==2&&(!c.held||c.owner!=who)))){server.send(409,"text/plain","Invalid button state");return;}
+ if(PinwayWeb::isButton(index)&&event==2&&(c.holdFired||(uint32_t)(millis()-c.pressedAt)+30<PinwayWeb::holdPeriod(index))){server.send(409,"text/plain","Hold not ready or already fired");return;}
+ if((event==3||event==0)&&(uint32_t)(millis()-c.last)<PinwayWeb::componentPeriod(index)){server.send(429,"text/plain","Rate limited");return;}
+ if(event==1&&c.owner!=who&&lease){server.send(409,"text/plain","Control not acquired");return;}
+ if(!PinwayWeb::command(index,event,value,x,y,text)){server.send(422,"text/plain","Binding rejected command");return;}
+ c.last=millis();if(lease){if(event==1){uint32_t last=c.last;c=Control();c.last=last;}else{c.owner=who;if(event==0||!c.touched)c.touched=millis();if(event==0){c.held=true;c.pressedAt=millis();}if(event==2)c.holdFired=true;}}
+ server.send(200,"application/json","{\"ok\":true}");
+}
+const char provisioning[] PROGMEM=R"PW(<!doctype html><meta name="viewport" content="width=device-width"><title>Pinway Wi-Fi</title><style>body{max-width:420px;margin:40px auto;padding:20px;font:18px system-ui}input,button,select{display:block;width:100%;min-height:44px;margin:12px 0}</style><h1>Wi-Fi</h1><p>Choose a network or enter a hidden SSID.</p><button id="scan">Scan networks</button><select id="net"><option value="">Manual SSID</option></select><form method="post" action="/api/network/setup"><label>SSID<input id="ssid" name="ssid" maxlength="32" required></label><label>Password<input name="password" type="password" maxlength="64"></label><button>Connect</button></form><p id="status"></p><script>document.querySelector('#scan').onclick=async()=>{let s=document.querySelector('#status');s.textContent='Scanning…';for(let i=0;i<20;i++){let r=await fetch('/api/network/scan',{method:'POST'});if(r.status===202){await new Promise(r=>setTimeout(r,700));continue}let names=await r.json(),n=document.querySelector('#net');n.replaceChildren(new Option('Manual SSID',''));for(let v of names)n.add(new Option(v,v));s.textContent='';return}s.textContent='Scan not ready. Try again.'};document.querySelector('#net').onchange=e=>document.querySelector('#ssid').value=e.target.value;</script>)PW";
+}
+namespace PinwayWeb {
+String quote(const String& value){String out="\"";for(unsigned i=0;i<value.length();i++){uint8_t c=value[i];if(c=='"'||c=='\\'){out+='\\';out+=char(c);}else if(c<32){char escaped[7];snprintf(escaped,sizeof(escaped),"\\u%04x",c);out+=escaped;}else out+=char(c);}return out+'"';}
+}
+void pinwayWebSetup(){if(started)return;started=true;
+#if defined(ESP8266)
+ WiFi.persistent(false);WiFi.hostname(PW_HOST);LittleFS.begin();
+#else
+ WiFi.setHostname(PW_HOST);LittleFS.begin(false);
+#endif
+#if defined(ESP8266)
+ server.collectHeaders("X-Pinway-Client","Origin");
+#else
+ const char* headers[]={"X-Pinway-Client","Origin"};server.collectHeaders(headers,2);
+#endif
+ server.on("/",HTTP_GET,[]{if(auth())server.send_P(200,"text/html; charset=utf-8",PW_HTML);});
+ server.on("/panel.css",HTTP_GET,[]{if(auth())server.send_P(200,"text/css",PW_CSS);});
+ server.on("/panel.js",HTTP_GET,[]{if(auth())server.send_P(200,"application/javascript",PW_JS);});
+ server.on("/panel.json",HTTP_GET,[]{if(auth())server.send_P(200,"application/json",PW_MODEL);});
+ server.on("/network",HTTP_GET,[]{if(auth())server.send_P(200,"text/html; charset=utf-8",provisioning);});
+ server.on("/api/session",HTTP_POST,[]{if(!auth()||!sameOrigin())return;for(unsigned i=0;i<PW_CLIENTS;i++)if(!clients[i].token.length()||(uint32_t)(millis()-clients[i].seen)>LEASE_MS){for(unsigned n=0;n<PinwayWeb::componentCount;n++)if(controls[n].owner==(int)i)release(n);clients[i].token=token();clients[i].seen=millis();server.send(200,"application/json",String("{\"token\":")+PinwayWeb::quote(clients[i].token)+",\"period\":"+String(PW_PERIOD)+"}");return;}server.send(503,"text/plain","Client limit reached");});
+ server.on("/api/state",HTTP_GET,state);server.on("/api/command",HTTP_POST,command);
+ server.on("/api/network/scan",HTTP_POST,[]{if(!auth()||!sameOrigin())return;int count=WiFi.scanComplete();if(count==-2){WiFi.scanNetworks(true);server.send(202,"application/json","[]");return;}if(count==-1){server.send(202,"application/json","[]");return;}String body="[";for(int i=0;i<count&&i<20;i++){if(i)body+=',';body+=PinwayWeb::quote(WiFi.SSID(i));}body+=']';WiFi.scanDelete();server.send(200,"application/json",body);});
+ server.on("/api/network/setup",HTTP_POST,[]{if(!auth()||!sameOrigin())return;String ssid=server.arg("ssid"),password=server.arg("password");if(!ssid.length()||ssid.length()>32||!validWifiPassword(password)||ssid.indexOf('\n')>=0||ssid.indexOf('\r')>=0){server.send(400,"text/plain","Invalid Wi-Fi settings");return;}if(!saveNetwork(ssid,password)){server.send(500,"text/plain","Cannot save Wi-Fi settings.");return;}ap();connectStation(ssid,password);server.send(200,"text/html","<meta name='viewport' content='width=device-width'><p>Connecting. The protected AP remains available. See the device serial output for its network IP.</p><a href='/'>Panel</a>");});
+ server.onNotFound([]{if(!auth())return;if(apActive){server.sendHeader("Location",String("http://")+WiFi.softAPIP().toString()+"/");server.send(302,"text/plain","");}else server.send(404,"text/plain","Not found");});server.begin();
+ String ssid=PW_STA_SSID,password=PW_STA_PASSWORD;loadNetwork(ssid,password);
+ if(PW_STA&&ssid.length())connectStation(ssid,password);else ap();
+}
+void pinwayWebTick(){if(!started)return;uint32_t now=millis();
+ for(unsigned i=0;i<PinwayWeb::componentCount;i++){auto& c=controls[i];if(c.owner>=0&&((uint32_t)(now-clients[c.owner].seen)>LEASE_MS||(uint32_t)(now-c.touched)>LEASE_MS)){release(i);continue;}if(c.owner>=0&&PinwayWeb::isButton(i)&&c.held&&!c.holdFired&&(uint32_t)(now-c.pressedAt)>=PinwayWeb::holdPeriod(i)){c.holdFired=true;PinwayWeb::command(i,2,0,0,0,String());}}
+ if(stationPending){if(WiFi.status()==WL_CONNECTED){stationPending=false;Serial.print("Pinway Web: http://");Serial.println(WiFi.localIP());}else if((uint32_t)(now-stationAt)>12000){stationPending=false;ap();}}
+ else if(PW_STA&&WiFi.status()!=WL_CONNECTED)ap();
+ if(!mdnsStarted&&(apActive||WiFi.status()==WL_CONNECTED)){mdnsStarted=MDNS.begin(PW_HOST);if(mdnsStarted){MDNS.addService("http","tcp",80);Serial.print("Pinway Web mDNS: http://");Serial.print(PW_HOST);Serial.println(".local");}}
+#if defined(ESP8266)
+ if(mdnsStarted)MDNS.update();
+#endif
+ if(apActive)dns.processNextRequest();server.handleClient();
+ if((uint32_t)(now-historyAt)>=PW_PERIOD){historyAt=now;for(unsigned i=0;i<PinwayWeb::chartCount;i++){auto& h=history[i];String value=PinwayWeb::fieldValue(PinwayWeb::chartField(i));h.data[h.head]=value=="null"?NAN:value.toDouble();h.head=(h.head+1)%PW_HISTORY;if(h.count<PW_HISTORY)h.count++;}}
+}
+void pinwayWebDelay(unsigned long duration){uint32_t start=millis();do{pinwayWebTick();
+#if defined(PW_HAS_DISPLAY)
+pinwayDisplayTick();
+#endif
+delay(1);}while((uint32_t)(millis()-start)<duration);}

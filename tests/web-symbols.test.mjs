@@ -19,3 +19,5 @@ test('conditional definitions and overloads require an explicit adapter',()=>{
  const {symbols,warnings}=scanCodeSymbols(`#ifdef BOARD\nvoid conditional() {}\n#endif\nvoid f(int v) {}\nvoid f(bool v) {}`);
  assert.deepEqual(symbols,[]);assert.equal(warnings.length,1);
 });
+test('simple String globals and typed text function parameters are discovered',()=>{const {symbols}=scanCodeSymbols('String title="Lamp"; void setTitle(String value) {title=value;} void setup(){String local="no";}');assert.equal(symbols.find(s=>s.name==='title').value,'Lamp');assert.equal(symbols.find(s=>s.name==='setTitle').parameters[0].type,'text');assert.ok(!symbols.some(s=>s.name==='local'));});
+test('multi-word scalar function types are preserved',()=>{const {symbols}=scanCodeSymbols('unsigned long measure(unsigned int count, unsigned short pin) {return count+pin;}');assert.equal(symbols[0].cppType,'unsigned long');assert.deepEqual(symbols[0].parameters.map(p=>p.cppType),['unsigned int','unsigned short']);});

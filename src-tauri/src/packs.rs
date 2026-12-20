@@ -19,7 +19,8 @@ pub fn state(storage: &Path, arduino: &Arduino) -> Result<Value> {
     Ok(json!({"version":releases::VERSION,"versionLabel":releases::VERSION_LABEL,"onboarded":setup["complete"] == true,
         "packs":[
             {"id":"arduino","name":"Arduino AVR","description":"Uno, Nano, Mega та інші AVR-плати","installed":true,"required":true},
-            {"id":"esp32","name":"ESP32","description":"ESP32, C3, S3 та інші плати Espressif · близько 6,4 ГБ на диску","installed":arduino.has_esp(),"required":false}
+            {"id":"esp32","name":"ESP32","description":"ESP32, C3, S3 та інші плати Espressif · близько 6,4 ГБ на диску","installed":arduino.has_esp(),"required":false},
+            {"id":"esp8266","name":"ESP8266","description":"ESP8266, NodeMCU, Wemos D1 mini · мережеві плати з обмеженою RAM","installed":arduino.has_esp8266(),"required":false}
         ]}))
 }
 

@@ -475,7 +475,7 @@ async function applyRename(oldPath,result){
     localStorage.removeItem('pinway.archiveDirty.'+oldPrimary);
   }
   report=report.map(d=>({...d,file:rebase(d.file)}));buildSnapshots=new Map([...buildSnapshots].map(([p,v])=>[rebase(p),v]));
-  $('caption').textContent=!designer.active&&!display.active?project.name:'';
+  $('caption').textContent=!designer.active&&!display.active&&!web.active?project.name:'';
   markArchiveDirty();if(selected&&files.has(selected))await openFile(selected);else emptyEditor();
   renderTabs();renderTree();await rememberSession();
 }
@@ -1175,6 +1175,7 @@ async function build(upload) {
     catch (e) { error(e, true); return; }
     finally { changing = false; }
   }
+  try {const webLayout=await call('web',{op:'load',root:project.root});if(web.dirty||webLayout){await loadWorkspace('web');if(!await web.beforeBuild())return;}}catch(e){error(e,true);return;}
   const selection = { upload, board: board.id, options: { ...options }, port: devicePort };
   closeMenus();
   setTask('build');
@@ -1390,12 +1391,12 @@ $('quick-query').onkeydown = event => {
 function inactiveWorkspace() {
   return { active: false, dirty: false, activate() {}, async setProject() {}, async flushProject() {},
     async save() {}, shortcut() { return false; }, discardChanges() {}, async refreshCode() {},
-    async prepareBuild() { return null; }, showGenerationConflicts() {} };
+    async prepareBuild() { return null; },async beforeBuild(){return true;}, showGenerationConflicts() {} };
 }
 let designer = inactiveWorkspace();
 let display = inactiveWorkspace();
 let web = inactiveWorkspace();
-workspaceMessage=text=>{if(designer.active)designer.showMessage?.(text);else if(display.active)display.showMessage?.(text);};
+workspaceMessage=text=>{if(designer.active)designer.showMessage?.(text);else if(display.active)display.showMessage?.(text);else if(web.active)web.showMessage?.(text);};
 const loadedWorkspaces = new Set();
 const detachedWorkspaces = new Set();
 async function loadWorkspace(id) {
@@ -1415,7 +1416,7 @@ async function loadWorkspace(id) {
       designer = module.mountDesigner(designerOptions);
       await designer.setProject(project);
     } else if (id === 'web') {
-      web = module.mountWeb({...displayOptions,onVisibility(active){displayOptions.onVisibility(active);if(active)document.documentElement.dataset.workspace='web';}});
+      web = module.mountWeb({...displayOptions,board:()=>board?.id||'',async onApplied(result){const target=activeFile;for(const path of result.files)files.delete(path);await refreshTree();markArchiveDirty();if(target)await openFile(target);await save(true,true,true);},onVisibility(active){displayOptions.onVisibility(active);if(active)document.documentElement.dataset.workspace='web';}});
       await web.setProject(project);
     } else {
       display = module.mountDisplay(displayOptions);
@@ -1531,7 +1532,7 @@ workspaceSwitch.onkeydown = e => {
 };
 async function shortcut(action) {
   if(action==='exportProject')return exportProject();
-  if(action==='closeTab'){if(activeFile&&!designer.active&&!display.active)return closeFile(activeFile);return shortcut('window');}
+  if(action==='closeTab'){if(activeFile&&!designer.active&&!display.active&&!web.active)return closeFile(activeFile);return shortcut('window');}
   if (action === 'settings' || action === 'updates') {
     $('settings-view').click();
     if (action === 'updates') {settingsTab('about');$('update-check').click();}

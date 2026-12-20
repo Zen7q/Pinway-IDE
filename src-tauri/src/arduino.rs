@@ -68,7 +68,7 @@ pub fn supported(id: &str) -> bool {
     let Some((platform, board)) = id.rsplit_once(':') else {
         return false;
     };
-    matches!(platform, "arduino:avr" | "esp32:esp32")
+    matches!(platform, "arduino:avr" | "esp32:esp32" | "esp8266:esp8266")
         && !board.is_empty()
         && board
             .bytes()
@@ -213,6 +213,14 @@ impl Arduino {
         self.data.join("packages/esp32/hardware/esp32").read_dir()
             .is_ok_and(|entries| entries.flatten().any(|entry| entry.path().join("platform.txt").is_file()))
     }
+    pub fn has_esp8266(&self) -> bool {
+        self.data.join("packages/esp8266/hardware/esp8266").read_dir().is_ok_and(|entries|entries.flatten().any(|entry|entry.path().join("platform.txt").is_file()))
+    }
+    pub fn change_esp8266(&self,install:bool,app:&AppHandle)->Result<()> {
+        if install {let output=self.run(&["core".into(),"update-index".into()],180,Some(app.clone()))?;if !output.ok{return Err(message(&output));}}
+        let args=if install{vec!["core".into(),"install".into(),"esp8266:esp8266@3.1.2".into()]}else{vec!["core".into(),"uninstall".into(),"esp8266:esp8266".into()]};
+        let output=self.run(&args,1800,Some(app.clone()))?;if !output.ok{return Err(message(&output));}Ok(())
+    }
 
     pub fn change_esp(&self, install: bool, app: &AppHandle) -> Result<()> {
         if install {
@@ -253,7 +261,7 @@ impl Arduino {
             .env("ARDUINO_BUILD_CACHE_PATH", self.storage.join("build-cache"))
             .env(
                 "ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS",
-                "https://espressif.github.io/arduino-esp32/package_esp32_index.json",
+                "https://espressif.github.io/arduino-esp32/package_esp32_index.json https://arduino.esp8266.com/stable/package_esp8266com_index.json",
             )
             .env("ARDUINO_UPDATER_ENABLE_NOTIFICATION", "false")
             .env("LC_ALL", "en_US.UTF-8");

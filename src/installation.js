@@ -1,6 +1,6 @@
 const displayVersion = version => String(version).replace(/-alpha(?=\.|$)/, " alpha");
 const $ = id => document.getElementById(id);
-const names = { arduino: 'Arduino AVR', esp32: 'ESP32', build: 'Pinway Build', display: 'Pinway Display' };
+const names = { arduino: 'Arduino AVR', esp32: 'ESP32',esp8266:'ESP8266', build: 'Pinway Build', display: 'Pinway Display' };
 
 export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, setBusy, beforeRemove, beforeUpdate, changed }) {
   let state = { packs: [] };
@@ -10,7 +10,7 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
   let update = null;
   let checking = false;
   const selected = new Set();
-  const has = id => ['code', 'build', 'display'].includes(id) || state.packs.some(pack => pack.id === id && pack.installed);
+  const has = id => ['code', 'build', 'display','web'].includes(id) || state.packs.some(pack => pack.id === id && pack.installed);
   function message(text, error = false) {
     for (const id of ['package-status', 'setup-status', 'package-prompt-status']) {
       $(id).textContent = text;

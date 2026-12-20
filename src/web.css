@@ -23,7 +23,13 @@
 #web-editor .pw-toolbar{position:absolute;top:20px;left:calc(var(--workspace-sidebar-width) + 32px);right:calc(var(--workspace-inspector-width) + 32px);display:flex;align-items:center;gap:4px;overflow:auto;white-space:nowrap;height:42px;padding:4px;border:1px solid var(--border);border-radius:var(--toolbar-radius);background:var(--surface);box-shadow:var(--panel-shadow)}
 #web-editor .pw-stage{position:absolute;top:80px;bottom:60px;left:calc(var(--workspace-sidebar-width) + 32px);right:calc(var(--workspace-inspector-width) + 32px);overflow:auto;padding:16px;display:flex;align-items:safe center;justify-content:safe center}
 #web-editor .pw-stage.pw-wide{background:var(--inset)}
+#web-editor .pw-frame{display:flex;justify-content:center;align-items:center;width:100%;min-width:0;max-width:100%}
+#web-editor .pw-stage:not(.pw-wide) .pw-panel{flex-shrink:1;min-width:280px!important;max-width:100%!important}
+#web-editor .pw-stage.pw-wide .pw-frame{flex:none;width:960px;min-width:960px;min-height:600px;border:1px solid var(--border);padding:24px}
+#web-editor .pw-stage.pw-map-mode .pw-frame{width:max-content;max-width:none;flex:none}
 #web-editor .pw-message{position:absolute;bottom:20px;left:calc(var(--workspace-sidebar-width) + 32px);right:calc(var(--workspace-inspector-width) + 32px);font-size:11px;color:var(--sub);max-height:32px;overflow:auto}
+#web-editor.pw-no-project :is(.pw-left,.pw-right,.pw-toolbar,.pw-sash){display:none}
+#web-editor.pw-no-project .pw-stage{inset:20px 16px}
 #web-editor .pw-sash{position:absolute;left:calc(var(--workspace-sidebar-width) + 12px);top:20px;bottom:20px;width:10px;z-index:5}
 #web-editor .pw-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,120px);gap:10px;align-items:center;margin-bottom:10px}
 #web-editor .pw-field :is(input,select){min-width:0;width:100%;height:36px;border:1px solid var(--border);background:var(--inset);border-radius:var(--control-radius);padding:6px 8px}
@@ -33,10 +39,17 @@
 @media(max-width:1100px){#web-editor .pw-field{grid-template-columns:minmax(0,1fr);gap:5px}#web-editor .pw-field input[type=checkbox]{justify-self:start}}
 #web-editor .pw-issues{margin-top:16px;border-top:1px solid var(--border);padding-top:12px}
 #web-editor .pw-issues button{text-align:left;font-size:11px;display:block}
+#web-editor .pw-issues button{white-space:pre-line}#web-editor .pw-issues [data-severity=critical]{color:var(--error,#e68f8f)}#web-editor .pw-issues [data-severity=warning]{color:var(--warning)}
 #web-editor .pw-event-title{margin-top:18px;padding-top:12px;border-top:1px solid var(--border)}
 #web-editor .pw-symbol-dialog{max-width:min(560px,90vw);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--panel-radius);padding:24px}
 #web-editor .pw-symbol-dialog p{color:var(--sub);line-height:1.6}
 #web-editor .pw-symbol-dialog h2{font-size:18px;margin:0 0 20px}
+#web-editor .pw-apply-dialog{width:min(1000px,92vw);max-height:88vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--panel-radius);padding:24px}
+#web-editor .pw-apply-dialog h2{font-size:18px;margin-top:0}
+#web-editor .pw-diff{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#web-editor .pw-diff pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--inset);padding:12px;max-height:300px;overflow:auto;font:11px/1.5 monospace}
+#web-editor .pw-confirm{display:flex;gap:8px;align-items:center;padding:12px;color:var(--warning)}
+#web-editor .pw-apply-dialog details{padding:12px 0;border-bottom:1px solid var(--border)}
 .pw-panel{width:100%;display:flex;flex-direction:column;flex:none;min-height:300px;font-size:16px;line-height:1.5}
 .pw-block{display:flex;gap:12px;min-width:0;overflow-wrap:anywhere}
 .pw-block :is(input,select,button){font:inherit;max-width:100%;min-height:44px}
@@ -47,5 +60,7 @@
 .pw-panel nav{display:flex;flex-wrap:wrap;margin-top:auto;gap:4px}
 .pw-chart svg{display:block;width:100%;min-height:120px}
 .pw-joystick{touch-action:none;user-select:none;width:160px;height:160px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;font-size:48px}
+.pw-group{display:flex;flex-wrap:wrap;gap:inherit}.pw-group>.pw-block{flex:1 1 120px}
 .pw-map{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
 .pw-map-card{border:1px solid var(--border);border-radius:var(--panel-radius);padding:16px;background:var(--surface)}
+.pw-map{display:block;flex:none}.pw-map svg{display:block;max-width:none}.pw-map [role=button]:focus-visible{outline:2px solid var(--focus);outline-offset:4px}

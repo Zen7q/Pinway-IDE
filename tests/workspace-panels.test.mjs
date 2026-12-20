@@ -13,11 +13,13 @@ test('separately downloaded workspaces share sidebar width and one resize observ
   const data = 'data:text/javascript,' + encodeURIComponent(source);
   const code = await import(data + '#code');
   const build = await import(data + '#build');
+  const display=await import(data+'#display'),web=await import(data+'#web');
   code.setSidebarWidth(286);
   assert.equal(build.sidebarWidth(), 286);
   build.setSidebarWidth(310);
   code.refreshSidebarWidth();
   assert.equal(width, '310px');
+  assert.equal(display.sidebarWidth(),310);assert.equal(web.sidebarWidth(),310);web.setSidebarWidth(326);assert.equal(code.sidebarWidth(),326);
   assert.equal(observers, 1);
   delete globalThis[Symbol.for('pinway.workspacePanels')];
 });

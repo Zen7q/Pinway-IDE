@@ -232,6 +232,7 @@ fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
     let staged = if generated { projects::stage_generated(&project, &workspace)? } else { projects::stage(&project, &workspace)? };
     if managed {display_scene::stage_entry(&staged.directory,&payload["display"]["scene"])?;}
     else {display_firmware::prepare(&project.root, &staged.directory, &payload["display"], board)?;}
+    if web_managed::status(&project.root)?["applied"]==true {web_managed::prepare(&project.root,&staged.directory,board)?;}
     if generated { emit(app, "console", json!("› Display: графіку та область дотику оновлено автоматично.\n")); }
     let output = workspace.join("output");
     let sketch = staged.directory.to_string_lossy().into_owned();
@@ -367,12 +368,14 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "finishSetup" => { packs::finish_setup(&host.storage)?; Ok(Value::Null) },
         "packInstall" | "packRemove" => {
             let id = text(&p);
-            if !matches!(id, "esp32" | "build" | "display") { return Err("Цей пакет змінити неможливо.".into()); }
+            if !matches!(id, "esp32" | "esp8266" | "build" | "display") { return Err("Цей пакет змінити неможливо.".into()); }
             host.stop_monitor(app);
             let install = action == "packInstall";
             emit(app, "packProgress", json!({"id":id,"message":if install {"Встановлення…"} else {"Видалення…"}}));
             if id == "esp32" {
                 cli.change_esp(install, app)?;
+            } else if id=="esp8266" {
+                cli.change_esp8266(install,app)?;
             } else if install {
                 packs::install(&host.storage, id, |received, total| emit(app, "packProgress",
                     json!({"id":id,"received":received,"total":total})))?;
@@ -396,6 +399,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             }
             match p["op"].as_str() {
                 Some("load") => web::load(&project.root),
+                Some("status") => web_managed::status(&project.root),
                 Some("save") => {
                     web::save(&project.root, &p["document"], &p["base"])?;
                     Ok(Value::Null)
@@ -405,9 +409,10 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                         return Err("Макет Web змінився. Збережи його й повтори застосування.".into());
                     }
                     let files:web_managed::Files=serde_json::from_value(p["files"].clone()).map_err(err)?;
+                    if files.keys().any(|name|name.ends_with(".ino")&&Some(name.as_str())!=project.primary.file_name().and_then(|s|s.to_str())) {return Err("Web може інтегрувати лише головний скетч активного проєкту.".into());}
                     if p["op"] == "preview" {web_managed::preview(&project.root,&files)} else {
                         let confirmed:Vec<String>=serde_json::from_value(p["confirmed"].clone()).map_err(err)?;
-                        web_managed::apply(&project.root,&files,&p["base"],&confirmed,&p["source"])
+                        web_managed::apply(&project.root,&files,&p["base"],&confirmed,&p["source"],text(&p["board"]))
                     }
                 }
                 _ => Err("Невідома дія Web.".into()),
