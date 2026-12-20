@@ -8,6 +8,7 @@ mod designer_photos;
 mod designer_image;
 mod display;
 mod web;
+mod web_managed;
 mod display_firmware;
 mod display_dynamic;
 mod display_scene;
@@ -329,6 +330,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             | "createEntry"
             | "build"
             | "displayGenerate"
+            | "web"
             | "probe"
             | "install"
             | "refreshLibraries"
@@ -397,6 +399,16 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                 Some("save") => {
                     web::save(&project.root, &p["document"], &p["base"])?;
                     Ok(Value::Null)
+                }
+                Some("preview") | Some("apply") => {
+                    if p["source"] != web::load(&project.root)? {
+                        return Err("Макет Web змінився. Збережи його й повтори застосування.".into());
+                    }
+                    let files:web_managed::Files=serde_json::from_value(p["files"].clone()).map_err(err)?;
+                    if p["op"] == "preview" {web_managed::preview(&project.root,&files)} else {
+                        let confirmed:Vec<String>=serde_json::from_value(p["confirmed"].clone()).map_err(err)?;
+                        web_managed::apply(&project.root,&files,&p["base"],&confirmed,&p["source"])
+                    }
                 }
                 _ => Err("Невідома дія Web.".into()),
             }

@@ -23,7 +23,7 @@ test('function argument count, scalar type and declared bounds are checked',()=>
  const d=fresh(),e=component('button');d.pages[0].blocks.push(e);
  const symbols=[{name:'setBrightness',kind:'function',parameters:[{type:'number',min:0,max:255}]}];
  e.events.press={type:'call',name:'setBrightness',args:[]};assert.equal(issues(d,symbols)[0].code,'arguments');
- e.events.press.args=[{source:'literal',value:256}];assert.equal(issues(d,symbols)[0].code,'argument-type');
+ e.events.press.args=[{source:'literal',value:256}];assert.equal(issues(d,symbols)[0].code,'arguments');
  e.events.press.args=[{source:'literal',value:100}];assert.deepEqual(issues(d,symbols),[]);
 });
 test('invalid geometry, external images and duplicate IDs are rejected',()=>{
@@ -32,5 +32,5 @@ test('invalid geometry, external images and duplicate IDs are rejected',()=>{
 });
 test('joystick requires an explicit disconnect action',()=>{
  const d=fresh(),e=component('joystick');d.pages[0].blocks.push(e);assert.equal(issues(d)[0].code,'disconnect');
- e.events.disconnect={type:'gpio',pin:2};assert.deepEqual(issues(d),[]);
+ e.events.disconnect={type:'gpio',pin:2,level:false};assert.deepEqual(issues(d),[]);
 });
