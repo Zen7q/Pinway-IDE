@@ -4,6 +4,8 @@ Web is included in Pinway IDE. It builds a mobile web control panel served by th
 
 Create or open a sketch, select a Wi-Fi board in Code, then choose Web. Start with an empty panel and add text, images, buttons, toggles, sliders, inputs, selection lists, value indicators, charts and joysticks. Group components into responsive rows or columns. Pages can have explicit component transitions and optional bottom navigation. The map shows these transitions. The same panel remains centered on wider screens.
 
+The editor shows a phone viewport with scrollable content. Click a component to select it; right-click for copy, duplicate, reorder and delete. Delete/Backspace removes the selected component, and Undo restores it. The toolbar provides editor, preview, map, zoom and fit controls, following Display. Web uses the IDE language; authored panel text is preserved when the IDE language changes.
+
 Preview simulates values and navigation locally. Function calls are described without executing C++. Changes use the IDE's global autosave preference. Save and Command/Ctrl+S also save the Web document. Unsaved work is recoverable and belongs to its project.
 
 ## Bindings
@@ -16,7 +18,7 @@ Web reads and writes the sketch's actual variables. Display bindings to the same
 
 ## Applying and editing
 
-Choose **Застосувати до Code** to review proposed changes. The preview includes the main sketch's setup/loop integration and separate files in `src/pinway_web`. Each file with manual changes requires confirmation. A file changed after review stops the operation and requires a fresh review.
+Choose **Generate code** in the left panel to review proposed changes. The preview includes the main sketch's setup/loop integration and separate files in `src/pinway_web`. Each file with manual changes requires confirmation. A file changed after review stops the operation and requires a fresh review.
 
 HTML, CSS, JavaScript, JSON, firmware adapters and private configuration remain editable in Code. Pinway does not reverse-parse arbitrary edits back into the visual document. Keep manual changes or explicitly replace them when applying a new layout.
 

@@ -2,7 +2,7 @@ import {fonts} from './model.mjs';
 const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 // The same DOM renderer will also be bundled into the offline panel resources.
 // All callbacks are supplied by the caller, so editor preview has no transport.
-export function renderPanel(container,doc,{pageId,values={},history={},interactive=false,select=()=>{},event=()=>{},navigate=()=>{}}={}){
+export function renderPanel(container,doc,{pageId,values={},history={},interactive=false,selected='',emptyMessage='Додай перший компонент із лівої панелі.',componentLabel=name=>name+' · елемент',contextMenu=()=>{},select=()=>{},event=()=>{},navigate=()=>{}}={}){
  const updates=[],timers=new Set(),cleanup=[];
  const page=doc.pages.find(p=>p.id===pageId)||doc.pages[0],t=doc.theme;
  container.replaceChildren();container.className='pw-panel';
@@ -11,7 +11,7 @@ export function renderPanel(container,doc,{pageId,values={},history={},interacti
  for(const e of page.blocks){
   const schedule=fn=>{let last=0;updates.push((v,h)=>{const now=Date.now();if(now-last<(e.updateMs||doc.updateMs))return;last=now;fn(v,h);});};
   const wrap=node('div');wrap.className='pw-block';wrap.dataset.component=e.id;
-  Object.assign(wrap.style,{background:t.surface,borderRadius:t.radius+'px',padding:t.spacing+'px',flexDirection:e.layout,flexGrow:String(e.span)});
+  Object.assign(wrap.style,{background:t.surface,borderRadius:t.radius+'px',padding:t.spacing+'px',flexDirection:e.layout,flexGrow:(page.groups||[]).some(g=>g.id===e.group&&g.layout==='row')?String(e.span):'0'});
   const value=values[e.binding||'@component/'+e.id]??(e.kind==='toggle'?false:e.kind==='select'?e.options[0]??'':e.kind==='input'&&e.valueType!=='number'?'':e.min),label=node('label',e.text);wrap.append(label);
   if(e.kind==='text'&&e.binding){label.textContent=String(value);schedule(v=>{label.textContent=String(v[e.binding]??value);});}
   let control;
@@ -42,10 +42,10 @@ export function renderPanel(container,doc,{pageId,values={},history={},interacti
    cleanup.push(()=>{if(pointer!==null||keys.size){pointer=null;keys.clear();event(e,'release',false);}control.onlostpointercapture=null;});
   }
   if(control){control.setAttribute('aria-label',e.text||e.name);if(control.tagName==='BUTTON')control.disabled=!interactive;if(e.kind==='joystick')control.setAttribute('aria-disabled',String(!interactive));control.style.accentColor=t.accent;if(control.tagName==='BUTTON'){control.style.background=t.accent;const rgb=t.accent.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16));control.style.color=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>140?'#101419':'#ffffff';}wrap.append(control);}
-  if(!interactive){wrap.tabIndex=0;wrap.onclick=()=>select(e.id);wrap.onkeydown=ev=>{if(ev.key==='Enter')select(e.id);};}
+  if(!interactive){wrap.classList.add('pw-editable');if(selected===e.id)wrap.classList.add('pw-component-selected');wrap.tabIndex=0;wrap.setAttribute('aria-label',componentLabel(e.name));wrap.onclick=ev=>{ev.stopPropagation();select(e.id);};wrap.oncontextmenu=ev=>{ev.preventDefault();ev.stopPropagation();contextMenu(e.id,{x:ev.clientX,y:ev.clientY});};wrap.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();select(e.id);}if(ev.key==='ContextMenu'||ev.shiftKey&&ev.key==='F10'){ev.preventDefault();const r=wrap.getBoundingClientRect();contextMenu(e.id,{x:r.left+20,y:r.top+20});}};}
   (groups.get(e.group)||container).append(wrap);
  }
- if(!page.blocks.length)container.append(node('p','Додай перший компонент із лівої панелі.'));
+ if(!page.blocks.length)container.append(node('p',emptyMessage));
  if(doc.navigation){const nav=node('nav');for(const p of doc.pages){const b=node('button',p.name);b.disabled=!interactive;b.setAttribute('aria-current',String(p.id===page.id));b.onclick=()=>navigate(p.id);nav.append(b);}container.append(nav);}
  return {pageId:page.id,update(v,h={}){updates.forEach(fn=>fn(v,h));},dispose(){for(const timer of timers)clearTimeout(timer);cleanup.forEach(fn=>fn());}};
 }

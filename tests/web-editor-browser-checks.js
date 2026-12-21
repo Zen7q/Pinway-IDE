@@ -1,0 +1,25 @@
+// Actual editor DOM/stylesheet regression against display-harness.cjs (no device).
+(async()=>{
+ const $=s=>document.querySelector(s),wait=()=>new Promise(r=>setTimeout(r,80)),assert=(v,m)=>{if(!v)throw Error(m);},click=s=>{assert($(s),'Missing '+s);$(s).click();};
+ try{
+  while(!$('#caption').textContent)await wait();click('#workspace-toggle');click('[data-workspace=web]');while(!$('.pw-palette'))await wait();
+  $('.pw-palette').children[4].click();await wait();assert(!!$('.pw-component-selected'),'New component selected');
+  assert($('.pw-device-screen').clientHeight>0,'Phone has a scrollable viewport');
+  const header=$('.pw-left header').getBoundingClientRect(),generate=$('.pw-generate').getBoundingClientRect();assert(generate.bottom<=header.bottom,'Generate stays in left header');assert(!$('.pw-toolbar .pw-generate'),'No duplicate generation action in toolbar');
+  $('.pw-component-selected').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:500,clientY:250}));await wait();
+  const menu=$('.pw-context-menu');assert(menu&&menu.querySelectorAll('[role=menuitem]').length===5,'Context menu actions');menu.children[1].click();await wait();assert(document.querySelectorAll('.pw-panel .pw-block').length===2,'Duplicate component');
+  $('.pw-stage').dispatchEvent(new KeyboardEvent('keydown',{key:'Delete',bubbles:true,cancelable:true}));await wait();assert(document.querySelectorAll('.pw-panel .pw-block').length===1,'Keyboard delete');
+  $('.pw-stage').dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));await wait();assert(document.querySelectorAll('.pw-panel .pw-block').length===2,'Undo restores deleted component');
+  $('.pw-panel .pw-block').firstElementChild.click();await wait();assert($('.pw-component-selected'),'Canvas click selects');
+  const authoredText=$('.pw-panel').textContent;
+  const labels={en:'Layout',uk:'Компонування',ru:'Компоновка',es:'Disposición',de:'Anordnung',fr:'Disposition',pt:'Disposição',pl:'Układ','zh-CN':'布局',ja:'レイアウト'};
+  await testSubscriber('shortcut','settings');click('[data-settings-tab=general]');
+  for(const [lang,label]of Object.entries(labels)){
+   $('#setting-language').value=lang;$('#setting-language').dispatchEvent(new Event('change',{bubbles:true}));await wait();
+   assert(document.documentElement.lang===lang,'Language applied '+lang);assert($('.pw-properties').textContent.includes(label),'Web inspector translated '+lang);assert($('.pw-panel').textContent===authoredText,'User panel text preserved '+lang);
+   assert($('.pw-toolbar').getAttribute('aria-label')!== 'Інструменти Web'||lang==='uk','Toolbar translated '+lang);
+  }
+  $('#setting-language').value='en';$('#setting-language').dispatchEvent(new Event('change',{bubbles:true}));$('#settings-dialog').close();await wait();
+  assert(!window.testErrors.length,testErrors.join('\n'));document.body.dataset.webEditorResult='pass';document.body.dataset.webEditorReport='phone, selection, context duplicate, keyboard delete/undo, Display toolbar and generation placement, all 10 languages, authored text preserved';
+ }catch(e){document.body.dataset.webEditorResult='fail';document.body.dataset.webEditorReport=e.stack;console.error(e);}
+})();

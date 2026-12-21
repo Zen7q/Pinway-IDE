@@ -41,4 +41,5 @@ export function applyLanguage(value){
   });
   observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
  }
+ window.dispatchEvent(new CustomEvent('pinway:languagechange',{detail:language}));
 }
