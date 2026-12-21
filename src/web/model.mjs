@@ -48,6 +48,11 @@ export function duplicatePage(doc,id) {
   for(const e of p.blocks)if(e.group)e.group=groupIds.get(e.group)||'';
   doc.pages.splice(index+1,0,p);return p.id;
 }
+export function removePage(doc,id,name='Нова сторінка'){
+ const index=doc.pages.findIndex(p=>p.id===id);if(index<0)return null;
+ doc.pages.splice(index,1);if(!doc.pages.length)doc.pages.push({id:uid(),name,blocks:[]});
+ return doc.pages[Math.min(index,doc.pages.length-1)].id;
+}
 export function issues(doc,symbols=doc.symbols) {
   const result=[],catalog=new Map(symbols.map(s=>[s.name,s]));
   for(const text of networkIssues(doc.network))result.push({page:doc.pages[0].id,component:'',code:'network',text,severity:'critical'});

@@ -1,6 +1,6 @@
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
 import {createWebSession} from './session.mjs';
-import {component,kinds,duplicatePage,issues,fonts,canonical} from './model.mjs';
+import {component,kinds,duplicatePage,removePage,issues,fonts,canonical} from './model.mjs';
 import {scanCodeSymbols} from './code-symbols.mjs';
 import {cppTypes,typedSymbol,mergeSymbols,validateManualSymbol,previewEvent,componentValueType} from './bindings.mjs';
 import {randomPassword} from './network.mjs';
@@ -29,6 +29,9 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
  const doc=()=>session.document;
  const current=()=>doc().pages.find(p=>p.id===pageId)||doc().pages[0];
  const element=()=>current().blocks.find(e=>e.id===selected);
+ function selectPage(id){pageId=id;selected='';render();left.querySelector(`[data-page="${CSS.escape(pageId)}"]`)?.focus();}
+ function deletePage(id=current().id){edit(d=>{pageId=removePage(d,id,t('Нова сторінка'))||current().id;selected='';});stage.focus({preventScroll:true});}
+ function pageContext(id,point){closeContext();selectPage(id);closeContext=componentMenu(root,point,[{label:'Дублювати сторінку',run:()=>edit(d=>{pageId=duplicatePage(d,id)||id;}),disabled:doc().pages.length>=40},{label:'Копіювати сторінку',run:()=>{clipboard={type:'page',value:structuredClone(current())};}},{label:'Зробити стартовою',run:()=>edit(d=>{const i=d.pages.findIndex(p=>p.id===id);d.pages.unshift(...d.pages.splice(i,1));}),disabled:doc().pages[0].id===id},{label:'Видалити сторінку',run:()=>deletePage(id),danger:true}],()=>stage.focus({preventScroll:true}),'Дії зі сторінкою');}
  stage.addEventListener('click',ev=>{if(mode==='edit'&&selected&&!ev.target.closest('.pw-block')){selected='';render();}});
  function selectElement(id){selected=id;render();stage.focus({preventScroll:true});}
  function removeSelected(){if(!element())return;edit(d=>{const p=d.pages.find(p=>p.id===current().id);p.blocks=p.blocks.filter(e=>e.id!==selected);selected='';});stage.focus({preventScroll:true});}
@@ -122,7 +125,7 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
   left.querySelectorAll('section,footer').forEach(n=>n.remove());toolbar.replaceChildren();properties.replaceChildren();
   const palette=node('section','pw-palette');for(const [kind,label]of Object.entries(kinds))palette.append(button(label,()=>edit(d=>{const e=component(kind);e.name=t(e.name);e.text=t(e.text);e.options=e.options.map(t);d.pages.find(p=>p.id===current().id).blocks.push(e);selected=e.id;mode='edit';})));left.append(palette);
   const pages=node('section','pw-list');pages.append(node('h3','','Сторінки'),button('Додати сторінку',()=>edit(d=>{if(d.pages.length>=40)return;const p={id:crypto.randomUUID(),name:t('Нова сторінка'),blocks:[]};d.pages.push(p);pageId=p.id;selected='';})));
-  for(const p of doc().pages){const b=button(p.name,()=>{pageId=p.id;selected='';render();});b.setAttribute('translate','no');b.setAttribute('aria-current',String(p.id===current().id));pages.append(b);}left.append(pages);
+  for(const p of doc().pages){const row=node('div','pw-page-row'),b=button(p.name,()=>selectPage(p.id)),more=button('⋯',()=>{const r=more.getBoundingClientRect();pageContext(p.id,{x:r.left,y:r.bottom});});b.dataset.page=p.id;b.setAttribute('translate','no');b.setAttribute('aria-current',String(p.id===current().id));more.setAttribute('aria-label','Дії зі сторінкою');more.title='Дії зі сторінкою';more.setAttribute('aria-haspopup','menu');row.oncontextmenu=ev=>{ev.preventDefault();pageContext(p.id,{x:ev.clientX,y:ev.clientY});};b.onkeydown=ev=>{if(['Delete','Backspace'].includes(ev.key)){ev.preventDefault();ev.stopPropagation();deletePage(p.id);}if(ev.key==='ContextMenu'||ev.shiftKey&&ev.key==='F10'){ev.preventDefault();const r=b.getBoundingClientRect();pageContext(p.id,{x:r.left,y:r.bottom});}};row.append(b,more);pages.append(row);}left.append(pages);
   const layers=node('section','pw-list');layers.append(node('h3','','Компоненти'));for(const e of current().blocks){const item=button(e.name,()=>selectElement(e.id));item.setAttribute('translate','no');item.setAttribute('aria-current',String(e.id===selected));item.oncontextmenu=ev=>{ev.preventDefault();context(e.id,{x:ev.clientX,y:ev.clientY});};layers.append(item);}left.append(layers);
   left.append(node('footer','',session.dirty?'Незбережені зміни':'Збережено в проєкті'));
   const e=element();
@@ -156,7 +159,7 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
    field('Назва сторінки',current().name,v=>edit(d=>{d.pages.find(p=>p.id===current().id).name=v;}));
    properties.append(button('Дублювати сторінку',()=>edit(d=>{pageId=duplicatePage(d,current().id)||pageId;})));
    properties.append(button('Копіювати сторінку',()=>{clipboard={type:'page',value:structuredClone(current())};}),button('Вставити з буфера',paste));
-   properties.append(button('Видалити сторінку',()=>{if(doc().pages.length<2)return error('Залиш принаймні одну сторінку.');edit(d=>{d.pages=d.pages.filter(p=>p.id!==current().id);pageId=d.pages[0].id;});}));
+   properties.append(button('Видалити сторінку',()=>deletePage()));
    properties.append(button('Зробити стартовою',()=>edit(d=>{const i=d.pages.findIndex(p=>p.id===current().id);d.pages.unshift(...d.pages.splice(i,1));})));
    properties.append(node('h3','pw-event-title','Блоки компонування'),button('Додати блок',()=>edit(d=>{const p=d.pages.find(p=>p.id===current().id);(p.groups||=[]).push({id:crypto.randomUUID(),name:t('Новий блок'),layout:'row'});})));
    for(const group of current().groups||[]){field('Назва блока',group.name,value=>edit(d=>{d.pages.find(p=>p.id===current().id).groups.find(g=>g.id===group.id).name=value;}));field('Напрям',group.layout,value=>edit(d=>{d.pages.find(p=>p.id===current().id).groups.find(g=>g.id===group.id).layout=value;}),{options:[['row','Рядок'],['column','Колонка']]});properties.append(button('Видалити блок',()=>edit(d=>{const p=d.pages.find(p=>p.id===current().id);p.groups=p.groups.filter(g=>g.id!==group.id);for(const e of p.blocks)if(e.group===group.id)e.group='';})));}

@@ -2,7 +2,7 @@
 
 Web is included in Pinway IDE. It builds a mobile web control panel served by the device itself. The panel runs offline in a browser. Its files and firmware run independently of Pinway after USB upload.
 
-Create or open a sketch, select a Wi-Fi board in Code, then choose Web. Start with an empty panel and add text, images, buttons, toggles, sliders, inputs, selection lists, value indicators, charts and joysticks. Group components into responsive rows or columns. Pages can have explicit component transitions and optional bottom navigation. The map shows these transitions. The same panel remains centered on wider screens.
+Create or open a sketch, select a Wi-Fi board in Code, then choose Web. Start with an empty panel and add text, images, buttons, toggles, sliders, inputs, selection lists, value indicators, charts and joysticks. Group components into responsive rows or columns. Pages can have explicit component transitions and optional bottom navigation. Each page has a ⋯ menu with Delete page; deleting the last page creates an empty replacement, and Undo restores the deleted page and its contents. The map shows these transitions. The same panel remains centered on wider screens.
 
 The editor shows a phone viewport with scrollable content. Click a component to select it; right-click for copy, duplicate, reorder and delete. Delete/Backspace removes the selected component, and Undo restores it. The toolbar provides editor, preview, map, zoom and fit controls, following Display. Web uses the IDE language; authored panel text is preserved when the IDE language changes.
 

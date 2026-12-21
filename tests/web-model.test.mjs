@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fresh,component,kinds,validate,duplicatePage,issues,canonical} from '../src/web/model.mjs';
+import {fresh,component,kinds,validate,duplicatePage,removePage,issues,canonical} from '../src/web/model.mjs';
+test('page deletion removes the requested page and keeps broken links visible',()=>{
+ const d=fresh(),first=d.pages[0],second={id:'second',name:'Second',blocks:[]},button=component('button');button.target=second.id;first.blocks.push(button);d.pages.push(second);
+ assert.equal(removePage(d,second.id),first.id);assert.equal(d.pages.length,1);assert.equal(first.blocks[0].target,'second');assert.ok(issues(d).some(i=>i.code==='page'));validate(d);
+});
+test('deleting the last page replaces it with an empty page without changing project settings',()=>{
+ const d=fresh(),old=d.pages[0].id;d.pages[0].blocks.push(component('text'));const network=structuredClone(d.network),theme=structuredClone(d.theme);
+ const next=removePage(d,old,'New page');assert.notEqual(next,old);assert.equal(d.pages[0].name,'New page');assert.deepEqual(d.pages[0].blocks,[]);assert.deepEqual(d.network,network);assert.deepEqual(d.theme,theme);validate(d);
+});
 test('empty document and all ten components roundtrip without shared state',()=>{
  const a=fresh(),b=fresh();assert.equal(a.pages[0].blocks.length,0);assert.notEqual(a.pages[0].id,b.pages[0].id);
  for(const kind of Object.keys(kinds))a.pages[0].blocks.push(component(kind));

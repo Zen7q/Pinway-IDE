@@ -14,8 +14,8 @@ export function phoneCanvas(frame,panel,stage,onScale=()=>{}){
  new ResizeObserver(layout).observe(stage);
  return {show(doc,page,mode,wide,zoom){settings={width:doc.theme.width,wide,zoom};frame.replaceChildren(caption,size,meta);screen.append(panel);body.classList.toggle('pw-desktop-body',wide);caption.textContent=t(mode==='preview'?'ПРЕВ’Ю':'РЕДАГУВАННЯ')+' / '+page.name;meta.textContent=wide?t('Широкий екран · та сама мобільна панель'):`${doc.theme.width} px · ${t(mode==='edit'?'Клік — вибрати · права кнопка — дії':'Локальна симуляція')}`;layout();},hide(){settings=null;},get scale(){return Number(size.dataset.scale)||1;}};
 }
-export function componentMenu(root,point,actions,onClose=()=>{}){
- const menu=document.createElement('div');menu.className='pw-context-menu';menu.role='menu';menu.setAttribute('aria-label','Дії з компонентом');
+export function componentMenu(root,point,actions,onClose=()=>{},label='Дії з компонентом'){
+ const menu=document.createElement('div');menu.className='pw-context-menu';menu.role='menu';menu.setAttribute('aria-label',label);
  let closed=false;const close=()=>{if(closed)return;closed=true;menu.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('scroll',close,true);onClose();};
  const outside=e=>{if(!menu.contains(e.target))close();};
  for(const {label,run,disabled=false,danger=false}of actions){const b=document.createElement('button');b.type='button';b.role='menuitem';b.textContent=label;b.disabled=disabled;if(danger)b.className='pw-danger';b.onclick=()=>{close();run();};menu.append(b);}

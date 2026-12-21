@@ -23,6 +23,9 @@
 #web-editor .pw-left .pw-list{flex:0 1 auto;max-height:23%}
 #web-editor .pw-left .pw-list:last-of-type{flex:1 1 auto;min-height:66px;max-height:none}
 #web-editor .pw-list button{width:100%;text-align:left;overflow-wrap:anywhere}
+#web-editor .pw-page-row{display:flex;align-items:center;gap:2px;min-width:0}
+#web-editor .pw-page-row>[data-page]{flex:1;min-width:0}
+#web-editor .pw-page-row>button[aria-haspopup]{width:30px;min-width:30px;flex:none;text-align:center;font-size:18px;padding:4px}
 #web-editor h3{font-size:10px;font-weight:600;color:var(--sub);margin:0 0 8px}
 #web-editor footer{margin-top:auto;padding:12px 14px;border-top:1px solid var(--border);color:var(--sub);font-size:10px;flex:none}
 #web-editor .pw-toolbar{position:absolute;z-index:4;top:20px;left:calc(50% + (var(--workspace-sidebar-width) - var(--workspace-inspector-width))/2);transform:translateX(-50%);display:flex;align-items:center;gap:4px;overflow:auto;white-space:nowrap;max-width:calc(100% - var(--workspace-sidebar-width) - var(--workspace-inspector-width) - 64px);height:42px;padding:4px;border:1px solid var(--border);border-radius:var(--toolbar-radius);background:var(--surface);box-shadow:var(--panel-shadow)}

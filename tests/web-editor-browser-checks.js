@@ -20,6 +20,12 @@
    assert($('.pw-toolbar').getAttribute('aria-label')!== 'Інструменти Web'||lang==='uk','Toolbar translated '+lang);
   }
   $('#setting-language').value='en';$('#setting-language').dispatchEvent(new Event('change',{bubbles:true}));$('#settings-dialog').close();await wait();
-  assert(!window.testErrors.length,testErrors.join('\n'));document.body.dataset.webEditorResult='pass';document.body.dataset.webEditorReport='phone, selection, context duplicate, keyboard delete/undo, Display toolbar and generation placement, all 10 languages, authored text preserved';
+  $('.pw-left .pw-list>button').click();await wait();assert(document.querySelectorAll('[data-page]').length===2,'Add second page');
+  $('.pw-page-row [aria-haspopup]').click();await wait();$('.pw-context-menu').lastElementChild.click();await wait();assert(document.querySelectorAll('[data-page]').length===1,'Delete targeted inactive page');
+  $('.pw-stage').dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));await wait();assert(document.querySelectorAll('[data-page]').length===2,'Undo restores page');
+  document.querySelectorAll('[data-page]')[1].dispatchEvent(new KeyboardEvent('keydown',{key:'Delete',bubbles:true,cancelable:true}));await wait();assert(document.querySelectorAll('[data-page]').length===1,'Keyboard deletes focused page');
+  $('.pw-page-row [aria-haspopup]').click();await wait();$('.pw-context-menu').lastElementChild.click();await wait();assert(document.querySelectorAll('[data-page]').length===1&&!$('.pw-panel .pw-block'),'Last page replaced by empty page');
+  $('.pw-stage').dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));await wait();assert(document.querySelectorAll('.pw-panel .pw-block').length===2,'Undo restores last page and all contents');
+  assert(!window.testErrors.length,testErrors.join('\n'));document.body.dataset.webEditorResult='pass';document.body.dataset.webEditorReport='phone, selection, context duplicate, keyboard delete/undo, Display toolbar and generation placement, all 10 languages, authored text preserved, page menu/delete/last-page/undo';
  }catch(e){document.body.dataset.webEditorResult='fail';document.body.dataset.webEditorReport=e.stack;console.error(e);}
 })();

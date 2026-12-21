@@ -2578,5 +2578,17 @@
     "pl": "Panele WWW do sterowania IoT",
     "zh-CN": "IoT 网页控制面板",
     "ja": "IoT Web コントロールパネル"
+  },
+  "Дії зі сторінкою": {
+    "uk": "Дії зі сторінкою",
+    "en": "Page actions",
+    "ru": "Действия со страницей",
+    "es": "Acciones de página",
+    "de": "Seitenaktionen",
+    "fr": "Actions de la page",
+    "pt": "Ações da página",
+    "pl": "Działania strony",
+    "zh-CN": "页面操作",
+    "ja": "ページ操作"
   }
 }
