@@ -28,3 +28,11 @@ test('incomplete editor actions remain saveable and visible as issues',()=>{
  const d=fresh(),e=component('button');e.events.press={type:'call',name:'',args:[]};d.pages[0].blocks.push(e);validate(d);assert.equal(actionProblems(e.events.press,e,symbols).length,1);
 });
 test('unbound numeric inputs infer payload types from function parameters',()=>{const e=component('input');e.events.change={type:'call',name:'setBrightness',args:[{source:'value'}]};assert.equal(componentValueType(e,symbols),'number');const select=component('select');select.events.change=e.events.change;assert.ok(actionProblems(select.events.change,select,symbols).length);select.options=['0','100'];assert.deepEqual(actionProblems(select.events.change,select,symbols),[]);});
+
+test('preview rejects the complete command before any bound write or action',()=>{
+ const e=component('input');e.binding='precise';e.events.change={type:'call',name:'integerArgument',args:[{source:'value'}]};
+ const catalog=[{kind:'variable',name:'precise',cppType:'double',type:'number'},{kind:'function',name:'integerArgument',parameters:[{name:'value',cppType:'int',type:'number'}]}];
+ const rejected=previewEvent(e,'change',20.5,{precise:20},catalog);assert.equal(rejected.accepted,false);assert.equal(rejected.values.precise,20);
+ const accepted=previewEvent(e,'change',21,{precise:20},catalog);assert.equal(accepted.accepted,true);assert.equal(accepted.values.precise,21);
+ e.binding='missing';e.events.change={type:'set',name:'precise',value:50};assert.equal(previewEvent(e,'change',21,{precise:20},catalog).values.precise,20);
+});

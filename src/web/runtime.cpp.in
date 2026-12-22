@@ -42,7 +42,7 @@ bool started=false,apActive=false,stationPending=false,mdnsStarted=false;
 String stationSsid,stationPassword;
 bool saveNetwork(const String& ssid,const String& password){
 #if defined(ESP8266)
- File f=LittleFS.open("/pinway-wifi","w");if(f){f.print(ssid);f.print("\n");f.print(password);f.close();return true;}
+ File f=LittleFS.open("/pinway-wifi","w");if(f){f.print("pinway-wifi/2\n");f.print(PW_STA_SSID);f.print("\n");f.print(PW_STA_PASSWORD);f.print("\n");f.print(ssid);f.print("\n");f.print(password);f.close();return true;}
  // Use the core's Wi-Fi credential store when a filesystem is unavailable.
  WiFi.persistent(true);WiFi.begin(ssid.c_str(),password.c_str());WiFi.persistent(false);return true;
 #else
@@ -53,7 +53,12 @@ bool saveNetwork(const String& ssid,const String& password){
 }
 void loadNetwork(String& ssid,String& password){
 #if defined(ESP8266)
- File f=LittleFS.open("/pinway-wifi","r");if(f){ssid=f.readStringUntil('\n');password=f.readString();f.close();}else if(!ssid.length()){ssid=WiFi.SSID();password=WiFi.psk();}
+ File f=LittleFS.open("/pinway-wifi","r");if(f){
+  String first=f.readStringUntil('\n');
+  if(first=="pinway-wifi/2"){String sourceSsid=f.readStringUntil('\n'),sourcePassword=f.readStringUntil('\n');String savedSsid=f.readStringUntil('\n'),savedPassword=f.readString();if(sourceSsid==PW_STA_SSID&&sourcePassword==PW_STA_PASSWORD){ssid=savedSsid;password=savedPassword;}}
+  // Legacy files lack provenance: only migrate first-run configurations.
+  else if(!ssid.length()){ssid=first;password=f.readString();}f.close();
+ }else if(!ssid.length()){ssid=WiFi.SSID();password=WiFi.psk();}
 #else
  Preferences prefs;if(!prefs.begin("pinwayweb",true))return;
  if(prefs.getString("source","")==String(PW_STA_SSID)+"\n"+PW_STA_PASSWORD){ssid=prefs.getString("ssid",ssid);password=prefs.getString("password",password);}prefs.end();
@@ -66,10 +71,10 @@ void release(unsigned index){if(controls[index].owner>=0){PinwayWeb::disconnect(
 int client(){String id=server.header("X-Pinway-Client");for(unsigned i=0;i<PW_CLIENTS;i++)if(clients[i].token.length()&&clients[i].token==id){if((uint32_t)(millis()-clients[i].seen)>LEASE_MS)return -1;clients[i].seen=millis();return i;}return -1;}
 void ap(){if(apActive)return;WiFi.mode(WIFI_AP_STA);apActive=WiFi.softAP(PW_AP_SSID,PW_AP_PASSWORD,1,false,PW_CLIENTS);if(apActive){dns.start(53,"*",WiFi.softAPIP());Serial.print("Pinway Web AP: http://");Serial.println(WiFi.softAPIP());}}
 void connectStation(const String& ssid,const String& password){stationSsid=ssid;stationPassword=password;WiFi.mode(apActive?WIFI_AP_STA:WIFI_STA);WiFi.begin(ssid.c_str(),password.c_str());stationAt=millis();stationPending=true;}
-String numeric(double value){return isfinite(value)?String(value,6):String("null");}
+
 void state(){if(!auth())return;if(client()<0){server.send(401,"text/plain","Session expired");return;}String body="{\"values\":{";
  for(unsigned i=0;i<PinwayWeb::fieldCount;i++){if(i)body+=',';body+=PinwayWeb::quote(PinwayWeb::fieldName(i))+':'+PinwayWeb::fieldValue(i);}body+="},\"history\":{";
- for(unsigned i=0;i<PinwayWeb::chartCount;i++){if(i)body+=',';body+=PinwayWeb::quote(PinwayWeb::fieldName(PinwayWeb::chartField(i)))+":[";auto& h=history[i];for(unsigned n=0;n<h.count;n++){if(n)body+=',';body+=numeric(h.data[(h.head+PW_HISTORY-h.count+n)%PW_HISTORY]);}body+=']';}
+ for(unsigned i=0;i<PinwayWeb::chartCount;i++){if(i)body+=',';body+=PinwayWeb::quote(PinwayWeb::fieldName(PinwayWeb::chartField(i)))+":[";auto& h=history[i];for(unsigned n=0;n<h.count;n++){if(n)body+=',';body+=PinwayWeb::numeric(h.data[(h.head+PW_HISTORY-h.count+n)%PW_HISTORY]);}body+=']';}
  body+="},\"owners\":[";int who=-1;for(unsigned i=0;i<PW_CLIENTS;i++)if(clients[i].token==server.header("X-Pinway-Client"))who=i;
  for(unsigned i=0;i<PinwayWeb::componentCount;i++){if(controls[i].owner==who)controls[i].touched=millis();if(i)body+=',';body+=controls[i].owner<0?"0":controls[i].owner==who?"1":"2";}
  body+="],\"ip\":"+PinwayWeb::quote(WiFi.status()==WL_CONNECTED?WiFi.localIP().toString():WiFi.softAPIP().toString())+",\"mdns\":"+(mdnsStarted?PinwayWeb::quote(String(PW_HOST)+".local"):String("null"))+"}";server.send(200,"application/json",body);
@@ -93,6 +98,7 @@ void command(){if(!auth()||!sameOrigin())return;int who=client();if(who<0){serve
 const char provisioning[] PROGMEM=R"PW(<!doctype html><meta name="viewport" content="width=device-width"><title>Pinway Wi-Fi</title><style>body{max-width:420px;margin:40px auto;padding:20px;font:18px system-ui}input,button,select{display:block;width:100%;min-height:44px;margin:12px 0}</style><h1>Wi-Fi</h1><p>Choose a network or enter a hidden SSID.</p><button id="scan">Scan networks</button><select id="net"><option value="">Manual SSID</option></select><form method="post" action="/api/network/setup"><label>SSID<input id="ssid" name="ssid" maxlength="32" required></label><label>Password<input name="password" type="password" maxlength="64"></label><button>Connect</button></form><p id="status"></p><script>document.querySelector('#scan').onclick=async()=>{let s=document.querySelector('#status');s.textContent='Scanning…';for(let i=0;i<20;i++){let r=await fetch('/api/network/scan',{method:'POST'});if(r.status===202){await new Promise(r=>setTimeout(r,700));continue}let names=await r.json(),n=document.querySelector('#net');n.replaceChildren(new Option('Manual SSID',''));for(let v of names)n.add(new Option(v,v));s.textContent='';return}s.textContent='Scan not ready. Try again.'};document.querySelector('#net').onchange=e=>document.querySelector('#ssid').value=e.target.value;</script>)PW";
 }
 namespace PinwayWeb {
+String numeric(double value){if(!isfinite(value))return "null";char text[32];snprintf(text,sizeof(text),"%.17g",value);return String(text);}
 String quote(const String& value){String out="\"";for(unsigned i=0;i<value.length();i++){uint8_t c=value[i];if(c=='"'||c=='\\'){out+='\\';out+=char(c);}else if(c<32){char escaped[7];snprintf(escaped,sizeof(escaped),"\\u%04x",c);out+=escaped;}else out+=char(c);}return out+'"';}
 }
 void pinwayWebSetup(){if(started)return;started=true;

@@ -22,5 +22,5 @@ export function componentMenu(root,point,actions,onClose=()=>{},label='Дії з
  root.append(menu);const r=root.getBoundingClientRect(),scale=r.width/root.clientWidth||1;
  menu.style.left=Math.max(8,Math.min(root.clientWidth-menu.offsetWidth-8,(point.x-r.left)/scale))+'px';menu.style.top=Math.max(8,Math.min(root.clientHeight-menu.offsetHeight-8,(point.y-r.top)/scale))+'px';
  menu.onkeydown=e=>{const items=[...menu.querySelectorAll('button:not(:disabled)')],i=items.indexOf(document.activeElement);if(e.key==='Escape'){e.preventDefault();close();return;}const next=e.key==='ArrowDown'?(i+1)%items.length:e.key==='ArrowUp'?(i+items.length-1)%items.length:e.key==='Home'?0:e.key==='End'?items.length-1:-1;if(next>=0){e.preventDefault();items[next].focus();}};
- document.addEventListener('pointerdown',outside,true);document.addEventListener('scroll',close,true);menu.querySelector('button:not(:disabled)')?.focus();return close;
+ document.addEventListener('pointerdown',outside,true);document.addEventListener('scroll',close,true);menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true});return close;
 }

@@ -26,6 +26,21 @@
   document.querySelectorAll('[data-page]')[1].dispatchEvent(new KeyboardEvent('keydown',{key:'Delete',bubbles:true,cancelable:true}));await wait();assert(document.querySelectorAll('[data-page]').length===1,'Keyboard deletes focused page');
   $('.pw-page-row [aria-haspopup]').click();await wait();$('.pw-context-menu').lastElementChild.click();await wait();assert(document.querySelectorAll('[data-page]').length===1&&!$('.pw-panel .pw-block'),'Last page replaced by empty page');
   $('.pw-stage').dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));await wait();assert(document.querySelectorAll('.pw-panel .pw-block').length===2,'Undo restores last page and all contents');
+  const firstPage=$('[data-page]').dataset.page;
+  $('.pw-left .pw-list>button').click();await wait();const destination=$('[data-page][aria-current=true]').dataset.page;
+  $('[data-page="'+firstPage+'"]').click();$('.pw-palette').children[0].click();await wait();
+  const target=$('[data-field="Перехід:0"]');assert(target,'Text offers navigation');assert([...target.options].some(o=>o.textContent==='Головна'),'Authored page option is not translated');target.value=destination;target.dispatchEvent(new Event('change'));await wait();
+  [...$('.pw-toolbar').querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Preview').click();await wait();
+  $('.pw-panel [role=link]').click();await wait();assert($('[data-page][aria-current=true]').dataset.page===destination,'Preview updates selected page');assert(!$('.pw-left .pw-list:last-of-type>button'),'Preview updates layers');assert($('[data-field="Назва сторінки:0"]'),'Preview clears previous component inspector');
+  [...$('.pw-toolbar').querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Editor').click();await wait();
+  // Reproduce the actual event order: pointerdown -> field blur/change -> click.
+  const before=document.querySelectorAll('.pw-panel .pw-block').length,field=$('[data-field="Назва сторінки:0"]'),add=$('.pw-palette').children[0];
+  field.focus();field.value='Renamed once';add.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));field.dispatchEvent(new Event('change'));add.click();await wait();
+  assert(document.querySelectorAll('.pw-panel .pw-block').length===before+1,'First click after blur adds component');
+  $('.pw-palette').children[8].click();await wait();assert(!$('[data-field="Крок:0"]')&&!$('[data-field="Нейтраль:0"]'),'Chart hides irrelevant fields');
+  assert($('.pw-generation-help').textContent.includes('Choose board in Code'),'Blocked generation offers board remedy');
+  assert([...$('.pw-toolbar').querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Undo · ⌘Z'),'Undo label');
+  assert([...$('.pw-toolbar').querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Fit to canvas'),'Fit label');
   assert(!window.testErrors.length,testErrors.join('\n'));document.body.dataset.webEditorResult='pass';document.body.dataset.webEditorReport='phone, selection, context duplicate, keyboard delete/undo, Display toolbar and generation placement, all 10 languages, authored text preserved, page menu/delete/last-page/undo';
  }catch(e){document.body.dataset.webEditorResult='fail';document.body.dataset.webEditorReport=e.stack;console.error(e);}
 })();

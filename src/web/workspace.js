@@ -1,6 +1,6 @@
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
 import {createWebSession} from './session.mjs';
-import {component,kinds,duplicatePage,removePage,issues,fonts,canonical} from './model.mjs';
+import {component,kinds,duplicatePage,removePage,issues,fonts,canonical,navigationKinds} from './model.mjs';
 import {scanCodeSymbols} from './code-symbols.mjs';
 import {cppTypes,typedSymbol,mergeSymbols,validateManualSymbol,previewEvent,componentValueType} from './bindings.mjs';
 import {randomPassword} from './network.mjs';
@@ -14,14 +14,30 @@ import {translate} from '../i18n.mjs';
 const t=text=>translate(text,document.documentElement.lang);
 const node=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text!==undefined)n.textContent=text;return n;};
 const button=(label,fn)=>{const b=node('button','',label);b.type='button';b.onclick=fn;return b;};
-export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSource,onNew,onOpen,board=()=>'',onApplied=async()=>{}}){
+export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSource,onNew,onOpen,board=()=>'',onChooseBoard=()=>{},onApplied=async()=>{}}){
  const root=node('main');root.id='web-editor';root.hidden=true;document.querySelector('.statusbar').before(root);
  const left=node('aside','pw-left pw-surface'),right=node('aside','pw-right pw-surface'),stage=node('section','pw-stage'),frame=node('div','pw-frame'),toolbar=node('nav','pw-toolbar workspace-toolbar'),message=node('div','pw-message'),panel=node('div'),properties=node('div','pw-properties');
  let active=false,pageId='',selected='',mode='edit',wide=false,zoom=null,mapScale=1,closeContext=()=>{},clipboard=null,symbols=[],discovered=[],values={},histories={},claims=[],transientIssues=[],scanTicket=0,primary='',applying=false,renderer=null,lastBytes=0,appliedSource='';
- const session=createWebSession({call,storage:localStorage,restore:()=>preferences().restore,changed:()=>{transientIssues=[];lastBytes=0;onChange();render();}});
+ // A field's blur can commit during pointerdown. Keep its clicked destination
+ // alive until click completes; then rebuild and restore keyboard field focus.
+ let pointerActive=false,renderPending=false;
+ const flushRender=()=>{pointerActive=false;if(!renderPending)return;renderPending=false;
+  const focused=root.contains(document.activeElement)?document.activeElement:null,key=focused?.dataset.field;
+  const selection=focused&&typeof focused.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd]:null;
+  const scroll=properties.scrollTop;render();
+  if(key){const control=[...properties.querySelectorAll('[data-field]')].find(n=>n.dataset.field===key);control?.focus({preventScroll:true});if(selection&&control?.setSelectionRange)control.setSelectionRange(...selection);properties.scrollTop=scroll;}
+ };
+ const requestRender=()=>{if(pointerActive){renderPending=true;return;}render();};
+ root.addEventListener('pointerdown',()=>{pointerActive=true;},true);
+ root.addEventListener('click',()=>queueMicrotask(flushRender),true);
+ document.addEventListener('pointerup',()=>{if(pointerActive)setTimeout(flushRender,0);},true);
+ document.addEventListener('pointercancel',flushRender,true);
+ root.addEventListener('keydown',ev=>{if(ev.key==='Tab'&&ev.target.matches('input,select')){pointerActive=true;setTimeout(flushRender,0);}},true);
+ let toolbarFrame=0;new ResizeObserver(()=>{if(toolbarFrame)return;toolbarFrame=requestAnimationFrame(()=>{toolbarFrame=0;const height=toolbar.offsetHeight+'px';if(root.style.getPropertyValue('--pw-toolbar-height')!==height)root.style.setProperty('--pw-toolbar-height',height);});}).observe(toolbar);
+ const session=createWebSession({call,storage:localStorage,restore:()=>preferences().restore,changed:()=>{transientIssues=[];lastBytes=0;onChange();requestRender();}});
  const generateButton=button('Generate code',()=>void applyCode());generateButton.prepend(icon('export'));generateButton.className='pw-generate';
  const canvasButton=button('',()=>{selected='';render();});canvasButton.append(icon('grid'));canvasButton.title='Параметри полотна';canvasButton.setAttribute('aria-label','Параметри полотна');
- const heading=panelHeading('Web');heading.append(generateButton);left.append(heading);right.append(panelHeading('Полотно',canvasButton),properties);frame.append(panel);stage.append(frame);root.append(left,toolbar,stage,right,message);
+ const generationHelp=node('div','pw-generation-help');const heading=panelHeading('Web');heading.append(generateButton,generationHelp);left.append(heading);right.append(panelHeading('Полотно',canvasButton),properties);frame.append(panel);stage.append(frame);root.append(left,toolbar,stage,right,message);
  panel.setAttribute('translate','no');const phone=phoneCanvas(frame,panel,stage,()=>renderToolbar());toolbar.setAttribute('aria-label','Інструменти Web');stage.setAttribute('aria-label','Полотно Web');
  const sash=node('div','pw-sash');sash.setAttribute('aria-label','Ширина бічної панелі Web');root.append(sash);bindSidebarResize(sash);
  const error=e=>{message.textContent=e.message||String(e);};
@@ -29,7 +45,7 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
  const doc=()=>session.document;
  const current=()=>doc().pages.find(p=>p.id===pageId)||doc().pages[0];
  const element=()=>current().blocks.find(e=>e.id===selected);
- function selectPage(id){pageId=id;selected='';render();left.querySelector(`[data-page="${CSS.escape(pageId)}"]`)?.focus();}
+ function selectPage(id){pageId=id;selected='';render();left.querySelector(`[data-page="${CSS.escape(pageId)}"]`)?.focus({preventScroll:true});}
  function deletePage(id=current().id){edit(d=>{pageId=removePage(d,id,t('Нова сторінка'))||current().id;selected='';});stage.focus({preventScroll:true});}
  function pageContext(id,point){closeContext();selectPage(id);closeContext=componentMenu(root,point,[{label:'Дублювати сторінку',run:()=>edit(d=>{pageId=duplicatePage(d,id)||id;}),disabled:doc().pages.length>=40},{label:'Копіювати сторінку',run:()=>{clipboard={type:'page',value:structuredClone(current())};}},{label:'Зробити стартовою',run:()=>edit(d=>{const i=d.pages.findIndex(p=>p.id===id);d.pages.unshift(...d.pages.splice(i,1));}),disabled:doc().pages[0].id===id},{label:'Видалити сторінку',run:()=>deletePage(id),danger:true}],()=>stage.focus({preventScroll:true}),'Дії зі сторінкою');}
  stage.addEventListener('click',ev=>{if(mode==='edit'&&selected&&!ev.target.closest('.pw-block')){selected='';render();}});
@@ -64,11 +80,12 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
    return await new Promise(resolve=>dialog.addEventListener('close',()=>{const ok=dialog.returnValue==='applied';dialog.remove();resolve(ok);},{once:true}));
   }catch(e){error(e);transientIssues=[{page:current().id,component:selected,code:'generation',severity:'critical',text:e.message}];return false;}finally{applying=false;render();}
  }
- function changeElement(key,value){edit(d=>{const e=d.pages.flatMap(p=>p.blocks).find(e=>e.id===selected);if(e)e[key]=value;});}
- function field(label,value,change,{type='text',options}={}){
+ function changeElement(key,value){edit(d=>{const e=d.pages.find(p=>p.id===current().id)?.blocks.find(e=>e.id===selected);if(e)e[key]=value;});}
+ function field(label,value,change,{type='text',options,authoredOptions=false}={}){
   const row=node('label','pw-field'),name=node('span','',label),control=node(options?'select':'input');
-  if(options)for(const [key,text]of options){const o=node('option','',text);o.value=key;control.append(o);}else control.type=type;
+  if(options)for(const [key,text]of options){const o=node('option','',text);o.value=key;if(authoredOptions&&key)o.setAttribute('translate','no');control.append(o);}else control.type=type;
   if(type==='checkbox')control.checked=Boolean(value);else control.value=value??'';
+  control.dataset.field=label+':'+[...properties.querySelectorAll('[data-field]')].filter(n=>n.dataset.field.startsWith(label+':')).length;
   control.onchange=()=>change(type==='checkbox'?control.checked:type==='number'?Number(control.value):control.value);row.append(name,control);properties.append(row);
  }
  function actionFields(e,key,label){
@@ -108,8 +125,9 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
  function event(e,name,value){
   // Preview values are kept in this workspace and never sent to the host.
   const result=previewEvent(e,name,value,values,symbols);values=result.values;
-  if(!e.binding&&name==='change'&&typeof value!=='object')values['@component/'+e.id]=value;
+  if(result.accepted&&!e.binding&&name==='change'&&typeof value!=='object')values['@component/'+e.id]=value;
   if(result.messages.length)message.textContent=result.messages.join(' ');
+  if(!result.accepted){draw();return;}
   renderer?.update?.(values,histories);
   if(!['button','joystick','input','slider'].includes(e.kind))draw();
  }
@@ -117,7 +135,7 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
   root.classList.toggle('pw-no-project',!session.owner);if(!session.owner){frame.replaceChildren(panel);panel.className='design-welcome';panel.append(node('h1','','Створи вебпанель свого пристрою.'),node('p','','Відкрий або створи проєкт Pinway.'),button('Новий проєкт',onNew),button('Відкрити проєкт',onOpen));return;}
   if(mode==='map'){frame.replaceChildren(panel);renderMap(panel,doc(),{openPage:id=>{pageId=id;selected='';mode='edit';render();},openComponent:(page,id)=>{pageId=page;selected=id;mode='edit';render();}});const svg=panel.querySelector('svg'),w=Number(svg.getAttribute('width')),h=Number(svg.getAttribute('height'));mapScale=zoom??Math.min(1,Math.max(.2,(stage.clientWidth-40)/w),Math.max(.2,(stage.clientHeight-40)/h));svg.style.width=w*mapScale+'px';svg.style.height=h*mapScale+'px';return;}
   const view=doc();for(const e of view.pages.flatMap(p=>p.blocks))e.valueType=componentValueType(e,symbols);
-  renderer=renderPanel(panel,view,{pageId,values,history:histories,interactive:mode==='preview',selected:mode==='edit'?selected:'',emptyMessage:t('Додай перший компонент із лівої панелі.'),componentLabel:name=>t(name+' · елемент'),contextMenu:context,select:selectElement,event,navigate:id=>{pageId=id;draw();}});phone.show(view,current(),mode,wide,zoom);
+  renderer=renderPanel(panel,view,{pageId,values,history:histories,interactive:mode==='preview',selected:mode==='edit'?selected:'',emptyMessage:t('Додай перший компонент із лівої панелі.'),componentLabel:name=>t(name+' · елемент'),contextMenu:context,select:selectElement,event,navigate:id=>{pageId=id;selected='';render();}});phone.show(view,current(),mode,wide,zoom);
  }
  function render(){
   closeContext();
@@ -132,13 +150,14 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
   const inspectorTitle=right.querySelector('.workspace-panel-heading h2');inspectorTitle.setAttribute('translate',e?'no':'yes');inspectorTitle.firstChild.textContent=e?e.name:'Полотно';
   if(e){
    field('Назва',e.name,v=>changeElement('name',v));field('Текст',e.text,v=>changeElement('text',v));
-   field('Компонування',e.layout,v=>changeElement('layout',v),{options:[['column','Колонка'],['row','Рядок']]});
-   field('Блок',e.group||'',v=>changeElement('group',v),{options:[['','Окремий компонент'],...(current().groups||[]).map(g=>[g.id,g.name])]});
-   field('Частка ширини',e.span,v=>changeElement('span',v),{type:'number'});
+   if(!['text','button'].includes(e.kind))field('Компонування',e.layout,v=>changeElement('layout',v),{options:[['column','Колонка'],['row','Рядок']]});
+   field('Блок',e.group||'',v=>changeElement('group',v),{authoredOptions:true,options:[['','Окремий компонент'],...(current().groups||[]).map(g=>[g.id,g.name])]});
+   if((current().groups||[]).some(g=>g.id===e.group&&g.layout==='row'))field('Частка ширини',e.span,v=>changeElement('span',v),{type:'number'});
    field('Оновлення, мс (0 = загальне)',e.updateMs,v=>changeElement('updateMs',v),{type:'number'});
-   field('Змінна Code',e.binding,v=>changeElement('binding',v),{options:[['','Без прив’язки'],...symbols.filter(s=>s.kind!=='function').map(s=>[s.name,s.name]),...(e.binding&&!symbols.some(s=>s.name===e.binding)?[[e.binding,e.binding+' · не знайдено']]:[])]});
-   field('Перехід',e.target,v=>changeElement('target',v),{options:[['','Без переходу'],...doc().pages.map(p=>[p.id,p.name])]});
-   if(['slider','value','chart','joystick'].includes(e.kind))for(const [key,label]of [['min','Мінімум'],['max','Максимум'],['step','Крок'],['neutral','Нейтраль']])field(label,e[key],v=>changeElement(key,v),{type:'number'});
+   field('Змінна Code',e.binding,v=>changeElement('binding',v),{authoredOptions:true,options:[['','Без прив’язки'],...symbols.filter(s=>s.kind!=='function').map(s=>[s.name,s.name]),...(e.binding&&!symbols.some(s=>s.name===e.binding)?[[e.binding,e.binding+' · не знайдено']]:[])]});
+   if(navigationKinds.includes(e.kind)||e.target)field('Перехід',e.target,v=>changeElement('target',v),{authoredOptions:true,options:[['','Без переходу'],...doc().pages.map(p=>[p.id,p.name])]});
+   const numericFields=[...(['slider','chart','joystick'].includes(e.kind)?[['min','Мінімум'],['max','Максимум']]:[]),...(['slider','joystick'].includes(e.kind)?[['step','Крок']]:[]),...(e.kind==='joystick'?[['neutral','Нейтраль']]:[])];
+   for(const [key,label]of numericFields)field(label,e[key],v=>changeElement(key,v),{type:'number'});
    if(e.kind==='select')field('Варіанти через кому',e.options.join(', '),v=>changeElement('options',v.split(',').map(s=>s.trim())));
    if(e.kind==='chart'){
     properties.append(node('h3','pw-event-title','Показники графіка'));field('Діапазон історії, вимірювань',e.history||capability(board()).history||120,v=>changeElement('history',v),{type:'number'});
@@ -186,6 +205,8 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
   properties.append(button('Додати символ вручну',manualSymbol));
   if(mode==='preview')for(const s of symbols.filter(s=>s.kind!=='function'))field('Тестове '+s.name,values[s.name]??s.value,v=>{values[s.name]=v;draw();},{type:s.type==='boolean'?'checkbox':s.type==='text'?'text':'number'});
   const profile=capability(board()),list=node('section','pw-issues');list.append(node('h3','','Проблеми'));const pendingIssues=[...issues(doc(),symbols),...resourceIssues(doc(),profile,lastBytes),...gpioIssues(doc(),board(),claims),...transientIssues];generateButton.disabled=!session.owner||applying||pendingIssues.some(i=>i.severity==='critical');for(const issue of pendingIssues){const item=button((issue.severity==='warning'?'Увага: ':'Помилка: ')+issue.text,()=>{pageId=issue.page;selected=issue.component;mode='edit';render();});item.dataset.severity=issue.severity;list.append(item);}properties.append(list);
+  const critical=pendingIssues.filter(i=>i.severity==='critical');generationHelp.replaceChildren();generateButton.removeAttribute('title');
+  if(session.owner&&critical.length){generateButton.title=critical[0].text;const reason=node('p','pw-generation-reason',critical[0].text);reason.title=critical[0].text;generationHelp.append(reason,button(t('Проблеми')+': '+critical.length,()=>{const issue=critical[0];pageId=issue.page;selected=issue.component;render();properties.querySelector('.pw-issues')?.scrollIntoView({block:'nearest'});properties.querySelector('.pw-issues button')?.focus();}));if(profile.id==='unsupported')generationHelp.append(button('Вибрати плату в Code',onChooseBoard));}
   properties.append(node('p','',profile.name),node('p','',`Клієнтів: ${profile.clients}. Мінімальний інтервал: ${profile.minUpdateMs} мс. Історія: ${profile.history} вимірювань/канал.`),node('p','',profile.notes));if(lastBytes)properties.append(node('p','',`Остання оцінка ресурсів: ${lastBytes} байтів.`));
   if(session.warning)properties.append(node('p','',session.warning),button('Відновити чернетку',()=>{try{session.recoverDraft();render();}catch(e){error(e);}}));
   for(const b of left.querySelectorAll('button:not(.pw-generate)'))b.disabled=!session.owner;

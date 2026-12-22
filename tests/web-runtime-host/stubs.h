@@ -47,16 +47,24 @@ struct WiFiMock{
 };inline WiFiMock WiFi;
 struct MDNSMock{bool begin(const char*){return true;}void addService(const char*,const char*,int){}void update(){}};inline MDNSMock MDNS;
 struct DNSServer{void start(int,const char*,IPAddress){}void processNextRequest(){}};
-struct File{operator bool()const{return false;}void println(String){}void print(String){}void close(){}String readStringUntil(char){return "";}String readString(){return "";}};
-struct LittleFSMock{bool begin(bool=false){return false;}File open(const char*,const char*){return {};}};inline LittleFSMock LittleFS;
+struct File{
+ std::string* data=nullptr;unsigned offset=0;
+ operator bool()const{return data!=nullptr;}void print(const String& value){if(data)*data+=value.str();}void close(){}
+ String readStringUntil(char c){if(!data)return "";auto end=data->find(c,offset);if(end==std::string::npos)end=data->size();String result=data->substr(offset,end-offset);offset=end<data->size()?end+1:end;return result;}
+ String readString(){if(!data)return "";String result=data->substr(offset);offset=data->size();return result;}
+};
+struct LittleFSMock{bool available=false;std::map<std::string,std::string> data;bool begin(bool=false){return available;}File open(const char* name,const char* mode){if(!available)return {};if(*mode=='w')data[name]="";if(!data.count(name))return {};return {&data[name]};}};inline LittleFSMock LittleFS;
 struct Preferences{static inline std::map<std::string,String> data;bool begin(const char*,bool){return true;}void end(){}unsigned putString(const char*k,const String&v){data[k]=v;return v.length();}String getString(const char*k,const String&d=""){return data.count(k)?data[k]:d;}};
 inline uint32_t esp_random(){static uint32_t mockOnly=0;return ++mockOnly;}
 class WebServer{
  public:
  std::map<std::string,std::function<void()>> routes;std::map<std::string,String> arguments,headers;int code=0;String response;bool allowAuth=true;
- WebServer(int){}void collectHeaders(const char**,int){}bool authenticate(const char*,const char*){return allowAuth;}void requestAuthentication(){code=401;}
+ WebServer(int){}void collectHeaders(const char**,int){}void collectHeaders(const char*,const char*){}bool authenticate(const char*,const char*){return allowAuth;}void requestAuthentication(){code=401;}
  String header(const char*n){return headers[n];}String hostHeader(){return "192.168.4.1";}String arg(const char*n){return arguments[n];}
  void on(const char*path,int method,std::function<void()>fn){routes[std::to_string(method)+path]=fn;}void onNotFound(std::function<void()>fn){routes["notFound"]=fn;}
  void send(int status,const char*,const String&body){code=status;response=body;}void send_P(int status,const char*,const char*body){code=status;response=body;}void sendHeader(const char*,const String&){}void begin(){}void handleClient(){}
  void request(const char*path,int method,const std::map<std::string,String>&args={},const String&token=""){arguments=args;headers={{"X-Pinway-Client",token}};code=0;response="";auto key=std::to_string(method)+path;if(routes.count(key))routes[key]();else routes["notFound"]();}
 };
+
+using ESP8266WebServer=WebServer;
+extern "C" inline uint32_t os_random(){return esp_random();}

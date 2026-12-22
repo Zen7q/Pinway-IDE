@@ -66,15 +66,26 @@ export function actionProblems(action,component,catalog){
  return errors;
 }
 export function previewEvent(component,event,payload,values,symbols){
- const next={...values},messages=[],action=component.events[event];
- if(event==='change'&&component.binding){const s=symbols.find(s=>s.name===component.binding);if(s&&!s.readonly&&s.kind!=='function'&&matches(payload,s))next[s.name]=payload;else messages.push('Значення не відповідає прив’язці.');}
- const errors=actionProblems(action,component,symbols);if(errors.length)return {values:next,messages:errors};
- if(action?.type==='set')next[action.name]=action.value;
+ const next={...values},messages=[],action=component.events[event],reject=text=>({values:{...values},messages:Array.isArray(text)?text:[text],accepted:false});
+ if(event==='change'&&component.kind==='slider'&&(!Number.isFinite(payload)||payload<component.min||payload>component.max))return reject('Значення не відповідає прив’язці.');
+ if(event==='change'&&component.kind==='select'){
+  const numeric=componentValueType(component,symbols)==='number';
+  if(!component.options.some(v=>numeric?Number(v)===payload:v===payload))return reject('Значення не відповідає прив’язці.');
+ }
+ let binding;
+ if(event==='change'&&component.binding&&['toggle','slider','input','select'].includes(component.kind)){
+  binding=symbols.find(s=>s.name===component.binding);
+  if(!binding||binding.readonly||binding.kind==='function'||!matches(payload,binding))return reject('Значення не відповідає прив’язці.');
+ }
+ const errors=actionProblems(action,component,symbols);if(errors.length)return reject(errors);
  if(action?.type==='call'){
   const fn=symbols.find(s=>s.name===action.name),args=action.args.map(a=>argumentValue(a,payload));
-  if(args.some((value,i)=>!matches(value,fn.parameters[i])))messages.push('Аргументи події не відповідають типам функції.');
-  else messages.push(`Симуляція ${action.name}(${args.map(a=>JSON.stringify(a)).join(', ')}). C++ у прев’ю не виконується.`);
+  if(args.some((value,i)=>!matches(value,fn.parameters[i])))return reject('Аргументи події не відповідають типам функції.');
+  messages.push(`Симуляція ${action.name}(${args.map(a=>JSON.stringify(a)).join(', ')}). C++ у прев’ю не виконується.`);
  }
- if(action?.type==='gpio')messages.push(`Симуляція GPIO ${action.pin} → ${action.level?'HIGH':'LOW'}.`);
- return {values:next,messages};
+ // Match firmware: preflight the complete command before any simulated write.
+ if(binding)next[binding.name]=payload;
+ if(action?.type==='set')next[action.name]=action.value;
+ if(action?.type==='gpio')messages.push(`Симуляція GPIO ${action.pin} → ${(action.mode==='value'?payload:action.level)?'HIGH':'LOW'}.`);
+ return {values:next,messages,accepted:true};
 }

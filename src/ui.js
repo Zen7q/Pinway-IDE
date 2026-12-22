@@ -1416,7 +1416,7 @@ async function loadWorkspace(id) {
       designer = module.mountDesigner(designerOptions);
       await designer.setProject(project);
     } else if (id === 'web') {
-      web = module.mountWeb({...displayOptions,board:()=>board?.id||'',async onApplied(result){const target=activeFile;for(const path of result.files)files.delete(path);await refreshTree();markArchiveDirty();if(target)await openFile(target);await save(true,true,true);},onVisibility(active){displayOptions.onVisibility(active);if(active)document.documentElement.dataset.workspace='web';}});
+      web = module.mountWeb({...displayOptions,board:()=>board?.id||'',async onChooseBoard(){await switchWorkspace('code');if($('board-menu').hidden)toggleMenu('board');},async onApplied(result){const target=activeFile;for(const path of result.files)files.delete(path);await refreshTree();markArchiveDirty();if(target)await openFile(target);await save(true,true,true);},onVisibility(active){displayOptions.onVisibility(active);if(active)document.documentElement.dataset.workspace='web';}});
       await web.setProject(project);
     } else {
       display = module.mountDisplay(displayOptions);

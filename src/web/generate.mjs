@@ -43,12 +43,12 @@ export function integrateSketch(source){
 }
 function rangeGuard(expression,s){const t=typedSymbol(s);if(t.type==='text')return `${expression}.length()<=1000`;if(t.type==='boolean')return `(${expression}==0||${expression}==1)`;return `isfinite(${expression})${t.min!==undefined?`&&${expression}>=${number(t.min)}`:''}${t.max!==undefined?`&&${expression}<=${number(t.max)}`:''}${t.integer?`&&floor(${expression})==${expression}`:''}`;}
 function actionCode(a,catalog){
- if(a.type==='none')return '';
- if(a.type==='gpio')return `pinMode(${a.pin},OUTPUT);digitalWrite(${a.pin},${a.mode==='value'?'value?HIGH:LOW':a.level?'HIGH':'LOW'});`;
+ if(a.type==='none')return {checks:[],code:''};
+ if(a.type==='gpio')return {checks:[],code:`pinMode(${a.pin},OUTPUT);digitalWrite(${a.pin},${a.mode==='value'?'value?HIGH:LOW':a.level?'HIGH':'LOW'});`};
  const symbol=catalog.find(s=>s.name===a.name);if(!symbol)throw Error('Прив’язаний символ видалено.');
- if(a.type==='set'){if(!matches(a.value,symbol))throw Error('Несумісне значення змінної.');return `::${a.name}=${literal(a.value)};`;}
+ if(a.type==='set'){if(!matches(a.value,symbol))throw Error('Несумісне значення змінної.');return {checks:[],code:`::${a.name}=${literal(a.value)};`};}
  const checks=[],args=a.args.map((arg,i)=>{const p=symbol.parameters[i],t=typedSymbol(p);if(arg.source==='literal')return literal(arg.value);const expression=arg.source==='value'?(t.type==='text'?'text':'value'):arg.source;checks.push(rangeGuard(expression,p));return t.type==='text'?expression:`static_cast<${p.cppType}>(${expression})`;});
- return `${checks.length?`if(!(${checks.map(c=>'('+c+')').join('&&')}))return false;`:''}::${a.name}(${args.join(',')});`;
+ return {checks,code:`::${a.name}(${args.join(',')});`};
 }
 export function bindingSource(doc,symbols){
  const components=structuredClone(doc.pages.flatMap(p=>p.blocks)),gpioSymbols=[];for(const e of components){const a=e.events.change;if(e.kind==='toggle'&&a.type==='gpio'&&a.mode==='value'&&!e.binding){e.binding='@gpio/'+a.pin;if(!gpioSymbols.some(s=>s.name===e.binding))gpioSymbols.push({name:e.binding,type:'boolean',cppType:'bool',source:'gpio',pin:a.pin});}}symbols=[...symbols,...gpioSymbols];
@@ -57,7 +57,7 @@ export function bindingSource(doc,symbols){
  const manual=symbols.filter(s=>s.manual).map(s=>s.kind==='function'?`extern ${s.cppType} ${s.name}(${s.parameters.map(p=>p.cppType).join(',')});`:`extern ${s.cppType} ${s.name};`).join('\n');
  let source=`#pragma once\n#include <math.h>\n#include "runtime.h"\n${manual}\nnamespace PinwayWeb {\nconst unsigned fieldCount=${fields.length},componentCount=${components.length},chartCount=${charts.length};\n`;
  source+=`const char* fieldName(unsigned n){switch(n){${fields.map((s,i)=>`case ${i}:return ${cppString(s.name)};`).join('')}default:return "";}}\n`;
- source+=`String fieldValue(unsigned n){switch(n){${fields.map((s,i)=>`case ${i}:return ${s.source==='gpio'?`digitalRead(${s.pin})?String("true"):String("false")`:s.type==='text'?`quote(::${s.name})`:s.type==='boolean'?`::${s.name}?String("true"):String("false")`:`isfinite(double(::${s.name}))?String(double(::${s.name}),6):String("null")`};`).join('')}default:return "null";}}\n`;
+ source+=`String fieldValue(unsigned n){switch(n){${fields.map((s,i)=>`case ${i}:return ${s.source==='gpio'?`digitalRead(${s.pin})?String("true"):String("false")`:s.type==='text'?`quote(::${s.name})`:s.type==='boolean'?`::${s.name}?String("true"):String("false")`:`numeric(double(::${s.name}))`};`).join('')}default:return "null";}}\n`;
  source+=`unsigned chartField(unsigned n){switch(n){${charts.map((name,i)=>`case ${i}:return ${fields.findIndex(s=>s.name===name)};`).join('')}default:return 0;}}\n`;
  source+=`unsigned componentPeriod(unsigned n){switch(n){${components.map((e,i)=>`case ${i}:return ${e.updateMs||doc.updateMs};`).join('')}default:return ${doc.updateMs};}}\n`;
  source+=`bool isJoystick(unsigned n){return ${components.map((e,i)=>e.kind==='joystick'?`n==${i}`:'').filter(Boolean).join('||')||'false'};}\nbool isButton(unsigned n){return ${components.map((e,i)=>e.kind==='button'?`n==${i}`:'').filter(Boolean).join('||')||'false'};}\n`;
@@ -71,11 +71,14 @@ export function bindingSource(doc,symbols){
   for(const [event,name]of events.entries()){
    source+=`case ${event}: `;
    if(event===3&&e.kind==='select'){const type=componentValueType(e,symbols);source+=`if(!(${e.options.map(option=>type==='number'?`value==${number(Number(option))}`:`text==${cppString(option)}`).join('||')||'false'}))return false;`;}
+   const checks=[],effects=[];
    if(event===3&&e.binding&&['toggle','slider','input','select'].includes(e.kind)){
-    const s=fields.find(s=>s.name===e.binding),expression=s?.type==='text'?'text':'value';if(!s||s.readonly)throw Error('Недоступна змінна запису.');source+=`if(!(${rangeGuard(expression,s)}))return false;`+(s.source==='gpio'?`pinMode(${s.pin},OUTPUT);digitalWrite(${s.pin},value?HIGH:LOW);`:`::${s.name}=${s.type==='text'?expression:`static_cast<${s.cppType}>(${expression})`};`);
+    const s=fields.find(s=>s.name===e.binding),expression=s?.type==='text'?'text':'value';if(!s||s.readonly)throw Error('Недоступна змінна запису.');checks.push(rangeGuard(expression,s));effects.push(s.source==='gpio'?`pinMode(${s.pin},OUTPUT);digitalWrite(${s.pin},value?HIGH:LOW);`:`::${s.name}=${s.type==='text'?expression:`static_cast<${s.cppType}>(${expression})`};`);
    }
-   if(e.kind==='joystick'&&(event===1||event===4))source+=actionCode(e.events.change,symbols);
-   source+=actionCode(e.events[name],symbols)+'return true;';
+   const actions=[...(e.kind==='joystick'&&(event===1||event===4)?[e.events.change]:[]),e.events[name]];
+   for(const a of actions){const action=actionCode(a,symbols);checks.push(...action.checks);effects.push(action.code);}
+   // Validate the entire command before any bound write, GPIO or function call.
+   source+=(checks.length?`if(!(${checks.map(c=>'('+c+')').join('&&')}))return false;`:'')+effects.join('')+'return true;';
   }source+='default:return false;}}\n';
  }source+='default:return false;}}\nvoid disconnect(unsigned n){command(n,1,0,0,0,String());command(n,4,0,0,0,String());}\n}\n';
  return {source,fields,charts,components};

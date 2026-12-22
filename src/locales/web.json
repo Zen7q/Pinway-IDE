@@ -2590,5 +2590,29 @@
     "pl": "Działania strony",
     "zh-CN": "页面操作",
     "ja": "ページ操作"
+  },
+  "Вибрати плату в Code": {
+    "uk": "Вибрати плату в Code",
+    "en": "Choose board in Code",
+    "ru": "Выбрать плату в Code",
+    "es": "Elegir placa en Code",
+    "de": "Board in Code auswählen",
+    "fr": "Choisir la carte dans Code",
+    "pt": "Escolher placa em Code",
+    "pl": "Wybierz płytkę w Code",
+    "zh-CN": "在 Code 中选择开发板",
+    "ja": "Code でボードを選択"
+  },
+  "Для переходу використай кнопку, текст, зображення, індикатор або графік.": {
+    "uk": "Для переходу використай кнопку, текст, зображення, індикатор або графік.",
+    "en": "Use a button, text, image, value indicator or chart for navigation.",
+    "ru": "Для перехода используй кнопку, текст, изображение, индикатор или график.",
+    "es": "Usa un botón, texto, imagen, indicador o gráfico para navegar.",
+    "de": "Verwende zur Navigation eine Schaltfläche, Text, ein Bild, eine Wertanzeige oder ein Diagramm.",
+    "fr": "Utilisez un bouton, du texte, une image, un indicateur ou un graphique pour naviguer.",
+    "pt": "Use botão, texto, imagem, indicador ou gráfico para navegar.",
+    "pl": "Do nawigacji użyj przycisku, tekstu, obrazu, wskaźnika lub wykresu.",
+    "zh-CN": "请使用按钮、文本、图像、数值指示器或图表进行导航。",
+    "ja": "画面遷移にはボタン、テキスト、画像、値表示、グラフを使用してください。"
   }
 }

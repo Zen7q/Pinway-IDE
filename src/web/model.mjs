@@ -3,6 +3,7 @@ import {actionProblems,identifier,validateManualSymbol,matches} from './bindings
 import {defaultNetwork,networkIssues} from './network.mjs';
 export {canonical, clone, uid};
 export const kinds = {text:'Текст',image:'Зображення',button:'Кнопка',toggle:'Перемикач',slider:'Повзунок',input:'Поле введення',select:'Список вибору',value:'Індикатор',chart:'Лінійний графік',joystick:'Джойстик'};
+export const navigationKinds=['button','text','image','value','chart'];
 export const fonts = {sans:'system-ui, sans-serif',mono:'monospace',serif:'serif'};
 const action = () => ({type:'none'});
 export function fresh() {
@@ -29,7 +30,7 @@ export function validate(doc) {
   if(doc.sharedPins!==undefined&&(!Array.isArray(doc.sharedPins)||doc.sharedPins.length>100||doc.sharedPins.some(p=>!Number.isInteger(p)||p<0||p>99)))fail();
   for(const p of doc.pages){id(p.id);if(!text(p.name)||!Array.isArray(p.blocks)||p.blocks.length>200)fail();
     if(p.groups!==undefined){if(!Array.isArray(p.groups)||p.groups.length>40)fail();for(const g of p.groups){id(g.id);if(!text(g.name)||!['row','column'].includes(g.layout))fail();}}
-    for(const e of p.blocks){id(e.id);if(!Object.hasOwn(kinds,e.kind)||!['row','column'].includes(e.layout)||!text(e.name)||!text(e.text)||!text(e.binding)||!text(e.target)||!num(e.min,-1000000,1000000)||!num(e.max,-1000000,1000000)||e.min>=e.max||!num(e.step,.000001,1000000)||!num(e.neutral,e.min,e.max)||!num(e.span,1,12)||!Number.isInteger(e.span)||!num(e.updateMs,0,10000)||!num(e.holdMs,100,10000))fail();
+    for(const e of p.blocks){id(e.id);if(!Object.hasOwn(kinds,e.kind)||!['row','column'].includes(e.layout)||!text(e.name)||!text(e.text)||!text(e.binding)||!text(e.target)||!num(e.min,-1000000,1000000)||!num(e.max,-1000000,1000000)||e.min>=e.max||!num(e.step,.000001,1000000)||!num(e.neutral,e.kind==='joystick'?e.min:-1000000,e.kind==='joystick'?e.max:1000000)||!num(e.span,1,12)||!Number.isInteger(e.span)||!num(e.updateMs,0,10000)||!num(e.holdMs,100,10000))fail();
       if(e.history!==undefined&&(!Number.isInteger(e.history)||!num(e.history,2,120)))fail();
       if(!Array.isArray(e.options)||e.options.length>100||!e.options.every(text)||!Array.isArray(e.series)||e.series.length>8)fail();
       for(const s of e.series)if(!s||!identifier(s.binding)||!text(s.label)||!/^#[\da-f]{6}$/i.test(s.color))fail();
@@ -58,6 +59,7 @@ export function issues(doc,symbols=doc.symbols) {
   for(const text of networkIssues(doc.network))result.push({page:doc.pages[0].id,component:'',code:'network',text,severity:'critical'});
   for(const p of doc.pages)for(const e of p.blocks){
     const add=(code,text,severity='critical')=>result.push({page:p.id,component:e.id,code,text,severity});
+    if(e.target&&!navigationKinds.includes(e.kind))add('navigation','Для переходу використай кнопку, текст, зображення, індикатор або графік.');
     if(e.target&&!doc.pages.some(p=>p.id===e.target))add('page','Сторінку переходу видалено. Вибери заміну.');
     if(e.group&&!(p.groups||[]).some(g=>g.id===e.group))add('group','Блок компонування видалено. Вибери інший блок.');
     for(const s of e.series){const v=catalog.get(s.binding);if(!v||v.kind==='function'||v.type!=='number')add('chart','Показник графіка не знайдено або його тип несумісний.');}

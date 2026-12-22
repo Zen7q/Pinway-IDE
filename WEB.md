@@ -2,9 +2,9 @@
 
 Web is included in Pinway IDE. It builds a mobile web control panel served by the device itself. The panel runs offline in a browser. Its files and firmware run independently of Pinway after USB upload.
 
-Create or open a sketch, select a Wi-Fi board in Code, then choose Web. Start with an empty panel and add text, images, buttons, toggles, sliders, inputs, selection lists, value indicators, charts and joysticks. Group components into responsive rows or columns. Pages can have explicit component transitions and optional bottom navigation. Each page has a ⋯ menu with Delete page; deleting the last page creates an empty replacement, and Undo restores the deleted page and its contents. The map shows these transitions. The same panel remains centered on wider screens.
+Create or open a sketch, select a Wi-Fi board in Code, then choose Web. Start with an empty panel and add text, images, buttons, toggles, sliders, inputs, selection lists, value indicators, charts and joysticks. Group components into responsive rows or columns. Buttons, text, images, value indicators and charts can link to pages. Input controls keep their editing gestures; use a separate navigation component or optional bottom navigation. Each page has a ⋯ menu with Delete page; deleting the last page creates an empty replacement, and Undo restores the deleted page and its contents. The map shows these transitions. The same panel remains centered on wider screens.
 
-The editor shows a phone viewport with scrollable content. Click a component to select it; right-click for copy, duplicate, reorder and delete. Delete/Backspace removes the selected component, and Undo restores it. The toolbar provides editor, preview, map, zoom and fit controls, following Display. Web uses the IDE language; authored panel text is preserved when the IDE language changes.
+The editor shows a phone viewport with scrollable content. Click a component to select it; right-click for copy, duplicate, reorder and delete. Delete/Backspace removes the selected component, and Undo restores it. The toolbar provides editor, preview, map, zoom and fit controls, following Display. In narrow windows, toolbar groups wrap so all actions remain visible. Blocking generation issues and a shortcut to board selection appear beside Generate code. Web uses the IDE language; authored panel text is preserved when the IDE language changes.
 
 Preview simulates values and navigation locally. Function calls are described without executing C++. Changes use the IDE's global autosave preference. Save and Command/Ctrl+S also save the Web document. Unsaved work is recoverable and belongs to its project.
 
@@ -32,7 +32,7 @@ The device's `/network` page can scan networks, accept a hidden SSID and configu
 
 The built-in server uses HTTP authentication on the local network. HTTP does not provide TLS transport encryption. Use a trusted Wi-Fi network or the protected device AP and avoid exposing the panel directly to the Internet.
 
-ESP32 stores provisioning credentials in its own NVS namespace. ESP8266 uses an existing LittleFS partition, with a core Wi-Fi credential fallback when no filesystem is available. Without a filesystem, that fallback is used on boot when the compiled SSID is empty. Pinway never formats an existing filesystem automatically.
+ESP32 stores provisioning credentials in its own NVS namespace. ESP8266 uses an existing LittleFS partition, with a core Wi-Fi credential fallback when no filesystem is available. Without a filesystem, that fallback is used on boot when the compiled SSID is empty. Pinway never formats an existing filesystem automatically. Saved provisioning settings are used only while their original firmware Wi-Fi configuration matches the current one; changing credentials in Pinway and uploading by USB takes precedence. Legacy ESP8266 files without that provenance are used only for first-run configurations with an empty compiled SSID.
 
 All upload operations use USB. There is no OTA update endpoint.
 

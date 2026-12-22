@@ -42,3 +42,12 @@ test('joystick requires an explicit disconnect action',()=>{
  const d=fresh(),e=component('joystick');d.pages[0].blocks.push(e);assert.equal(issues(d)[0].code,'disconnect');
  e.events.disconnect={type:'gpio',pin:2,level:false};assert.deepEqual(issues(d),[]);
 });
+
+test('static navigation is supported while interactive controls retain explicit issues',()=>{
+ const d=fresh(),text=component('text'),slider=component('slider');d.pages.push({id:'details',name:'Details',blocks:[]});text.target='details';slider.target='details';d.pages[0].blocks.push(text,slider);
+ assert.equal(issues(d,[]).filter(i=>i.code==='navigation').length,1);slider.target='';assert.equal(issues(d,[]).filter(i=>i.code==='navigation').length,0);
+});
+test('irrelevant neutral does not prevent editing a chart or slider positive range',()=>{
+ for(const kind of ['chart','slider']){const d=fresh(),e=component(kind);e.min=10;e.max=20;d.pages[0].blocks.push(e);assert.doesNotThrow(()=>validate(d));}
+ const d=fresh(),e=component('joystick');e.min=10;e.max=20;d.pages[0].blocks.push(e);assert.throws(()=>validate(d));
+});

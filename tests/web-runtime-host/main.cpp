@@ -28,5 +28,24 @@ int main(){
  server.request("/api/network/setup",HTTP_POST,{{"ssid"," Hidden network "},{"password",String(std::string(64,'a'))}},a);assert(server.code==200&&WiFi.currentSsid==" Hidden network ");
  server.request("/api/network/setup",HTTP_POST,{{"ssid","OtherNetwork"},{"password",String(std::string(64,'z'))}},a);assert(server.code==400);
  fakeMillis+=2000;pinwayWebTick();for(unsigned i=0;i<PW_CLIENTS;i++)sessionToken();server.request("/api/session",HTTP_POST);assert(server.code==503);
- std::cout<<"PASS shared firmware state, typed allowlist, joystick ownership/release/expiry, one-shot hold, auth gate, async network setup and bounded clients\n";
+ // Rejection must not partially mutate a binding before validating its action.
+ precise=20;calls=0;assert(!PinwayWeb::command(4,3,20.5,0,0,String()));assert(precise==20&&calls==0);
+ assert(PinwayWeb::command(4,3,21,0,0,String()));assert(precise==21&&calls==1);
+ unsigned tinyField=0;for(unsigned i=0;i<PinwayWeb::fieldCount;i++)if(String(PinwayWeb::fieldName(i))=="tiny")tinyField=i;
+ assert(PinwayWeb::fieldValue(tinyField).toDouble()==tiny);
+ assert(PinwayWeb::numeric(1e-8).toDouble()==1e-8);assert(PinwayWeb::numeric(1.2345678901234567).toDouble()==1.2345678901234567);
+ assert(PinwayWeb::numeric(INFINITY)=="null");assert(PinwayWeb::numeric(NAN)=="null");
+ String ssid=PW_STA_SSID,password=PW_STA_PASSWORD;
+#if defined(ESP8266)
+ LittleFS.available=true;assert(saveNetwork("SavedNetwork","saved-password"));loadNetwork(ssid,password);assert(ssid=="SavedNetwork"&&password=="saved-password");
+ LittleFS.data["/pinway-wifi"]="pinway-wifi/2\nOldFirmwareSSID\nold-firmware-password\nOldSavedNetwork\nold-saved-password";
+ ssid=PW_STA_SSID;password=PW_STA_PASSWORD;loadNetwork(ssid,password);assert(ssid==PW_STA_SSID&&password==PW_STA_PASSWORD);
+ LittleFS.data["/pinway-wifi"]="LegacyNetwork\nlegacy-password";
+ ssid=PW_STA_SSID;password=PW_STA_PASSWORD;loadNetwork(ssid,password);assert(ssid==PW_STA_SSID);
+ ssid="";password="";loadNetwork(ssid,password);assert(ssid=="LegacyNetwork"&&password=="legacy-password");
+#else
+ assert(saveNetwork("SavedNetwork","saved-password"));loadNetwork(ssid,password);assert(ssid=="SavedNetwork"&&password=="saved-password");
+ Preferences::data["source"]="old-firmware-config";ssid=PW_STA_SSID;password=PW_STA_PASSWORD;loadNetwork(ssid,password);assert(ssid==PW_STA_SSID&&password==PW_STA_PASSWORD);
+#endif
+ std::cout<<"PASS shared firmware state, typed allowlist, joystick ownership/release/expiry, one-shot hold, auth gate, async network setup and bounded clients, atomic rejection, numeric precision and firmware network precedence\n";
 }

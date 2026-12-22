@@ -14,6 +14,7 @@ bool isButton(unsigned index);
 bool command(unsigned component,unsigned event,double value,double x,double y,const String& text);
 void disconnect(unsigned component);
 String quote(const String& value);
+String numeric(double value);
 }
 void pinwayWebSetup();
 void pinwayWebTick();

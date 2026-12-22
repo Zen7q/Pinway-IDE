@@ -3529,27 +3529,27 @@
   },
   "Скасувати · ⌘Z": {
     "uk": "Скасувати · ⌘Z",
-    "en": "Cancel · ⌘Z",
+    "en": "Undo · ⌘Z",
     "ru": "Отменить · ⌘Z",
-    "es": "Cancelar · ⌘Z",
-    "de": "Abbrechen · ⌘Z",
+    "es": "Deshacer · ⌘Z",
+    "de": "Rückgängig · ⌘Z",
     "fr": "Annuler · ⌘Z",
-    "pt": "Cancelar · ⌘Z",
-    "pl": "Anuluj · ⌘Z",
-    "zh-CN": "取消 · ⌘Z",
-    "ja": "キャンセル・⌘Z"
+    "pt": "Desfazer · ⌘Z",
+    "pl": "Cofnij · ⌘Z",
+    "zh-CN": "撤销 · ⌘Z",
+    "ja": "取り消す · ⌘Z"
   },
   "Повторити · ⇧⌘Z": {
     "uk": "Повторити · ⇧⌘Z",
-    "en": "Repeat · ⇧⌘Z",
+    "en": "Redo · ⇧⌘Z",
     "ru": "Повторить · ⇧⌘Z",
-    "es": "Repetir · ⇧⌘Z",
-    "de": "Wiederholen · ⇧⌘Z",
-    "fr": "Répéter · ⇧⌘Z",
-    "pt": "Repita · ⇧⌘Z",
-    "pl": "Powtórz · ⇧⌘Z",
-    "zh-CN": "重复·⇧⌘Z",
-    "ja": "繰り返し · ⇧⌘Z"
+    "es": "Rehacer · ⇧⌘Z",
+    "de": "Wiederherstellen · ⇧⌘Z",
+    "fr": "Rétablir · ⇧⌘Z",
+    "pt": "Refazer · ⇧⌘Z",
+    "pl": "Ponów · ⇧⌘Z",
+    "zh-CN": "重做 · ⇧⌘Z",
+    "ja": "やり直す · ⇧⌘Z"
   },
   "Редактор": {
     "uk": "Редактор",
@@ -3613,15 +3613,15 @@
   },
   "Вписати полотно": {
     "uk": "Вписати полотно",
-    "en": "Enter the canvas",
+    "en": "Fit to canvas",
     "ru": "Вписать холст",
-    "es": "Entra en el lienzo",
-    "de": "Betreten Sie die Leinwand",
-    "fr": "Entrez dans la toile",
-    "pt": "Entre na tela",
-    "pl": "Wejdź na płótno",
-    "zh-CN": "进入画布",
-    "ja": "キャンバスに入る"
+    "es": "Ajustar al lienzo",
+    "de": "Ansicht einpassen",
+    "fr": "Ajuster au canevas",
+    "pt": "Ajustar à tela",
+    "pl": "Dopasuj płótno",
+    "zh-CN": "适应画布",
+    "ja": "キャンバスに合わせる"
   },
   "Прив’язка до сітки": {
     "uk": "Прив’язка до сітки",
@@ -4933,15 +4933,15 @@
   },
   "Зробити стартовою": {
     "uk": "Зробити стартовою",
-    "en": "Make starter",
+    "en": "Set as start page",
     "ru": "Сделать стартовой",
-    "es": "hacer entrante",
-    "de": "Vorspeise zubereiten",
-    "fr": "Faire une entrée",
-    "pt": "Faça o starter",
-    "pl": "Zrób rozrusznik",
-    "zh-CN": "做开胃菜",
-    "ja": "スターターを作る"
+    "es": "Establecer como página inicial",
+    "de": "Als Startseite festlegen",
+    "fr": "Définir comme page de départ",
+    "pt": "Definir como página inicial",
+    "pl": "Ustaw jako stronę startową",
+    "zh-CN": "设为起始页面",
+    "ja": "開始ページに設定"
   },
   "Перемістити вище": {
     "uk": "Перемістити вище",
