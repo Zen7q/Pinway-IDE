@@ -29,6 +29,7 @@
     "@lezer/highlight": "1.2.5",
     "@tauri-apps/cli": "2.12.5",
     "codemirror": "6.0.2",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "jsdom": "26.1.0"
   }
 }

@@ -1,3 +1,4 @@
+import {translate} from '../i18n.mjs';
 import {bindSidebarResize} from '../workspace-panels';
 import {deviceDialog,personalDisplays} from './device-dialog.js';
 import {hardwareErrors,scenePlan,displaySize,displayPresets} from './hardware.mjs';
@@ -32,9 +33,22 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     try {if(dirty())localStorage.setItem(recoveryKey(),JSON.stringify({base,doc}));else localStorage.removeItem(recoveryKey());}
     catch {notice('Не вдалося записати резервну чернетку. Збережіть проєкт або експортуйте документ.');}
   }
+  let pointerActive=false,pendingRender=false;
+  const flushRender=()=>{pointerActive=false;if(!pendingRender)return;pendingRender=false;
+    const active=document.activeElement,key=root.contains(active)?active.dataset.field:null;
+    const selection=active&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;
+    const scroll=$('.dp-properties').scrollTop;render();
+    if(key){const input=[...root.querySelectorAll('[data-field]')].find(n=>n.dataset.field===key);input?.focus({preventScroll:true});if(selection)input?.setSelectionRange?.(...selection);$('.dp-properties').scrollTop=scroll;}
+  };
+  const requestRender=()=>{if(pointerActive)pendingRender=true;else render();};
+  root.addEventListener('pointerdown',()=>{pointerActive=true;},true);
+  root.addEventListener('click',()=>queueMicrotask(flushRender),true);
+  document.addEventListener('pointerup',()=>{if(pointerActive)setTimeout(flushRender,0);},true);
+  document.addEventListener('pointercancel',flushRender,true);
+  root.addEventListener('keydown',event=>{if(event.key==='Tab'&&event.target.matches('input,select')){pointerActive=true;setTimeout(flushRender,0);}},true);
   function changed(before) {
     if(before===snapshot())return;
-    history.push(before);while(history.length>100 || history.reduce((n,s)=>n+s.length,0)>24*1024*1024)history.shift();future=[];recover();onChange();render();
+    history.push(before);while(history.length>100 || history.reduce((n,s)=>n+s.length,0)>24*1024*1024)history.shift();future=[];recover();onChange();requestRender();
   }
   function edit(fn) {if(!ready||drag||generating)return;const before=snapshot();fn();changed(before);}
   async function refreshCode() {
@@ -48,11 +62,12 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     }
   }
   function resetValues() {values=Object.fromEntries(doc.variables.map(v=>[v.name,v.value]));gpioValues={};localValues={};}
-  function options(items,current) {return items.map(([v,label])=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(label)}</option>`).join('');}
+  function options(items,current,authored=false) {if(authored)items=items.map(([value,label])=>[value,label.replace(' · не знайдено',' · '+translate('не знайдено',document.documentElement.lang)).replace(' · лише читання',' · '+translate('лише читання',document.documentElement.lang))]);return items.map(([v,label])=>`<option ${authored&&v?'translate="no"':''} value="${esc(v)}" ${v===current?'selected':''}>${esc(label)}</option>`).join('');}
   function field(label,value,change,{type='text',min,max,step,choices,help}={}) {
     const row=document.createElement('label');row.className='dp-field';const text=document.createElement('span');text.textContent=label;row.append(text);
     const input=document.createElement(choices?'select':'input');input.setAttribute('aria-label',label);
-    if(choices)input.innerHTML=options(choices,value);else {input.type=type;if(type==='checkbox')input.checked=!!value;else input.value=value??'';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;if(step!==undefined)input.step=step;}
+    if(choices)input.innerHTML=options(choices,value,['Змінна Code','Перехід'].includes(label));else {input.type=type;if(type==='checkbox')input.checked=!!value;else input.value=value??'';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;if(step!==undefined)input.step=step;}
+    input.dataset.field=label+':'+[...$('.dp-properties').querySelectorAll('[data-field]')].filter(n=>n.dataset.field.startsWith(label+':')).length;
     row.append(input);if(help){const hint=document.createElement('small');hint.textContent=help;row.append(hint);}
     $('.dp-properties').append(row);
     input.onchange=()=>{const next=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;
@@ -67,7 +82,8 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
   function hardwareDialog(){return addDevice(doc.hardware);}
   function inspector() {
     $('.dp-properties').replaceChildren();const e=doc.hardware?selected():null,c=doc.canvas;
-    $('.dp-inspector-title').textContent=mode==='preview'?'Значення з Code':e?kinds[e.kind]:'Полотно';
+    $('.dp-inspector-title').setAttribute('translate',e&&mode!=='preview'?'no':'yes');
+    $('.dp-inspector-title').textContent=mode==='preview'?'Значення з Code':e?e.name:'Полотно';
     if(!ready)return;
     if(mode==='preview') {
       paragraph('Локальне превʼю. Початкові значення беруться з Code; зміни тут не надсилаються платі. Після прошивання прив’язаний touch-повзунок змінює цю змінну на ESP32.');
@@ -78,11 +94,11 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
       actionButton('Повернути початкові значення Code',()=>{resetValues();draw();inspector();});return;
     }
     if(e) {
-      field('Назва шару',e.name,v=>e.name=v.slice(0,100));
-      section(c.class==='character'?'ПОЗИЦІЯ · КОМІРКИ':'ПОЗИЦІЯ · ПІКСЕЛІ');
+      field('Назва',e.name,v=>e.name=v.slice(0,100));
+      section('Вигляд');
+      paragraph(c.class==='character'?'ПОЗИЦІЯ · КОМІРКИ':'ПОЗИЦІЯ · ПІКСЕЛІ');
       for(const [k,label] of [['x','X'],['y','Y'],['width','Ширина'],['height','Висота']])field(label,e[k],v=>e[k]=Math.round(v),{type:'number',min:k==='x'||k==='y'?-2048:1,max:2048,step:1});
       if(e.locked)paragraph('Шар заблоковано від переміщення, зміни розміру та видалення. Властивості можна редагувати.');
-      section('ВИГЛЯД');
       if(['text','button'].includes(e.kind))field('Текст',e.text,v=>e.text=v.slice(0,1000));
       if(c.class!=='character') {
         if(['text','button'].includes(e.kind)){field('Шрифт',e.font,v=>e.font=v,{choices:[['sans','Sans · Arial'],['mono','Mono · Courier'],['serif','Serif · Georgia']]});field('Розмір тексту',e.fontSize,v=>e.fontSize=v,{type:'number',min:6,max:160});}
@@ -91,29 +107,32 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
         if(['rectangle','button'].includes(e.kind))field('Заокруглення',e.radius,v=>e.radius=v,{type:'number',min:0,max:100});
       }
       if(e.kind==='image') {paragraph('PNG, JPEG або WebP, до 2 МБ і 1024×1024. У монохромному режимі — порогове перетворення у превʼю.');actionButton(e.image?'Замінити зображення':'Імпортувати зображення',()=>$('.dp-image-input').click());}
+      if(['text','button','progress','toggle','slider'].includes(e.kind))section('Дані');
       if(['slider','progress'].includes(e.kind)) {
-        field('Мінімум',e.min,v=>e.min=v,{type:'number',min:-100000,max:e.max-1});field('Максимум',e.max,v=>e.max=v,{type:'number',min:e.min+1,max:100000});field('Початкове значення',e.value,v=>e.value=v,{type:'number',min:e.min,max:e.max});
+        field('Мінімум',e.min,v=>e.min=v,{type:'number',min:-100000,max:e.max-1});field('Максимум',e.max,v=>e.max=v,{type:'number',min:e.min+1,max:100000});if(!e.binding)field('Початкове значення',e.value,v=>e.value=v,{type:'number',min:e.min,max:e.max});
       }
       if(['text','button','progress','toggle','slider'].includes(e.kind)) {
-        section('ПРИВ’ЯЗКА ДО ЗМІННОЇ');
-        field('Змінна',e.binding,v=>e.binding=v,{choices:[['','Без прив’язки'],...doc.variables.filter(v=>e.kind==='toggle'?v.type==='boolean'&&!v.readonly:e.kind==='slider'?v.type==='number'&&!v.readonly:e.kind==='progress'?v.type==='number':true).map(v=>[v.name,`${v.name} · ${v.source==='code'?'Code · '+v.cppType:'Code · '+v.type}${v.readonly?' · лише читання':''}`])]});
+        field('Змінна Code',e.binding,v=>e.binding=v,{choices:[['','Без прив’язки'],...(e.binding&&!doc.variables.some(v=>v.name===e.binding)?[[e.binding,e.binding+' · не знайдено']]:[]),...doc.variables.filter(v=>v.name===e.binding|| (e.kind==='toggle'?v.type==='boolean'&&!v.readonly:e.kind==='slider'?v.type==='number'&&!v.readonly:e.kind==='progress'?v.type==='number':true)).map(v=>[v.name,`${v.name} · ${v.source==='code'?'Code · '+v.cppType:'Code · '+v.type}${v.readonly?' · лише читання':''}`])]});
         if(e.binding&&['text','button'].includes(e.kind)) {field('Перед значенням',e.prefix,v=>e.prefix=v.slice(0,100));field('Після значення',e.suffix,v=>e.suffix=v.slice(0,100));field('Десяткові знаки',e.decimals,v=>e.decimals=v,{type:'number',min:0,max:6,step:1});}
         if(!compatible(doc,e))paragraph('Тип змінної несумісний. Виберіть іншу змінну.','dp-warning');
       }
       if(c.class!=='character'&&['button','toggle','slider','image','rectangle','text'].includes(e.kind)) {
-        section('ПОДІЯ ТА ДІЯ');
-        field('Активація',e.input,v=>e.input=v,{choices:[['none','Без дотику · показ значення'],['physical','Зв’язок із фізичною кнопкою'],...(c.touch?[['touch','Дотик']]:[])]});
-        if(e.input==='physical')paragraph('У превʼю клік моделює кнопку. Для фізичного екрана вибери «Дотик».');
-        field('Дія',e.action.type,v=>e.action={type:v,page:doc.pages[0].id,variable:doc.variables[0]?.name||'',value:doc.variables[0]?.value??0,pin:2,level:true},{choices:[['none','Без додаткової дії'],['navigate','Перейти на сторінку'],['set','Змінити змінну'],['gpio','GPIO HIGH / LOW'],['custom','Власний C++ · не виконується']]});
-        if(e.action.type==='navigate')field('Цільова сторінка',e.action.page,v=>e.action.page=v,{choices:doc.pages.map(p=>[p.id,p.name])});
+        section('Події');
+        field('Активація',e.input,v=>e.input=v,{choices:[['none','Без взаємодії'],['physical','Фізична кнопка · симуляція'],...(c.touch?[['touch','Дотик']]:[])]});
+        if(e.input==='physical')paragraph('Фізична кнопка тут лише симулюється. Для керування на платі потрібна підтримувана конфігурація дотику.');
+        if(e.action.type!=='navigate')field('Дія',e.action.type,v=>e.action={type:v,page:doc.pages[0].id,variable:doc.variables.find(v=>!v.readonly)?.name||'',value:doc.variables.find(v=>!v.readonly)?.value??0,pin:2,level:true},{choices:[['none','Без дії'],['set','Записати змінну'],['gpio','GPIO'],...(e.action.type==='custom'?[['custom','Власний C++ · не виконується']]:[])]});
+
         if(e.action.type==='set') {
-          field('Змінна дії',e.action.variable,v=>{e.action.variable=v;e.action.value=doc.variables.find(x=>x.name===v)?.value??0;},{choices:[['','Оберіть змінну'],...doc.variables.map(v=>[v.name,v.name])]});
-          const v=doc.variables.find(v=>v.name===e.action.variable);if(v)field('Задати значення',e.action.value,x=>e.action.value=x,{type:v.type==='number'?'number':v.type==='boolean'?'checkbox':'text'});
+          field('Змінна Code',e.action.variable,v=>{e.action.variable=v;e.action.value=doc.variables.find(x=>x.name===v)?.value??0;},{choices:[['','Оберіть змінну'],...(e.action.variable&&!doc.variables.some(v=>v.name===e.action.variable)?[[e.action.variable,e.action.variable+' · не знайдено']]:[]),...doc.variables.filter(v=>!v.readonly||v.name===e.action.variable).map(v=>[v.name,v.name+(v.readonly?' · лише читання':'')])]});
+          const v=doc.variables.find(v=>v.name===e.action.variable);if(v&&!v.readonly)field('Значення',e.action.value,x=>e.action.value=x,{type:v.type==='number'?'number':v.type==='boolean'?'checkbox':'text'});
         }
-        if(e.action.type==='gpio'){field('GPIO',e.action.pin,v=>e.action.pin=v,{type:'number',min:0,max:99,step:1});field('Рівень GPIO',e.action.mode==='toggle'?'toggle':e.action.level?'high':'low',v=>{e.action.mode=v==='toggle'?'toggle':'set';e.action.level=v==='high';},{choices:[['high','Встановити HIGH'],['low','Встановити LOW'],['toggle','Перемкнути HIGH ↔ LOW']]});paragraph('Допустимість піна та конфлікти з Build/Code ще не перевіряються.');}
-        if(e.action.type==='custom')paragraph('Arduino C++ не виконується в локальному превʼю. Генерація та прив’язка обробників — наступний етап.');
+        if(e.action.type==='gpio'){field('GPIO',e.action.pin,v=>e.action.pin=v,{type:'number',min:0,max:99,step:1});field('Рівень',e.action.mode==='toggle'?'toggle':e.action.level?'high':'low',v=>{e.action.mode=v==='toggle'?'toggle':'set';e.action.level=v==='high';},{choices:[['high','Встановити HIGH'],['low','Встановити LOW'],['toggle','Перемкнути HIGH ↔ LOW']]});paragraph('Допустимість піна та конфлікти з Build/Code ще не перевіряються.');}
+        if(e.action.type==='custom')paragraph('Власний C++ збережено в макеті, але ця дія не підтримується генерацією.');
+        section('Переходи');
+        if(['none','navigate'].includes(e.action.type))field('Перехід',e.action.type==='navigate'?e.action.page:'',v=>e.action=v?{type:'navigate',page:v}:{type:'none'},{choices:[['','Без переходу'],...(e.action.type==='navigate'&&!doc.pages.some(p=>p.id===e.action.page)?[[e.action.page,'Сторінку не знайдено']]:[]),...doc.pages.map(p=>[p.id,p.name])]});
+        else paragraph('Для переходу спочатку вибери «Без дії».');
       }
-      section('ШАР');
+      section('Шар');
       field('Приховати в редакторі',e.editorHidden,v=>e.editorHidden=v,{type:'checkbox',help:'Лише полотно редагування. Превʼю використовує окрему runtime-видимість.'});
       field('Видимий у превʼю / runtime',e.runtimeVisible,v=>e.runtimeVisible=v,{type:'checkbox'});
       field('Заблокувати шар',e.locked,v=>e.locked=v,{type:'checkbox'});
