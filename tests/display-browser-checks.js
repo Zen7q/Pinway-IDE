@@ -20,7 +20,7 @@ window.runDisplayChecks=async()=>{
  }finally {previewSvg.setPointerCapture=previewCapture;previewSvg.hasPointerCapture=previewHas;}
  const button=[...previewSvg.querySelectorAll('[data-element]')].find(e=>e.querySelector('text')?.textContent==='Увімкнути');button.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:24}));assert(document.querySelector('.dp-properties [aria-label=enabled]').checked,'preview button executes predefined local action');
  click('[data-do=edit]');click('[data-add=button]');const first=document.querySelector('.dp-layer-name');first.click();
- prop('Назва','Перехід');prop('Активація','physical');
+ prop('Назва','Перехід');prop('Спосіб активації','physical');
  press('c',{metaKey:true});click('[data-do=page-add]');press('v',{metaKey:true});assert(document.querySelectorAll('.dp-layer-row').length===1,'copy paste between pages');
  press('z',{metaKey:true});assert(document.querySelectorAll('.dp-layer-row').length===0,'undo paste');press('z',{metaKey:true,shiftKey:true});assert(document.querySelectorAll('.dp-layer-row').length===1,'redo paste');
  click('.dp-layer-name');prop('Заблокувати шар',true);const x=Number(document.querySelector('.dp-properties [aria-label=X]').value);press('ArrowRight');assert(Number(document.querySelector('.dp-properties [aria-label=X]').value)===x,'locked layer rejects movement');
@@ -39,7 +39,7 @@ window.runDisplayChecks=async()=>{
   assert(Number(document.querySelector('.dp-properties [aria-label="Ширина"]').value)===width+16,'resize handle changes element width');
  } finally {svg.setPointerCapture=capture;svg.hasPointerCapture=hasCapture;}
  prop('Приховати в редакторі',true);assert(!document.querySelector('.dp-screen [data-element]'),'editor hidden layer absent on edit canvas');click('[data-do=preview]');assert(!!document.querySelector('.dp-screen [data-element]'),'editor hidden layer remains in preview');
- click('[data-do=edit]');click('.dp-layer-name');prop('Приховати в редакторі',false);prop('Дія','none');const pages=[...document.querySelectorAll('.dp-page-list [data-page]')];prop('Перехід',pages[0].dataset.page);
+ click('[data-do=edit]');click('.dp-layer-name');prop('Приховати в редакторі',false);prop('Дія','navigate');const pages=[...document.querySelectorAll('.dp-page-list [data-page]')];prop('Цільова сторінка',pages[0].dataset.page);
  click('[data-do=map]');await wait(40);assert(document.querySelectorAll('.dp-map-card').length===2,'page map shows both pages');assert(document.querySelector('.dp-map-wires path[marker-end]'),'page map draws navigation connection');
  click('[data-do=preview]');document.querySelector('.dp-screen [data-element]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:22}));assert(document.querySelector('.dp-screen-caption').textContent.includes('Головна'),'preview navigates instantly');
  click('[data-do=edit]');click('[data-do=canvas]');prop('Ширина',100);assert(document.querySelector('.dp-message').textContent.includes('за межами'),'resolution change warns about bounds');

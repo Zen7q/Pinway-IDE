@@ -9778,5 +9778,41 @@
     "pl": "tylko do odczytu",
     "zh-CN": "只读",
     "ja": "読み取り専用"
+  },
+  "Взаємодія": {
+    "uk": "Взаємодія",
+    "en": "Interaction",
+    "ru": "Взаимодействие",
+    "es": "Interacción",
+    "de": "Interaktion",
+    "fr": "Interaction",
+    "pt": "Interação",
+    "pl": "Interakcja",
+    "zh-CN": "交互",
+    "ja": "インタラクション"
+  },
+  "Спосіб активації": {
+    "uk": "Спосіб активації",
+    "en": "Activation method",
+    "ru": "Способ активации",
+    "es": "Método de activación",
+    "de": "Aktivierungsart",
+    "fr": "Mode d’activation",
+    "pt": "Método de ativação",
+    "pl": "Sposób aktywacji",
+    "zh-CN": "激活方式",
+    "ja": "操作方法"
+  },
+  "Змінна для запису": {
+    "uk": "Змінна для запису",
+    "en": "Variable to write",
+    "ru": "Переменная для записи",
+    "es": "Variable a escribir",
+    "de": "Zu schreibende Variable",
+    "fr": "Variable à modifier",
+    "pt": "Variável a escrever",
+    "pl": "Zmienna do zapisu",
+    "zh-CN": "要写入的变量",
+    "ja": "書き込み先の変数"
   }
 }

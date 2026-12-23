@@ -34,8 +34,8 @@ For a complete setup workflow, see the [Waveshare guide](waveshare.md).
 
 ## Inspector
 
-Component properties follow the same terminology as Web: Appearance, Data, Events and Navigation, followed by layer visibility and locking. Position uses pixels or character cells for the selected physical display. Driver, wiring and canvas settings remain in Canvas parameters.
+Component properties follow the same terminology as Web: Appearance, Data and Interaction, followed by layer visibility and locking. Position uses pixels or character cells for the selected physical display. Driver, wiring and canvas settings remain in Canvas parameters.
 
 Code variable bindings retain missing or incompatible selections so they can be replaced deliberately. A bound component takes its initial value from Code; removing the binding restores its stored unbound value. Read-only variables are not offered for new write actions.
 
-Display currently stores one additional action per component. A page transition therefore replaces that additional action: choose No action before configuring navigation, or remove the transition before selecting a different action. Existing layout files keep the same format and actions. Legacy custom C++ actions remain visible in old layouts but are not supported by code generation. Physical-button activation in the local preview is a simulation; generated interaction requires a supported touch configuration.
+Interaction contains an activation method and one Action selector: No action, Write variable, GPIO or Navigate to page. Only the settings for the selected action appear. Data binds the component’s displayed or controlled value; Variable to write belongs to the separate activation action. Existing layout files keep the same format and actions. Legacy custom C++ actions remain visible in old layouts but are not supported by code generation. Physical-button activation in the local preview is a simulation; generated interaction requires a supported touch configuration.

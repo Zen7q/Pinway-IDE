@@ -22,16 +22,17 @@ test('Display inspector keeps legacy navigation and commits blur before the firs
  await api.setProject({root:'/test/Inspector'});api.activate(true);await new Promise(r=>setTimeout(r,10));
  const $=s=>document.querySelector(s),field=name=>$(`[data-field="${name}:0"]`),change=(name,value)=>{const input=field(name);assert.ok(input,name);input.value=value;input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));};
  $('.dp-layer-name').click();
- assert.deepEqual([...document.querySelectorAll('.dp-properties h3')].map(n=>n.textContent),['Вигляд','Дані','Події','Переходи','Шар']);
- assert.equal(field('Перехід').value,'second');assert.equal(field('Перехід').selectedOptions[0].getAttribute('translate'),'no');assert.equal(field('Дія'),null);
+ assert.deepEqual([...document.querySelectorAll('.dp-properties h3')].map(n=>n.textContent),['Вигляд','Дані','Взаємодія','Шар']);
+ assert.equal(field('Цільова сторінка').value,'second');assert.equal(field('Цільова сторінка').selectedOptions[0].getAttribute('translate'),'no');assert.equal(field('Дія').value,'navigate');
  change('Назва','Existing');await api.save();assert.deepEqual(saved.pages[0].elements[0].action,button.action);
- change('Перехід','');assert.equal(field('Дія').value,'none');change('Дія','gpio');assert.equal(field('Перехід'),null);assert.ok(field('GPIO'));
+ change('Дія','none');assert.equal(field('Цільова сторінка'),null);change('Дія','gpio');assert.equal(field('Цільова сторінка'),null);assert.ok(field('GPIO'));
+ change('Дія','navigate');assert.ok(field('Цільова сторінка'));change('Цільова сторінка','second');await api.save();assert.equal(saved.pages[0].elements[0].action.page,'second');
  change('Дія','none');assert.ok(![...field('Дія').options].some(o=>o.value==='custom'));
  const name=field('Назва');name.focus();name.value='Renamed';const add=$('[data-add=text]');add.dispatchEvent(new dom.window.Event('pointerdown',{bubbles:true}));name.dispatchEvent(new dom.window.Event('change',{bubbles:true}));add.click();await new Promise(r=>setTimeout(r,10));
  await api.save();assert.equal(saved.pages[0].elements.length,2);assert.equal(saved.pages[0].elements[0].name,'Renamed');assert.equal(saved.format,'pinway.display/1');
  for(const action of [{type:'custom',page:'',variable:'',value:1,pin:2,level:true},{type:'set',variable:'removed',value:23},{type:'gpio',pin:2,level:true,mode:'toggle'},{type:'set',variable:'locked',value:20}]){
   doc.pages[0].elements[0].action=clone(action);await api.setProject({root:'/test/Legacy-'+action.type+'-'+(action.variable||'')});$('.dp-layer-name').click();
-  if(action.type==='set'){assert.equal(document.querySelector('[data-field="Змінна Code:1"]').value,action.variable);if(action.variable==='locked')assert.equal(field('Значення'),null);}
+  if(action.type==='set'){assert.equal(document.querySelector('[data-field="Змінна для запису:0"]').value,action.variable);if(action.variable==='locked')assert.equal(field('Значення'),null);}
   if(action.type==='custom')assert.equal(field('Дія').value,'custom');
   change('Назва','Preserved');await api.save();assert.deepEqual(saved.pages[0].elements[0].action,action);
  }
