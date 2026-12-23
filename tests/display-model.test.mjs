@@ -119,7 +119,7 @@ test('Waveshare profiles validate pins and plan new multi-page projects without 
  const b=element('button',d);b.input='touch';b.action={type:'navigate',page:second.id};d.pages[0].elements=[b];
  const s=element('slider',d);Object.assign(s,{binding:'brightness',input:'touch',min:0,max:255});second.elements=[s];
  d.variables=[{name:'brightness',source:'code',cppType:'int',type:'number',value:190}];
- const plan=scenePlan(d);assert.equal(plan.mode,'variable');assert.equal(plan.pages[0].buttons[0].target,1);assert.equal(plan.pages[1].sliders.length,1);assert.equal(plan.initial,190);assert.equal(d.hardwarePreview,undefined);
+ const plan=scenePlan(d);assert.equal(plan.mode,'variable');assert.equal(plan.pages[0].buttons[0].release.target,1);assert.equal(plan.pages[1].sliders.length,1);assert.equal(plan.initial,190);assert.equal(d.hardwarePreview,undefined);
  const source=clone(d),png='data:image/png;base64,AAAA';
  d.hardwarePreview={target:'TouchLed169/RGB565',pin:-1,page:d.pages[0].id,source,frames:{off:png,on:png},dynamic:{name:'brightness',min:0,max:255,pages:[{id:d.pages[0].id,images:[png]},{id:second.id,images:Array(256).fill(png)}]}};
  validate(d);assert.equal(hardwareFrame(d,second.id,{}, {brightness:190}),png);

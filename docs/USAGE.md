@@ -55,7 +55,7 @@ Place components, connect their contacts and use Breadboard, Schematic or PCB vi
 
 ## Display
 
-Choose Pinway Display and install its package if prompted. Select and configure a physical display before adding interface elements. Display supports pages, layers, previews and bindings to supported global variables in the sketch.
+Choose Pinway Display and install its package if prompted. Select and configure a physical display before adding interface elements. Display supports pages, layers, previews and bindings to supported sketch variables. Supported local variables are shown with their function; **Prepare for panel** offers a confirmed Code change so their values can be shared with the panel. See the [Display catalog](display-catalog.md#inspector) for initialization changes and limits.
 
 Press **Generate code** in the Display sidebar. Pinway saves the layout, creates drivers and graphics in `src/pinway_display`, then opens the generated code in Pinway Code. Generation needs no USB connection, board toolchain or compilation. Command-S / Control-S still saves the project. Verify and Upload remain separate actions in Code.
 
@@ -88,3 +88,9 @@ On Home, use the **⋯** button beside a project (or right-click its row) to ope
 In Settings → About, choose **Update and restart**. Pinway prompts to save unsaved work, downloads and verifies the installer, then replaces and reopens the application on macOS. Run the application from a writable Applications folder, rather than directly from a disk image. Windows uses the installer’s passive update mode and restarts automatically; Windows may request installation permission. Linux continues to use the system package manager.
 
 Installed Build and Display tools persist across application versions. Existing versioned installations migrate automatically to shared storage. Workspace code updates with Pinway; unchanged display libraries are reused, and only missing or changed libraries are downloaded when Display opens. Projects and custom components stay in their existing locations. This updater becomes available after installing the first release that includes it; older versions still use their previous update procedure.
+
+### Local variables in Display and Web
+
+The Code variable list includes supported scalar globals and a separate **Local variables** list with function names and source lines. `setup() → disp` and `loop() → disp` are separate variables. **Prepare for panel** first shows the exact proposed Code changes. Confirmation creates persistent global storage and leaves the local name as a reference to it, so panel and firmware share the same value. Initialization then happens once at startup, rather than each function call. Cancel changes nothing; Code Undo can reverse preparation. Save follows the IDE’s global autosave setting. Complex declarations and initializers require manual preparation; unsupported declarations remain unavailable for automatic binding.
+
+In Display, **Interaction → Event** selects **Pressed**, **Released** or **Hold**. Each event has its own action. To make a momentary button, set Pressed to write `1` and Released to write `0` to the same Code variable. Hold runs once after its configurable threshold. The original action in older layouts is retained as Released. Data near the component name controls the displayed value; button Text supplies the caption when there is no display binding.

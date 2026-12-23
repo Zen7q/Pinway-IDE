@@ -1,3 +1,5 @@
+import {scanLocalVariables} from '../code/local-variables.mjs';
+import {appendLocalVariables} from '../code/local-variable-controls.js';
 import {bindSidebarResize,panelHeading} from '../workspace-panels';
 import {createWebSession} from './session.mjs';
 import {component,kinds,duplicatePage,removePage,issues,fonts,canonical,navigationKinds} from './model.mjs';
@@ -14,10 +16,10 @@ import {translate} from '../i18n.mjs';
 const t=text=>translate(text,document.documentElement.lang);
 const node=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text!==undefined)n.textContent=text;return n;};
 const button=(label,fn)=>{const b=node('button','',label);b.type='button';b.onclick=fn;return b;};
-export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSource,onNew,onOpen,board=()=>'',onChooseBoard=()=>{},onApplied=async()=>{}}){
+export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSource,onNew,onOpen,board=()=>'',onChooseBoard=()=>{},onPrepareVariable=async()=>null,onApplied=async()=>{}}){
  const root=node('main');root.id='web-editor';root.hidden=true;document.querySelector('.statusbar').before(root);
  const left=node('aside','pw-left pw-surface'),right=node('aside','pw-right pw-surface'),stage=node('section','pw-stage'),frame=node('div','pw-frame'),toolbar=node('nav','pw-toolbar workspace-toolbar'),message=node('div','pw-message'),panel=node('div'),properties=node('div','pw-properties');
- let active=false,pageId='',selected='',mode='edit',wide=false,zoom=null,mapScale=1,closeContext=()=>{},clipboard=null,symbols=[],discovered=[],values={},histories={},claims=[],transientIssues=[],scanTicket=0,primary='',applying=false,renderer=null,lastBytes=0,appliedSource='';
+ let active=false,pageId='',selected='',mode='edit',wide=false,zoom=null,mapScale=1,closeContext=()=>{},clipboard=null,codeLocals=[],symbols=[],discovered=[],values={},histories={},claims=[],transientIssues=[],scanTicket=0,primary='',applying=false,renderer=null,lastBytes=0,appliedSource='';
  // A field's blur can commit during pointerdown. Keep its clicked destination
  // alive until click completes; then rebuild and restore keyboard field focus.
  let pointerActive=false,renderPending=false;
@@ -121,7 +123,12 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
    }catch(e){warning.textContent=e.message;}
   });form.append(warning,cancel,submit);dialog.append(title,form);dialog.onclose=()=>dialog.remove();root.append(dialog);dialog.showModal();inputs.name.focus();
  }
- async function refreshCode(){try{const ticket=++scanTicket,owner=session.owner,source=await codeSource();const [display,circuit]=owner?await Promise.all([call('display',{op:'load',root:owner}),call('designer',{op:'projectLoad',root:owner})]):[null,null];if(ticket!==scanTicket||owner!==session.owner)return;const scanned=scanCodeSymbols(source);transientIssues=[];discovered=scanned.symbols;symbols=mergeSymbols(discovered,doc().symbols);claims=pinClaims(source,display,circuit,symbols);for(const s of symbols.filter(s=>s.kind!=='function'))if(!Object.hasOwn(values,s.name))values[s.name]=s.value;if(active)render();}catch(e){error(e);}}
+ async function refreshCode(){try{const ticket=++scanTicket,owner=session.owner,source=await codeSource();const [display,circuit]=owner?await Promise.all([call('display',{op:'load',root:owner}),call('designer',{op:'projectLoad',root:owner})]):[null,null];if(ticket!==scanTicket||owner!==session.owner)return;const scanned=scanCodeSymbols(source);transientIssues=[];discovered=scanned.symbols;codeLocals=scanLocalVariables(source);symbols=mergeSymbols(discovered,doc().symbols);claims=pinClaims(source,display,circuit,symbols);for(const s of symbols.filter(s=>s.kind!=='function'))if(!Object.hasOwn(values,s.name))values[s.name]=s.value;if(active)render();}catch(e){error(e);}}
+ function localControls(e){
+  const owner=session.owner,id=e?.id;
+  const locals=codeLocals.map(local=>({...local,bindingCompatible:!e||(e.kind==='toggle'?local.type==='boolean'&&!local.readonly:['slider','value'].includes(e.kind)?local.type==='number'&&(e.kind!=='slider'||!local.readonly):['input','select'].includes(e.kind)?local.type!=='boolean'&&!local.readonly:true)}));
+  appendLocalVariables(properties,locals,async local=>{try{const name=await onPrepareVariable(local);if(!name||session.owner!==owner)return;await refreshCode();if(id)edit(d=>{const item=d.pages.flatMap(p=>p.blocks).find(item=>item.id===id);if(item)item.binding=name;});}catch(e){error(e);}},{open:!symbols.some(s=>s.kind!=='function')});
+ }
  function event(e,name,value){
   // Preview values are kept in this workspace and never sent to the host.
   const result=previewEvent(e,name,value,values,symbols);values=result.values;
@@ -150,11 +157,14 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
   const inspectorTitle=right.querySelector('.workspace-panel-heading h2');inspectorTitle.setAttribute('translate',e?'no':'yes');inspectorTitle.firstChild.textContent=e?e.name:'Полотно';
   if(e){
    field('Назва',e.name,v=>changeElement('name',v));field('Текст',e.text,v=>changeElement('text',v));
+   properties.append(node('h3','pw-event-title','Дані'));
+   field('Змінна Code',e.binding,v=>changeElement('binding',v),{authoredOptions:true,options:[['','Без прив’язки'],...symbols.filter(s=>s.kind!=='function').map(s=>[s.name,s.name]),...(e.binding&&!symbols.some(s=>s.name===e.binding)?[[e.binding,e.binding+' · не знайдено']]:[])]});
+   if(['text','toggle','slider','input','select','value'].includes(e.kind))localControls(e);
+   properties.append(node('h3','pw-event-title','Вигляд'));
    if(!['text','button'].includes(e.kind))field('Компонування',e.layout,v=>changeElement('layout',v),{options:[['column','Колонка'],['row','Рядок']]});
    field('Блок',e.group||'',v=>changeElement('group',v),{authoredOptions:true,options:[['','Окремий компонент'],...(current().groups||[]).map(g=>[g.id,g.name])]});
    if((current().groups||[]).some(g=>g.id===e.group&&g.layout==='row'))field('Частка ширини',e.span,v=>changeElement('span',v),{type:'number'});
    field('Оновлення, мс (0 = загальне)',e.updateMs,v=>changeElement('updateMs',v),{type:'number'});
-   field('Змінна Code',e.binding,v=>changeElement('binding',v),{authoredOptions:true,options:[['','Без прив’язки'],...symbols.filter(s=>s.kind!=='function').map(s=>[s.name,s.name]),...(e.binding&&!symbols.some(s=>s.name===e.binding)?[[e.binding,e.binding+' · не знайдено']]:[])]});
    if(navigationKinds.includes(e.kind)||e.target)field('Перехід',e.target,v=>changeElement('target',v),{authoredOptions:true,options:[['','Без переходу'],...doc().pages.map(p=>[p.id,p.name])]});
    const numericFields=[...(['slider','chart','joystick'].includes(e.kind)?[['min','Мінімум'],['max','Максимум']]:[]),...(['slider','joystick'].includes(e.kind)?[['step','Крок']]:[]),...(e.kind==='joystick'?[['neutral','Нейтраль']]:[])];
    for(const [key,label]of numericFields)field(label,e[key],v=>changeElement(key,v),{type:'number'});
@@ -187,6 +197,7 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
    for(const [key,label]of [['background','Тло'],['surface','Блоки'],['text','Текст'],['accent','Акцент']])field(label,doc().theme[key],v=>edit(d=>{d.theme[key]=v;}),{type:'color'});
    field('Шрифт',doc().theme.font,v=>edit(d=>{d.theme.font=v;}),{options:Object.keys(fonts).map(k=>[k,k])});
    for(const [key,label]of [['spacing','Відступи'],['radius','Заокруглення'],['width','Ширина панелі']])field(label,doc().theme[key],v=>edit(d=>{d.theme[key]=v;}),{type:'number'});
+   localControls();
    properties.append(node('h3','pw-event-title','Мережа й доступ'));
    const net=doc().network,setNetwork=(key,value)=>edit(d=>{d.network[key]=value;});
    field('Режим Wi-Fi',net.mode,v=>setNetwork('mode',v),{options:[['ap','Власна мережа ESP'],['sta','Наявна Wi-Fi мережа']]});
@@ -216,5 +227,5 @@ export function mountWeb({call,preferences,onChange,onSave,onVisibility,codeSour
  setInterval(()=>{if(!active||mode!=='preview')return;const limit=capability(board()).history||120;for(const e of doc().pages.flatMap(p=>p.blocks).filter(e=>e.kind==='chart'))for(const s of e.series){const value=values[s.binding];if(typeof value==='number'){const samples=histories[s.binding]||=[];samples.push(value);if(samples.length>limit)samples.shift();}}renderer?.update?.(values,histories);},500);
  window.addEventListener('pinway:languagechange',()=>{if(active)render();});
  document.addEventListener('keydown',ev=>{if(!active||document.querySelector('dialog[open]')||ev.target.closest('input,select,textarea,[contenteditable=true],[role=menu]'))return;if(mode==='edit'&&selected&&['Delete','Backspace'].includes(ev.key)){ev.preventDefault();removeSelected();return;}if(!(ev.metaKey||ev.ctrlKey))return;const key=ev.key.toLowerCase();if(!['z','c','v','d'].includes(key))return;ev.preventDefault();if(key==='z')session.travel(!ev.shiftKey);if(key==='c')clipboard=element()||{type:'page',value:structuredClone(current())};if(key==='v')paste();if(key==='d')duplicateSelected();});
- return {get active(){return active;},get dirty(){return session.dirty;},async setProject(p){closeContext();zoom=null;primary=p?.primary||'';appliedSource='';lastBytes=0;transientIssues=[];await session.setProject(p);pageId=current().id;selected='';values={};histories={};await refreshCode();render();},refreshCode,applyCode,async beforeBuild(){await session.save();const state=await call('web',{op:'status',root:session.owner});if(!state.applied&&!doc().pages.some(p=>p.blocks.length))return true;if(state.applied&&state.board===board()&&canonical(state.source)===canonical(doc()))return true;message.textContent='Макет Web ще не застосовано до Code.';return applyCode();},async save(){if(session.owner){await session.save();render();}},discardChanges(){session.discardChanges();},activate(value){closeContext();active=value;root.hidden=!value;onVisibility(value);if(value){void refreshCode();render();stage.tabIndex=0;stage.focus();}},shortcut(){return false;},showMessage(text){message.textContent=text;}};
+ return {get active(){return active;},get dirty(){return session.dirty;},async setProject(p){closeContext();zoom=null;primary=p?.primary||'';appliedSource='';lastBytes=0;transientIssues=[];await session.setProject(p);pageId=current().id;selected='';codeLocals=[];values={};histories={};await refreshCode();render();},refreshCode,applyCode,async beforeBuild(){await session.save();const state=await call('web',{op:'status',root:session.owner});if(!state.applied&&!doc().pages.some(p=>p.blocks.length))return true;if(state.applied&&state.board===board()&&canonical(state.source)===canonical(doc()))return true;message.textContent='Макет Web ще не застосовано до Code.';return applyCode();},async save(){if(session.owner){await session.save();render();}},discardChanges(){session.discardChanges();},activate(value){closeContext();active=value;root.hidden=!value;onVisibility(value);if(value){void refreshCode();render();stage.tabIndex=0;stage.focus();}},shortcut(){return false;},showMessage(text){message.textContent=text;}};
 }

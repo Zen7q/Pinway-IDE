@@ -1,3 +1,4 @@
+import {actions,eventAction,holdDelay} from './interaction.mjs';
 import {hardwareErrors} from './hardware.mjs';
 export const clone = value => structuredClone(value);
 export const uid = () => crypto.randomUUID();
@@ -37,7 +38,13 @@ export function validate(doc) {
       if (!Object.hasOwn(fonts,e.font) || !/^#[\da-f]{6}$/i.test(e.color) || !/^#[\da-f]{6}$/i.test(e.fill)) fail('некоректне оформлення.');
       for (const k of ['editorHidden','runtimeVisible','locked']) if (typeof e[k] !== 'boolean') fail('некоректна видимість.');
       if (!['none','physical','touch'].includes(e.input) || !e.action || !['none','navigate','set','gpio','custom'].includes(e.action.type)) fail('некоректна дія.');
-      if (e.action.type === 'gpio' && (!Number.isInteger(e.action.pin) || e.action.pin < 0 || e.action.pin > 99 || typeof e.action.level !== 'boolean' || (e.action.mode !== undefined && !['set','toggle'].includes(e.action.mode)))) fail('некоректна дія GPIO.');
+      if(e.events!==undefined&&(!e.events||typeof e.events!=='object'||Array.isArray(e.events)||Object.keys(e.events).some(k=>!['press','release','hold'].includes(k))))fail('некоректні події.');
+      if(!Number.isInteger(holdDelay(e))||holdDelay(e)<200||holdDelay(e)>10000)fail('некоректна тривалість утримання.');
+      for(const {action:a} of actions(e)){
+      if(!a||!['none','navigate','set','gpio','custom'].includes(a.type))fail('некоректна дія.');
+      if(a.type==='set'&&(typeof a.variable!=='string'||!['number','boolean','string'].includes(typeof a.value)||(typeof a.value==='number'&&!Number.isFinite(a.value))))fail('некоректна дія запису.');
+      if (a.type === 'gpio' && (!Number.isInteger(a.pin) || a.pin < 0 || a.pin > 99 || typeof a.level !== 'boolean' || (a.mode !== undefined && !['set','toggle'].includes(a.mode)))) fail('некоректна дія GPIO.');
+      }
       if (e.image && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(e.image) || e.image.length > 2800000)) fail('некоректне зображення.');
     }
   }
@@ -74,11 +81,14 @@ export function issues(doc) {
       if (!v) add('змінної прив’язки немає');
       else if ((['slider','progress'].includes(e.kind) && v.type !== 'number') || (e.kind === 'toggle' && v.type !== 'boolean')) add('тип змінної несумісний з елементом');
     }
-    if (e.action.type === 'navigate' && !doc.pages.some(p => p.id === e.action.page)) add('сторінки переходу немає');
-    if (e.action.type === 'set') {
-      const v=vars.get(e.action.variable);
+    for(const {action:a} of actions(e)){
+    if (a.type === 'navigate' && !doc.pages.some(p => p.id === a.page)) add('сторінки переходу немає');
+    if (a.type === 'set') {
+      const v=vars.get(a.variable);
       if (!v) add('змінної дії немає');
-      else if (typeof e.action.value !== ({number:'number',boolean:'boolean',text:'string'}[v.type])) add('тип значення дії несумісний');
+      else if(v.readonly)add('змінна дії доступна лише для читання');
+      else if (typeof a.value !== ({number:'number',boolean:'boolean',text:'string'}[v.type])) add('тип значення дії несумісний');
+    }
     }
     if (e.input === 'touch' && (!doc.canvas.touch || doc.canvas.class === 'character')) add('дотик недоступний для цього полотна');
   }
@@ -97,13 +107,13 @@ export function compatible(doc,e) {
   const v=doc.variables.find(v=>v.name===e.binding);
   return !e.binding || !!v && (e.kind==='toggle' ? v.type==='boolean' : ['slider','progress'].includes(e.kind) ? v.type==='number' : true);
 }
-export function interact(doc,e,values,next,gpio={}) {
+export function interact(doc,e,values,next,gpio={},event=null) {
   const result={values:{...values},gpio:{...gpio},page:null,message:''};
   if (e.input === 'none' || (e.input === 'touch' && !doc.canvas.touch) || !e.runtimeVisible) return {...result,message:'Вкажіть явний зв’язок із фізичною кнопкою або дотиком у властивостях.'};
-  if (e.binding && compatible(doc,e) && ['toggle','slider'].includes(e.kind)) result.values[e.binding] = e.kind==='toggle' ? !Boolean(boundValue(doc,e,values)) : Math.max(e.min,Math.min(e.max,Number(next)));
-  const a=e.action;
+  if ((event===null||event==='press'||event==='move') && e.binding && !doc.variables.find(v=>v.name===e.binding)?.readonly && compatible(doc,e) && ['toggle','slider'].includes(e.kind)) result.values[e.binding] = e.kind==='toggle' ? !Boolean(boundValue(doc,e,values)) : Math.max(e.min,Math.min(e.max,Number(next)));
+  const a=event===null?e.action:eventAction(e,event);
   if (a.type==='navigate' && doc.pages.some(p=>p.id===a.page)) result.page=a.page;
-  if (a.type==='set') { const v=doc.variables.find(v=>v.name===a.variable);if(v&&typeof a.value===({number:'number',boolean:'boolean',text:'string'}[v.type]))result.values[v.name]=a.value; }
+  if (a.type==='set') { const v=doc.variables.find(v=>v.name===a.variable);if(v&&!v.readonly&&typeof a.value===({number:'number',boolean:'boolean',text:'string'}[v.type]))result.values[v.name]=a.value; }
   if(a.type==='gpio') {
     const level=a.mode==='toggle'?!Boolean(gpio[a.pin]):a.level;
     result.gpio[a.pin]=level;
@@ -127,14 +137,14 @@ export function duplicatePage(doc,id) {
   const index=doc.pages.findIndex(p=>p.id===id);
   if(index<0||doc.pages.length>=40)return null;
   const page=clone(doc.pages[index]),oldId=page.id;page.id=uid();page.name=(page.name+' · копія').slice(0,100);
-  for(const e of page.elements){e.id=uid();if(e.action.type==='navigate'&&e.action.page===oldId)e.action.page=page.id;}
+  for(const e of page.elements){e.id=uid();for(const {action:a} of actions(e))if(a.type==='navigate'&&a.page===oldId)a.page=page.id;}
   doc.pages.splice(index+1,0,page);return page.id;
 }
 export function removePage(doc,id) {
   const index=doc.pages.findIndex(p=>p.id===id);
   if(index<0||doc.pages.length===1)return null;
   doc.pages.splice(index,1);
-  for(const p of doc.pages)for(const e of p.elements)if(e.action.type==='navigate'&&e.action.page===id)e.action={type:'none'};
+  for(const p of doc.pages)for(const e of p.elements)for(const {action:a} of actions(e))if(a.type==='navigate'&&a.page===id)Object.assign(a,{type:'none'});
   return doc.pages[Math.min(index,doc.pages.length-1)].id;
 }
 export function movePage(doc,id,position) {

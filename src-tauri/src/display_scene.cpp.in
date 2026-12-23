@@ -20,7 +20,8 @@ uint16_t pixels[WIDTH*ROWS];
 bool ready=false,wasDown=false;
 int page=0,previousPage=-1,activeSlider=-1,activeButton=-1;
 int32_t previousValue=INT32_MIN;
-uint32_t lastPress=0;
+uint32_t pressedAt=0,lastTouchAt=0,lastLegacy=0;
+bool holdFired=false;
 void redraw(int32_t value){
  const auto& p=read_pages(page);const auto& frame=read_frames(p.frameFirst+value-(MINIMUM));
  for(int row=0;row<HEIGHT;row+=ROWS){
@@ -36,6 +37,15 @@ void redraw(int32_t value){
   displayPixelRows(pixels,row,min(ROWS,HEIGHT-row));
  }
 }
+void action(int kind,int32_t target){
+ if(kind==1)page=target;
+ else if(kind==2)pinwaySceneWrite(!pinwaySceneRead());
+ else if(kind==3||kind==4)pinwaySceneWrite(target);
+}
+void release(bool waitForUp=false,bool legacyEligible=false){
+ const int captured=activeButton;activeSlider=activeButton=-1;wasDown=waitForUp;
+ if(captured>=0){const auto b=read_buttons(captured);if(!b.legacy||legacyEligible){if(b.legacy)lastLegacy=millis();action(b.releaseKind,b.releaseTarget);}}
+}
 bool inside(int x,int y,int sx,int sy,int w,int h){return x>=sx&&y>=sy&&x<sx+w&&y<sy+h;}
 }
 void pinwayDisplaySetup(){
@@ -43,22 +53,24 @@ void pinwayDisplaySetup(){
 }
 void pinwayDisplayTick(){
  if(!ready)return;
- int x,y;bool down;
+ int x,y;bool down;const uint32_t now=millis();
  if(PinwayHardware::touchPosition(x,y,down)){
-  const auto& p=read_pages(page);
+  lastTouchAt=now;
   if(down&&!wasDown){
-   activeSlider=activeButton=-1;
-   for(uint32_t i=p.sliderFirst;i<p.sliderFirst+p.sliderCount;i++){const auto& s=read_sliders(i);if(inside(x,y,s.x,s.y,s.w,s.h))activeSlider=i;}
-   for(uint32_t i=p.buttonFirst;i<p.buttonFirst+p.buttonCount;i++){const auto& b=read_buttons(i);if(inside(x,y,b.x,b.y,b.w,b.h))activeButton=i;}
+   activeSlider=activeButton=-1;pressedAt=now;holdFired=false;
+   const auto p=read_pages(page);
+   for(uint32_t i=p.sliderFirst;i<p.sliderFirst+p.sliderCount;i++){const auto s=read_sliders(i);if(inside(x,y,s.x,s.y,s.w,s.h))activeSlider=i;}
+   for(uint32_t i=p.buttonFirst;i<p.buttonFirst+p.buttonCount;i++){const auto b=read_buttons(i);if(inside(x,y,b.x,b.y,b.w,b.h))activeButton=i;}
+   wasDown=true;
+   if(activeButton>=0){const auto b=read_buttons(activeButton);const int before=page;action(b.pressKind,b.pressTarget);if(page!=before)release(true);}
   }
-  if(down&&activeSlider>=0){const auto& s=read_sliders(activeSlider);double ratio=constrain(double(x-s.x)/double(max(1,s.w-1)),0.0,1.0);pinwaySceneWrite(lround(MINIMUM+ratio*(MAXIMUM-MINIMUM)));}
-  if(!down&&wasDown&&activeButton>=0){
-   const auto& b=read_buttons(activeButton);uint32_t now=millis();
-   if(inside(x,y,b.x,b.y,b.w,b.h)&&uint32_t(now-lastPress)>=250){lastPress=now;if(b.kind==1)page=b.target;else if(b.kind==2)pinwaySceneWrite(!pinwaySceneRead());else pinwaySceneWrite(b.target);}
-  }
-  if(!down)activeSlider=activeButton=-1;
-  wasDown=down;
+  if(down&&activeSlider>=0){const auto s=read_sliders(activeSlider);double ratio=constrain(double(x-s.x)/double(max(1,s.w-1)),0.0,1.0);pinwaySceneWrite(lround(MINIMUM+ratio*(MAXIMUM-MINIMUM)));}
+  if(!down&&wasDown){bool eligible=false;if(activeButton>=0){const auto b=read_buttons(activeButton);eligible=inside(x,y,b.x,b.y,b.w,b.h)&&uint32_t(now-lastLegacy)>=250;}release(false,eligible);}
  }
+ // A failed/stale touch read cannot leave a momentary output latched forever.
+ if(wasDown&&uint32_t(now-lastTouchAt)>=500)release();
+ if(wasDown&&activeButton>=0&&!holdFired){const auto b=read_buttons(activeButton);if(uint32_t(now-pressedAt)>=b.holdMs){holdFired=true;const int before=page;action(b.holdKind,b.holdTarget);if(page!=before)release(true);}}
+
  int32_t value=constrain(pinwaySceneRead(),MINIMUM,MAXIMUM);
  if(value!=previousValue||page!=previousPage){previousValue=value;previousPage=page;redraw(value);}
 }

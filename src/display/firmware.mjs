@@ -1,3 +1,4 @@
+import {actions} from './interaction.mjs';
 import {clone, validate} from './model.mjs';
 
 export function firmwareSource(doc) {
@@ -11,6 +12,7 @@ export function firmwareButton(doc) {
   if(c.class!=='color'||c.width!==240||c.height!==280||!c.touch||doc.pages.length!==1)
     throw Error('Цей дисплей підтримує одну touch-сторінку 240 × 280 без тестових змінних. Прошивання зупинено.');
   const all=doc.pages[0].elements.filter(e=>e.runtimeVisible);
+  if(all.some(e=>e.events&&actions(e).some(({event,action:a})=>event!=='release'&&a.type!=='none')))throw Error('Для окремих подій вибери й налаштуй фізичний дисплей у поточному редакторі.');
   if(all.some(e=>e.binding||!['none','gpio'].includes(e.action.type)||(['toggle','slider'].includes(e.kind))))
     throw Error('Для цього прикладу підтримуються статична графіка та одна touch-кнопка GPIO14. Прошивання зупинено.');
   const buttons=all.filter(e=>e.action.type==='gpio');
@@ -52,7 +54,7 @@ export function dynamicPlan(doc) {
   if(!Number.isInteger(variable.value)||variable.value<min||variable.value>max)
     throw Error(`Початкове значення ${variable.name} у Code має входити в діапазон ${min}…${max}.`);
   const visible=doc.pages[0].elements.filter(e=>e.runtimeVisible);
-  if(visible.some(e=>e.action.type!=='none'))throw Error('Для цього режиму прибери додаткові дії: повзунок уже записує значення у прив’язану змінну.');
+  if(visible.some(e=>actions(e).some(({action:a})=>a.type!=='none')))throw Error('Для цього режиму прибери додаткові дії: повзунок уже записує значення у прив’язану змінну.');
   const geometry=sliders.map(e=>({x:e.x,y:e.y,width:e.width,height:e.height}));
   if(geometry.some(e=>![e.x,e.y,e.width,e.height].every(Number.isInteger)||e.x<0||e.y<0||e.width<1||e.height<1||e.x+e.width>240||e.y+e.height>280))throw Error('Повзунок має бути всередині екрана.');
   return {name:variable.name,cppType:variable.cppType,min,max,initial:variable.value,sliders:geometry};

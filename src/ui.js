@@ -1,10 +1,11 @@
+import {prepareVariableDialog} from './code/prepare-variable.js';
 import {applyLanguage} from './i18n-dom';
 import {validLanguage} from './i18n.mjs';
 import {bindSidebarResize,refreshSidebarWidth,panelHeading} from './workspace-panels';
 import { basicSetup } from 'codemirror';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
-import { indentWithTab } from '@codemirror/commands';
+import { indentWithTab, isolateHistory } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
 import { autocompletion, completeFromList } from '@codemirror/autocomplete';
 import { setDiagnostics, lintGutter } from '@codemirror/lint';
@@ -1442,6 +1443,16 @@ const designerOptions = { call, settings: () => $('settings-view').click(), proj
   closeMenus();
 } };
 const displayOptions = { call, onGenerate:generateDisplayCode, preferences: () => preferences,
+  async onPrepareVariable(entry){
+    const owner=project,file=owner?.primary;if(!file)return null;
+    const source=files.get(file)?.state.sliceDoc()??await call('read',file);
+    return await prepareVariableDialog({source,entry,commit:async plan=>{
+      if(project!==owner)throw Error('Проєкт змінився перед підготовкою змінної.');
+      await openFile(file);
+      if(project!==owner||activeFile!==file||editor.state.sliceDoc()!==plan.before)throw Error('Code змінився. Відкрий перегляд змін знову.');
+      editor.dispatch({changes:{from:0,to:editor.state.doc.length,insert:plan.after},annotations:isolateHistory.of("full")});
+    }});
+  },
   async codeSource() {
     if(!project)return '';
     return files.get(project.primary)?.state.sliceDoc() ?? await call('read',project.primary);

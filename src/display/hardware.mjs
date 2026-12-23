@@ -1,3 +1,4 @@
+import {actions,holdDelay} from './interaction.mjs';
 export const wavePins={LCD_MOSI:23,LCD_CLK:18,LCD_CS:27,LCD_DC:26,LCD_RST:25,LCD_BL:32,TOUCH_SDA:21,TOUCH_SCL:22,TOUCH_RST:33,TOUCH_IRQ:13};
 export const pinLabels={LCD_MOSI:'LCD_DIN · дані SPI',LCD_CLK:'LCD_CLK · такт SPI',LCD_CS:'LCD_CS',LCD_DC:'LCD_DC',LCD_RST:'LCD_RST',LCD_BL:'LCD_BL · підсвітка',TOUCH_SDA:'TP_SDA · I²C',TOUCH_SCL:'TP_SCL · I²C',TOUCH_RST:'TP_RST',TOUCH_IRQ:'TP_IRQ'};
 export const controllers={ST7789:[240,320],ST7735S:[132,162],ILI9341:[240,320],GC9A01:[240,240]};
@@ -36,17 +37,17 @@ export function scenePlan(doc){
  const errors=hardwareErrors(doc.hardware);if(errors.length)throw Error(errors.join('\n'));
  const size=displaySize(doc.hardware);if(doc.canvas.width!==size.width||doc.canvas.height!==size.height||doc.canvas.class!=='color'||doc.canvas.touch!==size.touch)throw Error(`Полотно має відповідати дисплею: ${size.width} × ${size.height}, ${size.touch?'з тачем':'без тачу'}.`);
  const visible=doc.pages.flatMap(p=>p.elements.filter(e=>e.runtimeVisible));
- const names=[...new Set(visible.filter(e=>e.binding).map(e=>e.binding))];
+ const names=[...new Set(visible.flatMap(e=>[e.binding,...actions(e).filter(({action:a})=>a.type==='set').map(({action:a})=>a.variable)]).filter(Boolean))];
  if(names.length>1)throw Error('У цій версії апаратного адаптера можна прив’язати одну змінну Code на екранах.');
  const variable=names.length?doc.variables.find(v=>v.name===names[0]):null;
  if(names.length&&(!variable||variable.source!=='code'||variable.type!=='number'))throw Error('Для фізичного дисплея вибери числову змінну з Code.');
  const sliders=visible.filter(e=>e.kind==='slider');
  if(sliders.length&&!size.touch)throw Error('Для повзунка налаштуй контролер тачу дисплея.');
- for(const s of sliders)if(s.binding!==variable?.name||s.input!=='touch'||s.action.type!=='none'||variable.readonly)throw Error('Повзунок: прив’яжи змінну Code, вибери «Дотик» та «Без додаткової дії».');
- for(const e of visible)if(e.binding&&!['text','slider','progress'].includes(e.kind))throw Error('Для змінної Code підтримуються текст, повзунок та індикатор.');
- const gpios=visible.filter(e=>e.action.type==='gpio');
+ for(const s of sliders)if(s.binding!==variable?.name||s.input!=='touch'||actions(s).some(({action:a})=>a.type!=='none')||variable.readonly)throw Error('Повзунок: прив’яжи змінну Code, вибери «Дотик» та «Без додаткової дії».');
+ for(const e of visible)if(e.binding&&!['text','button','slider','progress'].includes(e.kind))throw Error('Для змінної Code підтримуються текст, кнопка, повзунок та індикатор.');
+ const gpios=visible.flatMap(e=>actions(e).map(x=>x.action)).filter(a=>a.type==='gpio');
  if(variable&&gpios.length)throw Error('Використовуй або змінну Code, або GPIO-кнопки на цьому дисплеї.');
- const gpioPins=[...new Set(gpios.map(e=>e.action.pin))];
+ const gpioPins=[...new Set(gpios.map(a=>a.pin))];
  if(gpioPins.length>1)throw Error('GPIO-кнопки можуть керувати одним виходом за раз.');
  if(gpioPins.some(pin=>!Number.isInteger(pin)||pin<0||pin>99||pinKeys(doc.hardware).some(k=>doc.hardware.pins[k]===pin)))throw Error('GPIO кнопки недоступний або зайнятий дисплеєм.');
  const mode=variable?'variable':gpios.length?'gpio':'static';
@@ -58,15 +59,24 @@ export function scenePlan(doc){
  const pages=doc.pages.map(p=>{
   const elements=p.elements.filter(e=>e.runtimeVisible),buttons=[];
   for(const e of elements){
-   if(['none','navigate','gpio'].includes(e.action.type)===false)throw Error(`«${e.name}»: ця апаратна дія ще не підтримується.`);
-   if(e.action.type==='none')continue;
+   const events=actions(e);
+   if(events.every(({action:a})=>a.type==='none'))continue;
    if(!size.touch)throw Error('Цей дисплей не має налаштованого тачу.');
    if(e.input!=='touch')throw Error(`«${e.name}»: вибери активацію «Дотик».`);
-   const a=e.action;
-   if(a.type==='navigate'){const target=doc.pages.findIndex(p=>p.id===a.page);if(target<0)throw Error('Сторінку переходу видалено.');buttons.push({...bounds(e),kind:1,target});}
-   else buttons.push({...bounds(e),kind:a.mode==='toggle'?2:3,target:a.level?1:0});
+   const button={...bounds(e),holdMs:holdDelay(e),legacy:e.events===undefined};
+   for(const {event,action:a} of events){
+    let kind=0,target=0;
+    if(a.type==='navigate'){kind=1;target=doc.pages.findIndex(p=>p.id===a.page);if(target<0)throw Error('Сторінку переходу видалено.');}
+    else if(a.type==='gpio'){kind=a.mode==='toggle'?2:3;target=a.level?1:0;}
+    else if(a.type==='set'){
+     if(!variable||variable.readonly||a.variable!==variable.name||!Number.isInteger(a.value)||a.value<min||a.value>max)throw Error(`«${e.name}»: для запису потрібна доступна числова змінна Code та ціле значення ${min}…${max}.`);
+     kind=4;target=a.value;
+    }else if(a.type!=='none')throw Error(`«${e.name}»: ця апаратна дія ще не підтримується.`);
+    button[event]={kind,target};
+   }
+   buttons.push(button);
   }
-  return {id:p.id,sliders:elements.filter(e=>e.kind==='slider').map(bounds),buttons,dynamic:elements.some(e=>!!e.binding||e.action.type==='gpio')};
+  return {id:p.id,sliders:elements.filter(e=>e.kind==='slider').map(bounds),buttons,dynamic:elements.some(e=>!!e.binding||actions(e).some(({action:a})=>a.type==='gpio'))};
  });
  return {width:size.width,height:size.height,mode,variable,min,max,initial,gpio:gpioPins[0]??-1,pages};
 }

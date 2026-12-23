@@ -1,3 +1,6 @@
+import {actions,eventAction,setEventAction,holdDelay} from './interaction.mjs';
+import {scanLocalVariables} from '../code/local-variables.mjs';
+import {appendLocalVariables} from '../code/local-variable-controls.js';
 import {translate} from '../i18n.mjs';
 import {bindSidebarResize} from '../workspace-panels';
 import {deviceDialog,personalDisplays} from './device-dialog.js';
@@ -9,7 +12,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const paths={select:'m4 3 13 9-7 1-3 7Z',undo:'m8 4-5 5 5 5M3 9h10a6 6 0 0 1 6 6',redo:'m16 4 5 5-5 5M21 9H11a6 6 0 0 0-6 6',plus:'M12 5v14M5 12h14',minus:'M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7M14 10v7',copy:'M9 8h11v13H9ZM5 16H3V3h12v2',up:'m6 14 6-6 6 6',down:'m6 10 6 6 6-6',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',lock:'M6 10h12v11H6ZM8 10V6a4 4 0 0 1 8 0v4',grid:'M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18',save:'M4 3h13l3 3v15H4ZM8 3v6h8V3M8 21v-7h8v7',image:'M3 3h18v18H3ZM3 17l6-6 5 5 3-3 4 4M17 7h.01',export:'M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7',fit:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'};
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]||paths.select}"/></svg>`;
 const btn=(action,label,glyph,extra='')=>`<button type="button" data-do="${action}" title="${esc(label)}" aria-label="${esc(label)}" ${extra}>${glyph?icon(glyph):esc(label)}</button>`;
-export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew,onOpen,preferences,codeSource=async()=>''}) {
+export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew,onOpen,preferences,codeSource=async()=>'',onPrepareVariable=async()=>null}) {
   const root=document.createElement('main');root.id='display-editor';root.hidden=true;
   root.innerHTML=`<aside class="dp-panel dp-left"><header><div><span class="dp-eyebrow">PINWAY</span><h2>Display <span class="dp-beta">EDITOR</span></h2></div><button type="button" class="dp-generate" data-do="generate">${icon('export')}<span>Generate code</span></button></header><section class="dp-add"><h3>ДОДАТИ ЕЛЕМЕНТ</h3><div class="dp-palette"></div></section><section class="dp-pages"><h3>СТОРІНКИ ${btn('page-add','Додати сторінку','plus')}</h3><div class="dp-page-list"></div></section><section class="dp-layers"><h3>ШАРИ <span id="dp-layer-count"></span></h3><div class="dp-layer-list"></div></section><footer><span class="dp-dot"></span><span class="dp-save-state">Відкрийте проєкт</span></footer></aside>
     <nav class="dp-toolbar workspace-toolbar" aria-label="Інструменти Display"><div>${btn('undo','Скасувати · ⌘Z','undo')}${btn('redo','Повторити · ⇧⌘Z','redo')}</div><i></i><div class="dp-modes">${btn('edit','Редактор')}${btn('preview','Превʼю')}${btn('map','Мапа')}</div><i></i><div>${btn('zoom-out','Зменшити','minus')}<button data-do="zoom-reset" class="dp-zoom">100%</button>${btn('zoom-in','Збільшити','plus')}${btn('fit','Вписати полотно','fit')}</div><i></i>${btn('grid','Прив’язка до сітки','grid')}</nav>
@@ -19,8 +22,8 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
   document.querySelector('.statusbar').before(root);
   const sash=document.createElement('div');sash.className='dp-sidebar-sash';sash.setAttribute('aria-label','Ширина бічної панелі Display');sash.setAttribute('aria-controls','display-editor');root.append(sash);bindSidebarResize(sash);
   const $=s=>root.querySelector(s),screen=$('.dp-screen'),stage=$('.dp-stage');
-  let pageMenu=null,generating=false;
-  let codeTicket=0;
+  let pageMenu=null,generating=false,interactionEvent='release';
+  let codeTicket=0,codeLocals=[];
   let doc=fresh(),owner=null,enabled=false,ready=false,visited=false,pageId=doc.pages[0].id,selection='',mode='edit',scale=1,history=[],future=[],clipboard=null,drag=null,values={},gpioValues={},localValues={},base=null,saved='',loading=0,saving=Promise.resolve(),guides=[],recoveryWarning='';
   const page=()=>doc.pages.find(p=>p.id===pageId)||doc.pages[0];
   const selected=()=>page().elements.find(e=>e.id===selection);
@@ -54,12 +57,20 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
   async function refreshCode() {
     if(!owner||!ready)return;
     const ticket=++codeTicket,projectOwner=owner;
-    const scan=scanCodeVariables(await codeSource());
+    const source=await codeSource(),scan=scanCodeVariables(source),locals=scanLocalVariables(source);
     if(ticket!==codeTicket||owner!==projectOwner||!ready)return;
+    const localChanged=canonical(codeLocals)!==canonical(locals);codeLocals=locals;
     const next=scan.variables;
     if(canonical(next)!==canonical(doc.variables)) {
       doc.variables=next;resetValues();recover();onChange();render();
-    }
+    }else if(localChanged)render();
+  }
+  function localControls(e){
+    const projectOwner=owner,id=e?.id;
+    const locals=codeLocals.map(local=>({...local,bindingCompatible:!e|| (e.kind==='toggle'?local.type==='boolean'&&!local.readonly:e.kind==='slider'?local.type==='number'&&!local.readonly:e.kind==='progress'?local.type==='number':true)}));
+    appendLocalVariables($('.dp-properties'),locals,async local=>{
+      try{const name=await onPrepareVariable(local);if(!name||owner!==projectOwner)return;await refreshCode();if(id)edit(()=>{const item=doc.pages.flatMap(p=>p.elements).find(item=>item.id===id);if(item)item.binding=name;});}catch(error){notice(error.message);}
+    },{open:!doc.variables.length});
   }
   function resetValues() {values=Object.fromEntries(doc.variables.map(v=>[v.name,v.value]));gpioValues={};localValues={};}
   function options(items,current,authored=false) {if(authored)items=items.map(([value,label])=>[value,label.replace(' · не знайдено',' · '+translate('не знайдено',document.documentElement.lang)).replace(' · лише читання',' · '+translate('лише читання',document.documentElement.lang))]);return items.map(([v,label])=>`<option ${authored&&v?'translate="no"':''} value="${esc(v)}" ${v===current?'selected':''}>${esc(label)}</option>`).join('');}
@@ -71,7 +82,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     row.append(input);if(help){const hint=document.createElement('small');hint.textContent=help;row.append(hint);}
     $('.dp-properties').append(row);
     input.onchange=()=>{const next=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;
-      if(type==='number'&&(!Number.isFinite(next)||(min!==undefined&&next<min)||(max!==undefined&&next>max))) {notice('Введіть число в межах зазначеного діапазону.');inspector();return;}
+      if(type==='number'&&(!Number.isFinite(next)||(step>=1&&!Number.isInteger(next))||(min!==undefined&&next<min)||(max!==undefined&&next>max))) {notice('Введіть число в межах зазначеного діапазону.');inspector();return;}
       edit(()=>change(next));};return input;
   }
   function section(label) {const h=document.createElement('h3');h.textContent=label;$('.dp-properties').append(h);}
@@ -88,18 +99,29 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     if(mode==='preview') {
       paragraph('Локальне превʼю. Початкові значення беруться з Code; зміни тут не надсилаються платі. Після прошивання прив’язаний touch-повзунок змінює цю змінну на ESP32.');
       for(const v of doc.variables.filter(v=>v.source==='code'))paragraph(`${v.name}: ${values[v.name]??v.value}`);
-      const pins=[...new Set(doc.pages.flatMap(p=>p.elements).filter(e=>e.action.type==='gpio').map(e=>e.action.pin))].sort((a,b)=>a-b);
+      const pins=[...new Set(doc.pages.flatMap(p=>p.elements).flatMap(e=>actions(e).map(x=>x.action)).filter(a=>a.type==='gpio').map(a=>a.pin))].sort((a,b)=>a-b);
       if(pins.length){section('СТАН GPIO · ПРЕВʼЮ');for(const pin of pins)paragraph(`GPIO ${pin}: ${gpioValues[pin]?'HIGH':'LOW'}`);}
       if(!doc.variables.length&&!pins.length)paragraph('Створи глобальну змінну в Code, наприклад int brightness = 20; — вона з’явиться тут автоматично.');
       actionButton('Повернути початкові значення Code',()=>{resetValues();draw();inspector();});return;
     }
     if(e) {
       field('Назва',e.name,v=>e.name=v.slice(0,100));
+      if(['text','button'].includes(e.kind))field('Текст',e.text,v=>e.text=v.slice(0,1000));
+      if(['text','button','progress','toggle','slider'].includes(e.kind))section('Дані');
+      if(['slider','progress'].includes(e.kind)) {
+        field('Мінімум',e.min,v=>e.min=v,{type:'number',min:-100000,max:e.max-1});field('Максимум',e.max,v=>e.max=v,{type:'number',min:e.min+1,max:100000});if(!e.binding)field('Початкове значення',e.value,v=>e.value=v,{type:'number',min:e.min,max:e.max});
+      }
+      if(['text','button','progress','toggle','slider'].includes(e.kind)) {
+        field('Змінна Code',e.binding,v=>e.binding=v,{choices:[['','Без прив’язки'],...(e.binding&&!doc.variables.some(v=>v.name===e.binding)?[[e.binding,e.binding+' · не знайдено']]:[]),...doc.variables.filter(v=>v.name===e.binding|| (e.kind==='toggle'?v.type==='boolean'&&!v.readonly:e.kind==='slider'?v.type==='number'&&!v.readonly:e.kind==='progress'?v.type==='number':true)).map(v=>[v.name,`${v.name} · ${v.source==='code'?'Code · '+v.cppType:'Code · '+v.type}${v.readonly?' · лише читання':''}`])]});
+        if(['text','button'].includes(e.kind))paragraph('Без прив’язки показується текст вище. З прив’язкою — поточне значення змінної Code.');
+        localControls(e);
+        if(e.binding&&['text','button'].includes(e.kind)) {field('Перед значенням',e.prefix,v=>e.prefix=v.slice(0,100));field('Після значення',e.suffix,v=>e.suffix=v.slice(0,100));field('Десяткові знаки',e.decimals,v=>e.decimals=v,{type:'number',min:0,max:6,step:1});}
+        if(!compatible(doc,e))paragraph('Тип змінної несумісний. Виберіть іншу змінну.','dp-warning');
+      }
       section('Вигляд');
       paragraph(c.class==='character'?'ПОЗИЦІЯ · КОМІРКИ':'ПОЗИЦІЯ · ПІКСЕЛІ');
       for(const [k,label] of [['x','X'],['y','Y'],['width','Ширина'],['height','Висота']])field(label,e[k],v=>e[k]=Math.round(v),{type:'number',min:k==='x'||k==='y'?-2048:1,max:2048,step:1});
       if(e.locked)paragraph('Шар заблоковано від переміщення, зміни розміру та видалення. Властивості можна редагувати.');
-      if(['text','button'].includes(e.kind))field('Текст',e.text,v=>e.text=v.slice(0,1000));
       if(c.class!=='character') {
         if(['text','button'].includes(e.kind)){field('Шрифт',e.font,v=>e.font=v,{choices:[['sans','Sans · Arial'],['mono','Mono · Courier'],['serif','Serif · Georgia']]});field('Розмір тексту',e.fontSize,v=>e.fontSize=v,{type:'number',min:6,max:160});}
         field('Колір',e.color,v=>e.color=v,{type:'color'});
@@ -107,28 +129,25 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
         if(['rectangle','button'].includes(e.kind))field('Заокруглення',e.radius,v=>e.radius=v,{type:'number',min:0,max:100});
       }
       if(e.kind==='image') {paragraph('PNG, JPEG або WebP, до 2 МБ і 1024×1024. У монохромному режимі — порогове перетворення у превʼю.');actionButton(e.image?'Замінити зображення':'Імпортувати зображення',()=>$('.dp-image-input').click());}
-      if(['text','button','progress','toggle','slider'].includes(e.kind))section('Дані');
-      if(['slider','progress'].includes(e.kind)) {
-        field('Мінімум',e.min,v=>e.min=v,{type:'number',min:-100000,max:e.max-1});field('Максимум',e.max,v=>e.max=v,{type:'number',min:e.min+1,max:100000});if(!e.binding)field('Початкове значення',e.value,v=>e.value=v,{type:'number',min:e.min,max:e.max});
-      }
-      if(['text','button','progress','toggle','slider'].includes(e.kind)) {
-        field('Змінна Code',e.binding,v=>e.binding=v,{choices:[['','Без прив’язки'],...(e.binding&&!doc.variables.some(v=>v.name===e.binding)?[[e.binding,e.binding+' · не знайдено']]:[]),...doc.variables.filter(v=>v.name===e.binding|| (e.kind==='toggle'?v.type==='boolean'&&!v.readonly:e.kind==='slider'?v.type==='number'&&!v.readonly:e.kind==='progress'?v.type==='number':true)).map(v=>[v.name,`${v.name} · ${v.source==='code'?'Code · '+v.cppType:'Code · '+v.type}${v.readonly?' · лише читання':''}`])]});
-        if(e.binding&&['text','button'].includes(e.kind)) {field('Перед значенням',e.prefix,v=>e.prefix=v.slice(0,100));field('Після значення',e.suffix,v=>e.suffix=v.slice(0,100));field('Десяткові знаки',e.decimals,v=>e.decimals=v,{type:'number',min:0,max:6,step:1});}
-        if(!compatible(doc,e))paragraph('Тип змінної несумісний. Виберіть іншу змінну.','dp-warning');
-      }
       if(c.class!=='character'&&['button','toggle','slider','image','rectangle','text'].includes(e.kind)) {
         section('Взаємодія');
         field('Спосіб активації',e.input,v=>e.input=v,{choices:[['none','Без взаємодії'],['physical','Фізична кнопка · симуляція'],...(c.touch?[['touch','Дотик']]:[])]});
         if(e.input==='physical')paragraph('Фізична кнопка тут лише симулюється. Для керування на платі потрібна підтримувана конфігурація дотику.');
-        field('Дія',e.action.type,v=>e.action={type:v,page:doc.pages[0].id,variable:doc.variables.find(v=>!v.readonly)?.name||'',value:doc.variables.find(v=>!v.readonly)?.value??0,pin:2,level:true},{choices:[['none','Без дії'],['set','Записати змінну'],['gpio','GPIO'],['navigate','Перейти на сторінку'],...(e.action.type==='custom'?[['custom','Власний C++ · не виконується']]:[])]});
+        const eventSelect=field('Подія',interactionEvent,()=>{},{choices:[['press','Натиснуто'],['release','Відпущено'],['hold','Утримання']]});
+        eventSelect.onchange=()=>{interactionEvent=eventSelect.value;requestRender();};
+        if(interactionEvent==='hold')field('Поріг утримання · мс',holdDelay(e),v=>e.holdMs=v,{type:'number',min:200,max:10000,step:50});
+        const a=eventAction(e,interactionEvent);
+        field('Дія',a.type,v=>setEventAction(e,interactionEvent,{type:v,page:doc.pages[0].id,variable:doc.variables.find(v=>!v.readonly)?.name||'',value:doc.variables.find(v=>!v.readonly)?.value??0,pin:2,level:true}),{choices:[['none','Без дії'],['set','Записати змінну'],['gpio','GPIO'],['navigate','Перейти на сторінку'],...(a.type==='custom'?[['custom','Власний C++ · не виконується']]:[])]});
 
-        if(e.action.type==='set') {
-          field('Змінна для запису',e.action.variable,v=>{e.action.variable=v;e.action.value=doc.variables.find(x=>x.name===v)?.value??0;},{choices:[['','Оберіть змінну'],...(e.action.variable&&!doc.variables.some(v=>v.name===e.action.variable)?[[e.action.variable,e.action.variable+' · не знайдено']]:[]),...doc.variables.filter(v=>!v.readonly||v.name===e.action.variable).map(v=>[v.name,v.name+(v.readonly?' · лише читання':'')])]});
-          const v=doc.variables.find(v=>v.name===e.action.variable);if(v&&!v.readonly)field('Значення',e.action.value,x=>e.action.value=x,{type:v.type==='number'?'number':v.type==='boolean'?'checkbox':'text'});
+        if(a.type==='set') {
+          field('Змінна для запису',a.variable,v=>{a.variable=v;a.value=doc.variables.find(x=>x.name===v)?.value??0;},{choices:[['','Оберіть змінну'],...(a.variable&&!doc.variables.some(v=>v.name===a.variable)?[[a.variable,a.variable+' · не знайдено']]:[]),...doc.variables.filter(v=>!v.readonly||v.name===a.variable).map(v=>[v.name,v.name+(v.readonly?' · лише читання':'')])]});
+          const v=doc.variables.find(v=>v.name===a.variable),slider=doc.pages.flatMap(p=>p.elements).find(e=>e.runtimeVisible&&e.kind==='slider');
+          if(v&&!v.readonly)field('Значення',a.value,x=>a.value=x,{type:v.type==='number'?'number':v.type==='boolean'?'checkbox':'text',...(doc.hardware&&v.type==='number'?{min:slider?.min??0,max:slider?.max??255,step:1}:{})});
+          if(doc.hardware)paragraph('Фізичний дисплей: числова змінна, цілі значення в діапазоні повзунка або 0…255.');
         }
-        if(e.action.type==='gpio'){field('GPIO',e.action.pin,v=>e.action.pin=v,{type:'number',min:0,max:99,step:1});field('Рівень',e.action.mode==='toggle'?'toggle':e.action.level?'high':'low',v=>{e.action.mode=v==='toggle'?'toggle':'set';e.action.level=v==='high';},{choices:[['high','Встановити HIGH'],['low','Встановити LOW'],['toggle','Перемкнути HIGH ↔ LOW']]});paragraph('Допустимість піна та конфлікти з Build/Code ще не перевіряються.');}
-        if(e.action.type==='custom')paragraph('Власний C++ збережено в макеті, але ця дія не підтримується генерацією.');
-        if(e.action.type==='navigate')field('Цільова сторінка',e.action.page,v=>e.action.page=v,{choices:[...(doc.pages.some(p=>p.id===e.action.page)?[]:[[e.action.page,'Сторінку не знайдено']]),...doc.pages.map(p=>[p.id,p.name])]});
+        if(a.type==='gpio'){field('GPIO',a.pin,v=>a.pin=v,{type:'number',min:0,max:99,step:1});field('Рівень',a.mode==='toggle'?'toggle':a.level?'high':'low',v=>{a.mode=v==='toggle'?'toggle':'set';a.level=v==='high';},{choices:[['high','Встановити HIGH'],['low','Встановити LOW'],['toggle','Перемкнути HIGH ↔ LOW']]});paragraph('Допустимість піна та конфлікти з Build/Code ще не перевіряються.');}
+        if(a.type==='custom')paragraph('Власний C++ збережено в макеті, але ця дія не підтримується генерацією.');
+        if(a.type==='navigate')field('Цільова сторінка',a.page,v=>a.page=v,{choices:[...(doc.pages.some(p=>p.id===a.page)?[]:[[a.page,'Сторінку не знайдено']]),...doc.pages.map(p=>[p.id,p.name])]});
       }
       section('Шар');
       field('Приховати в редакторі',e.editorHidden,v=>e.editorHidden=v,{type:'checkbox',help:'Лише полотно редагування. Превʼю використовує окрему runtime-видимість.'});
@@ -151,6 +170,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     actionButton('Додати дисплей',()=>addDevice());
     if(doc.hardware){const size=displaySize(doc.hardware);paragraph(`${doc.hardware.profile==='waveshare169'?'ST7789V2 · CST816':'Adafruit GFX · '+doc.hardware.config.controller} · Arduino / ESP · ${size.width} × ${size.height}`);actionButton('Налаштувати дисплей і контакти',hardwareDialog);paragraph('Натисни Generate code, щоб створити файли в Pinway Code.');}
     else paragraph('Вибери свій модуль або додай його на основі підтримуваного драйвера.');
+    localControls();
     if(!doc.hardware)return;
     section('ПОЛОТНО');
     if(c.class!=='character')field('Колір фону',c.background,v=>c.background=v,{type:'color'});
@@ -217,12 +237,12 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     const cards=target.querySelector('.dp-map-cards');
     for(const p of doc.pages){const b=document.createElement('button');b.dataset.mapPage=p.id;b.className='dp-map-card';b.innerHTML=`<span>${esc(p.name)}</span><svg viewBox="0 0 ${doc.canvas.width*(doc.canvas.class==='character'?12:1)} ${doc.canvas.height*(doc.canvas.class==='character'?24:1)}"><rect width="100%" height="100%" fill="${doc.canvas.class==='character'?'#18372b':doc.canvas.class==='mono'?'#000':doc.canvas.background}"/>${hardwareFrame(doc,p.id)?`<image href="${esc(hardwareFrame(doc,p.id))}" width="${doc.canvas.width}" height="${doc.canvas.height}" style="image-rendering:pixelated"/>`:''}${p.elements.filter(e=>e.runtimeVisible&&availableKinds(doc).includes(e.kind)).map(e=>artwork(e)).join('')}</svg><small>${p.elements.length} шарів</small>`;cards.append(b);}
     const links=target.querySelector('.dp-map-links');
-    for(const p of doc.pages)for(const e of p.elements.filter(e=>e.action.type==='navigate')){const next=doc.pages.find(p=>p.id===e.action.page);const b=document.createElement('button');b.dataset.mapPage=next?.id||p.id;b.textContent=`${p.name}  →  ${next?.name||'Відсутня сторінка'}   ·   ${e.name}${e.input==='none'?' · програмно':''}`;links.append(b);}
+    for(const p of doc.pages)for(const e of p.elements.flatMap(e=>actions(e).filter(({action:a})=>a.type==='navigate').map(({action:a})=>({...e,action:a})))){const next=doc.pages.find(p=>p.id===e.action.page);const b=document.createElement('button');b.dataset.mapPage=next?.id||p.id;b.textContent=`${p.name}  →  ${next?.name||'Відсутня сторінка'}   ·   ${e.name}${e.input==='none'?' · програмно':''}`;links.append(b);}
     if(!links.children.length)links.textContent='Зв’язків поки немає. Оберіть елемент і призначте дію «Перейти на сторінку».';
     requestAnimationFrame(()=>{
       if(mode!=='map'||!target.isConnected)return;
       const bounds=cards.getBoundingClientRect();let content='<defs><marker id="dp-map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#4c8dff" stroke="none"/></marker></defs>';
-      for(const p of doc.pages)for(const e of p.elements.filter(e=>e.action.type==='navigate')) {
+      for(const p of doc.pages)for(const e of p.elements.flatMap(e=>actions(e).filter(({action:a})=>a.type==='navigate').map(({action:a})=>({...e,action:a})))) {
         const a=cards.querySelector(`[data-map-page="${p.id}"]`),b=[...cards.querySelectorAll('[data-map-page]')].find(b=>b.dataset.mapPage===e.action.page);if(!a||!b)continue;
         const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
         const x1=ar.right-bounds.left,y1=ar.top+ar.height/2-bounds.top,x2=br.left-bounds.left,y2=br.top+br.height/2-bounds.top;
@@ -271,7 +291,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     if(!ready)return;
     if(action==='device-add')return addDevice();
     const e=selected();
-    if(['edit','preview','map'].includes(action)){mode=action;drag=null;guides=[];if(mode==='preview')resetValues();notice(mode==='preview'?'Клік моделює тільки явно призначену подію. Реальна плата не використовується.':'');render();return;}
+    if(['edit','preview','map'].includes(action)){endDrag(true);mode=action;drag=null;guides=[];if(mode==='preview')resetValues();notice(mode==='preview'?'Клік моделює тільки явно призначену подію. Реальна плата не використовується.':'');render();return;}
     if(action==='save'){void onSave().catch(e=>notice(e.message));return;}
     if(action==='canvas'){selection='';inspector();draw();return;}
     if(action==='undo'||action==='redo'){if(drag)return;const from=action==='undo'?history:future,to=action==='undo'?future:history;if(!from.length)return;to.push(snapshot());doc=JSON.parse(from.pop());if(!doc.pages.some(p=>p.id===pageId))pageId=doc.pages[0].id;recover();onChange();render();return;}
@@ -291,7 +311,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
         dialog.querySelector('form').onsubmit=ev=>{ev.preventDefault();const name=dialog.querySelector('input').value.trim();if(!name)return;if(owner===projectOwner)edit(()=>{const current=doc.pages.find(x=>x.id===id);if(current)current.name=name;});dialog.close();};
       }else{
         if(doc.pages.length===1)return notice('У документі має залишитися хоча б одна сторінка.');
-        const links=doc.pages.flatMap(p=>p.elements).filter(e=>e.action.type==='navigate'&&e.action.page===id).length;
+        const links=doc.pages.flatMap(p=>p.elements).flatMap(e=>actions(e)).filter(({action:a})=>a.type==='navigate'&&a.page===id).length;
         dialog.innerHTML=`<h2>Видалити «${esc(p.name)}»?</h2><p>Шарів: ${p.elements.length}. Переходів на цю сторінку: ${links}${links?' — їх буде скинуто':''}. Видалення можна скасувати через ⌘Z.</p><div><button data-cancel autofocus>Залишити</button><button data-delete>Видалити сторінку</button></div>`;
         dialog.querySelector('[data-delete]').onclick=()=>{if(owner===projectOwner)edit(()=>{const next=removePage(doc,id);if(next&&pageId===id){pageId=next;selection='';}});dialog.close();};
       }
@@ -313,25 +333,31 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     if(target.dataset.select){selection=target.dataset.select;render();}
   };
   const point=ev=>{const r=screen.getBoundingClientRect(),c=doc.canvas;return {x:(ev.clientX-r.left)/scale/(c.class==='character'?12:1),y:(ev.clientY-r.top)/scale/(c.class==='character'?24:1)};};
-  function previewInteraction(e,ev) {
-    const next=e.min+Math.max(0,Math.min(1,(point(ev).x-e.x)/e.width))*(e.max-e.min);
-    const result=interact(doc,e,values,next,gpioValues);values=result.values;gpioValues=result.gpio;
-    if(e.input!=='none'&&(e.input!=='touch'||doc.canvas.touch)&&(!e.binding)&&['toggle','slider'].includes(e.kind))localValues[e.id]=e.kind==='toggle'?!Boolean(localValues[e.id]??e.value):Math.round(next);
-    if(result.page){pageId=result.page;selection='';}
+  function previewInteraction(e,ev,event) {
+    const next=e.min+Math.max(0,Math.min(1,((ev?point(ev).x:e.x)-e.x)/e.width))*(e.max-e.min);
+    const result=interact(doc,e,values,next,gpioValues,event);values=result.values;gpioValues=result.gpio;
+    if((event==='press'||event==='move')&&e.input!=='none'&&(e.input!=='touch'||doc.canvas.touch)&&(!e.binding)&&['toggle','slider'].includes(e.kind))localValues[e.id]=e.kind==='toggle'?!Boolean(localValues[e.id]??e.value):Math.round(next);
+    if(result.page){pageId=result.page;selection='';if(drag?.kind==='preview')endDrag(true);}
     if(result.message)notice(result.message);draw();inspector();
   }
   screen.onpointerdown=ev=> {
     if(!ready||drag||ev.button!==0)return;
     const hit=ev.target.closest('[data-element]'),handle=ev.target.closest('[data-handle]'),e=hit?page().elements.find(e=>e.id===hit.dataset.element):handle?selected():null;
-    if(mode==='preview'){if(e){previewInteraction(e,ev);if(e.kind==='slider'&&e.input!=='none'){drag={kind:'preview',id:e.id,pointer:ev.pointerId};screen.setPointerCapture(ev.pointerId);}}return;}
+    if(mode==='preview'){
+      if(e&&e.input!=='none'){
+        drag={kind:'preview',id:e.id,element:e,pointer:ev.pointerId};screen.setPointerCapture(ev.pointerId);
+        previewInteraction(e,ev,'press');
+        if(drag)drag.timer=setTimeout(()=>{if(drag?.id===e.id)previewInteraction(e,null,'hold');},holdDelay(e));
+      }return;
+    }
     if(mode!=='edit')return;
     selection=e?.id||'';render();stage.focus();if(!e||e.locked)return;
     ev.preventDefault();drag={kind:handle?'resize':'move',pointer:ev.pointerId,id:e.id,start:point(ev),element:clone(e),before:snapshot()};screen.setPointerCapture(ev.pointerId);
   };
   screen.onpointermove=ev=> {
     if(!drag||drag.pointer!==ev.pointerId)return;
-    const e=page().elements.find(e=>e.id===drag.id);if(!e)return;
-    if(drag.kind==='preview'){previewInteraction(e,ev);return;}
+    const e=drag.kind==='preview'?drag.element:page().elements.find(e=>e.id===drag.id);if(!e)return;
+    if(drag.kind==='preview'){if(e.kind==='slider')previewInteraction(e,ev,'move');return;}
     const p=point(ev),dx=p.x-drag.start.x,dy=p.y-drag.start.y,c=doc.canvas,grid=c.class==='character'?1:c.snap?c.grid:1;
     const snap=v=>Math.round(v/grid)*grid;guides=[];
     if(drag.kind==='resize'){e.width=Math.max(1,Math.min(2048,snap(drag.element.width+dx)));e.height=Math.max(1,Math.min(2048,snap(drag.element.height+dy)));}
@@ -347,11 +373,13 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     draw();
   };
   function endDrag(cancel=false) {
-    if(!drag)return;const old=drag;drag=null;guides=[];
+    if(!drag)return;const old=drag;drag=null;guides=[];clearTimeout(old.timer);
+    if(old.kind==='preview'&&(!cancel||old.element.events!==undefined))previewInteraction(old.element,null,'release');
     if(old.kind!=='preview'){if(cancel)doc=JSON.parse(old.before);else changed(old.before);}
     if(screen.hasPointerCapture(old.pointer))screen.releasePointerCapture(old.pointer);render();
   }
-  screen.onpointerup=()=>endDrag();screen.onpointercancel=()=>endDrag(true);screen.onlostpointercapture=()=>{if(drag)endDrag(true);};
+  window.addEventListener('blur',()=>{if(drag)endDrag(true);});
+  screen.onpointerup=ev=>{const e=drag?.element;if(drag?.kind==='preview'&&e.events===undefined){const p=point(ev);endDrag(!(p.x>=e.x&&p.y>=e.y&&p.x<e.x+e.width&&p.y<e.y+e.height));}else endDrag();};screen.onpointercancel=()=>endDrag(true);screen.onlostpointercapture=()=>{if(drag)endDrag(true);};
   stage.onwheel=ev=>{if(!ev.metaKey&&!ev.ctrlKey)return;ev.preventDefault();scale=Math.max(.15,Math.min(6,scale*Math.exp(-ev.deltaY*.005)));draw();state();};
   document.addEventListener('keydown',ev=> {
     if(!enabled||!ready||pageMenu||document.querySelector('dialog[open]')||ev.target.closest('input,textarea,select,[contenteditable=true]'))return;
@@ -465,7 +493,7 @@ export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew
     },
     discardChanges(){if(owner)localStorage.removeItem(recoveryKey());saved=snapshot();},
     async setProject(project) {
-      closePageMenu();endDrag(true);recover();const ticket=++loading;ready=false;visited=false;owner=project?.root||null;doc=fresh();base=null;saved=snapshot();selection='';pageId=doc.pages[0].id;history=[];future=[];clipboard=null;mode='edit';recoveryWarning='';guides=[];notice('');root.hidden=!enabled;
+      closePageMenu();endDrag(true);recover();const ticket=++loading;ready=false;visited=false;codeLocals=[];owner=project?.root||null;doc=fresh();base=null;saved=snapshot();selection='';pageId=doc.pages[0].id;history=[];future=[];clipboard=null;mode='edit';recoveryWarning='';guides=[];notice('');root.hidden=!enabled;
       $('.dp-empty').hidden=!!owner;root.classList.toggle('dp-no-project',!owner);render();if(!owner)return;
       const projectOwner=owner;
       try {
