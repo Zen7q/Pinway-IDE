@@ -2,7 +2,7 @@
 
 The built-in profile targets a 240 × 280 ST7789V2 panel with CST816-family touch. Its default pin assignment is for a classic ESP32; configure the pin numbers for other Arduino or ESP boards.
 
-1. Install Pinway Display and the board support package for your board in Settings.
+1. Open the included Pinway Display workspace and install the board support package for your board in Settings if needed.
 2. Open Display and choose the Waveshare 1.69-inch Touch LCD model.
 3. Configure the connections for your module. Use 3.3 V and ground as specified by the hardware. Pinway checks supported GPIOs and duplicate assignments.
 4. Add pages and interface elements. For a slider, select a supported Code variable and configure its integer range. Use page navigation actions for touch buttons that switch pages.
