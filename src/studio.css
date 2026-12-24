@@ -517,3 +517,47 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 .variable-prepare-dialog button:focus-visible,.workspace-local-variables summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .variable-prepare-diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.variable-prepare-diff pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:var(--inset);max-height:45vh;overflow:auto;font:11px/1.5 monospace}
 @media(max-width:700px){.variable-prepare-diff{grid-template-columns:minmax(0,1fr)}}
+
+/* Windows owns one header: application menu, workspace tools and caption buttons. */
+[data-host=tauri][data-windows] .chrome {
+  --chrome-height:calc(56 * var(--window-point, 1px));
+  height:var(--chrome-height);padding-inline:10px 0;gap:8px;
+  user-select:none;-webkit-user-select:none;
+}
+[data-windows] .application-menu-button {
+  flex:none;display:grid;place-items:center;width:30px;height:30px;padding:6px;
+  border-radius:var(--control-radius);color:var(--sub);
+}
+[data-windows] .application-menu-button svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+[data-windows] .window-controls {
+  display:flex;align-self:stretch;flex:none;margin-inline-start:auto;
+  -webkit-app-region:no-drag;
+}
+[data-windows] .window-controls button {
+  display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:0;
+  width:calc(46 * var(--window-point, 1px));background:transparent;color:var(--sub);
+}
+[data-windows] .window-controls button:hover {background:var(--hover);color:var(--text)}
+[data-windows] .window-controls button:active {background:var(--selected);transform:none}
+[data-windows] .window-controls svg {
+  width:calc(12 * var(--window-point, 1px));height:calc(12 * var(--window-point, 1px));
+  fill:none;stroke:currentColor;stroke-width:1.2;shape-rendering:geometricPrecision;pointer-events:none;
+}
+[data-windows] .window-controls #window-close:hover,[data-windows] .window-controls #window-close:active {background:#c42b1c;color:white}
+[data-windows] .chrome .title {min-width:20px}
+[data-windows] #app:has(#welcome:not([hidden])) .chrome > :not(.window-controls):not(.application-menu-button) {display:none!important}
+[data-windows] #app:has(#welcome:not([hidden])) .chrome > :is(.window-controls,.application-menu-button) {visibility:visible!important;pointer-events:auto}
+@media(max-width:1000px) {
+  [data-host=tauri][data-windows] .chrome {gap:5px}
+  [data-windows] .chrome .title {display:none}
+  [data-windows] #workspace-toggle {font-size:12px;gap:5px;padding-inline:5px}
+  [data-windows] #board-label {max-width:95px}
+}
+@media(max-width:690px) {
+  [data-host=tauri][data-windows] .chrome {padding-inline-start:6px;gap:3px}
+  [data-windows] .application-menu-button {width:26px;padding:4px}
+  [data-windows] #home {width:24px}
+  [data-windows] #board-label {max-width:48px}
+  [data-windows] .chrome .zoom-controls {display:none}
+  [data-windows] .chrome > .update-badge {display:none}
+}

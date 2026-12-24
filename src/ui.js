@@ -1,3 +1,4 @@
+import {mountWindowChrome} from './window-chrome.mjs';
 import {prepareVariableDialog} from './code/prepare-variable.js';
 import {applyLanguage} from './i18n-dom';
 import {validLanguage} from './i18n.mjs';
@@ -1949,4 +1950,5 @@ async function refreshCatalog() {
   if (designer.active) void designer.activate(true);
   if (!$('board-menu').hidden) renderBoards();
 }
+mountWindowChrome({document, chrome: window.pinway.chrome, openMenu: position => { closeMenus(); workspaceClose(); return call('applicationMenu', position); }, reportError: error});
 void init().catch(error);

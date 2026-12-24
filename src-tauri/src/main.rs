@@ -353,7 +353,15 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             let locale=text(&p);if !valid_language(locale){return Err("Unsupported language".into());}
             projects::atomic_write(&host.storage.join("locale.json"),&serde_json::to_vec(locale).map_err(err)?,false)?;
             *host.language.lock().unwrap()=locale.to_string();
-            app.set_menu(menu(app).map_err(err)?).map_err(err)?;Ok(Value::Null)
+            install_menu(app).map_err(err)?;Ok(Value::Null)
+        }
+        #[cfg(windows)]
+        "applicationMenu" => {
+            let x = p["x"].as_f64().filter(|v| v.is_finite()).unwrap_or(12.0).clamp(0.0, 16384.0);
+            let y = p["y"].as_f64().filter(|v| v.is_finite()).unwrap_or(48.0).clamp(0.0, 16384.0);
+            let menu = app.menu().ok_or("Меню ще не готове.")?;
+            window.popup_menu_at(&menu, tauri::LogicalPosition::new(x, y)).map_err(err)?;
+            Ok(Value::Null)
         }
         "syncChrome" => {
             sync_window_chrome(app)?;
@@ -897,6 +905,14 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         .build()
 }
 
+fn install_menu(app: &AppHandle) -> tauri::Result<()> {
+    app.set_menu(menu(app)?)?;
+    // Keep the native menu and its accelerators, expose it from our header button.
+    #[cfg(windows)]
+    if let Some(window) = app.get_webview_window("main") { window.hide_menu()?; }
+    Ok(())
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
@@ -961,7 +977,11 @@ fn main() {
                 monitor: Mutex::new(None),
                 pending_open: Mutex::new(std::env::args_os().skip(1).map(PathBuf::from).find(|p|project_archive::supports(p)||p.extension().is_some_and(|s|s.eq_ignore_ascii_case("ino")))),
             });
-            app.set_menu(menu(app.handle())?)?;
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                window.set_decorations(false)?;
+            }
+            install_menu(app.handle())?;
             Ok(())
         })
         .on_page_load(|webview, page| {

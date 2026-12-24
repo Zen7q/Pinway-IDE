@@ -17,7 +17,10 @@ if (window.__TAURI__) {
     void appWindow.onResized(sync).then(sync).catch(console.error);
     requestAnimationFrame(() => requestAnimationFrame(sync));
   }
+  const isWindows = navigator.platform.startsWith('Win');
+  if (isWindows) document.documentElement.dataset.windows = '';
   window.pinway = {
+    chrome: isWindows ? Object.fromEntries(['minimize', 'toggleMaximize', 'close', 'startDragging', 'isMaximized', 'scaleFactor', 'onResized'].map(name => [name, (...args) => appWindow[name](...args)])) : null,
     call: (action, payload = null) => core.invoke('pinway', { action, payload }).then(result =>
       action === 'select' && result === null ? undefined : result).catch(error => {
       throw new Error(String(error));
@@ -25,7 +28,7 @@ if (window.__TAURI__) {
     subscribe: fn => event.listen('pinway-event', ({ payload }) => fn(payload.type, payload.data))
   };
   document.addEventListener('mousedown', event => {
-    if (event.button === 0 && event.target.closest('.title.drag') && !event.target.closest('button')) {
+    if (!isWindows && event.button === 0 && event.target.closest('.title.drag') && !event.target.closest('button')) {
       void appWindow.startDragging().catch(() => {});
     }
   });

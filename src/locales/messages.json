@@ -10018,5 +10018,65 @@
     "pl": "Wyświetlacz fizyczny: zmienna liczbowa, liczby całkowite w zakresie suwaka lub 0–255.",
     "zh-CN": "实体显示屏：数值变量，整数范围为滑块范围或 0–255。",
     "ja": "実機ディスプレイ：数値変数、スライダーの範囲または 0〜255 の整数値。"
+  },
+  "Меню Pinway": {
+    "uk": "Меню Pinway",
+    "en": "Pinway menu",
+    "ru": "Меню Pinway",
+    "es": "Menú de Pinway",
+    "de": "Pinway-Menü",
+    "fr": "Menu Pinway",
+    "pt": "Menu do Pinway",
+    "pl": "Menu Pinway",
+    "zh-CN": "Pinway 菜单",
+    "ja": "Pinway メニュー"
+  },
+  "Керування вікном": {
+    "uk": "Керування вікном",
+    "en": "Window controls",
+    "ru": "Управление окном",
+    "es": "Controles de ventana",
+    "de": "Fenstersteuerung",
+    "fr": "Commandes de fenêtre",
+    "pt": "Controles da janela",
+    "pl": "Sterowanie oknem",
+    "zh-CN": "窗口控制",
+    "ja": "ウィンドウ操作"
+  },
+  "Згорнути вікно": {
+    "uk": "Згорнути вікно",
+    "en": "Minimize window",
+    "ru": "Свернуть окно",
+    "es": "Minimizar ventana",
+    "de": "Fenster minimieren",
+    "fr": "Réduire la fenêtre",
+    "pt": "Minimizar janela",
+    "pl": "Minimalizuj okno",
+    "zh-CN": "最小化窗口",
+    "ja": "ウィンドウを最小化"
+  },
+  "Розгорнути вікно": {
+    "uk": "Розгорнути вікно",
+    "en": "Maximize window",
+    "ru": "Развернуть окно",
+    "es": "Maximizar ventana",
+    "de": "Fenster maximieren",
+    "fr": "Agrandir la fenêtre",
+    "pt": "Maximizar janela",
+    "pl": "Maksymalizuj okno",
+    "zh-CN": "最大化窗口",
+    "ja": "ウィンドウを最大化"
+  },
+  "Відновити розмір вікна": {
+    "uk": "Відновити розмір вікна",
+    "en": "Restore window",
+    "ru": "Восстановить размер окна",
+    "es": "Restaurar ventana",
+    "de": "Fenster wiederherstellen",
+    "fr": "Restaurer la fenêtre",
+    "pt": "Restaurar janela",
+    "pl": "Przywróć okno",
+    "zh-CN": "还原窗口",
+    "ja": "ウィンドウを元のサイズに戻す"
   }
 }
