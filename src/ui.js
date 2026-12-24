@@ -8,7 +8,7 @@ import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { indentWithTab, isolateHistory } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
-import { autocompletion, completeFromList } from '@codemirror/autocomplete';
+import { autocompletion, completeFromList, startCompletion } from '@codemirror/autocomplete';
 import { setDiagnostics, lintGutter } from '@codemirror/lint';
 import { editorExtensions, preferenceDefaults } from './editor-appearance.mjs';
 import completions from './arduino-completions.json';
@@ -556,7 +556,7 @@ function createState(file, content) {
     doc: content,
     extensions: [
       basicSetup,
-      Prec.high(keymap.of([indentWithTab])),
+      Prec.high(keymap.of([indentWithTab,{mac:'Cmd-Shift-Space',run:startCompletion}])),
       EditorView.domEventHandlers({paste:pastePlainText}),
       editorAppearance.of(editorTheme()), EditorState.lineSeparator.of(content.includes('\r\n') ? '\r\n' : '\n'),
       ...(/\.(ino|pde|c|cc|cpp|cxx|h|hh|hpp)$/i.test(file) ? [cpp(), completionMode.of(arduinoComplete())] : []),
@@ -1518,6 +1518,8 @@ const installation = mountInstallation({ call, theme: () => preferences.theme,
     return true;
   },
   async beforeRemove(id) {
+    const dialog=$('board-uninstall');dialog.returnValue='cancel';dialog.showModal();
+    if(!await new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='uninstall'),{once:true})))return false;
     await save(true); await designer.flushProject();
     if ((id === 'build' && designer.active) || (id === 'display' && display.active)) await switchWorkspace('code');
     if (id === 'build' || id === 'display') {
@@ -1655,6 +1657,7 @@ document.querySelectorAll('[data-settings-tab]').forEach((tab,index)=>{
     event.preventDefault();settingsTab(tabs[next].dataset.settingsTab,true);
   };
 });
+$('settings-open-serial').onclick=async()=>{if(!project)return;$('settings-dialog').close();await switchWorkspace('code');panelCollapsed=false;localStorage.setItem('pinway.panelCollapsed','false');showPanel('serial');};
 $('welcome-settings').onclick = () => $('settings-view').click();
 $('settings-view').onclick = () => {
   closeMenus();
@@ -1662,6 +1665,8 @@ $('settings-view').onclick = () => {
     const input=$('setting-'+id);
     if(input.type==='checkbox')input.checked=preferences[key];else input.value=String(preferences[key]);
   }
+  $('setting-autosaveDelay').disabled=!preferences.autosave;
+  $('settings-open-serial').disabled=!project;
   void installation.refresh().catch(error);
   $('setting-zoom').value=String(zoomPercent);
   if(!$('settings-dialog').open)$('settings-dialog').showModal();
@@ -1673,6 +1678,7 @@ for(const [id,key] of Object.entries(settingsFields)) {
     const input=event.target;
     preferences[key]=input.type==='checkbox'?input.checked:typeof preferenceDefaults[key]==='number'?Number(input.value):input.value;
     applyPreferences();
+    $('setting-autosaveDelay').disabled=!preferences.autosave;
     if(key==='autosave'||key==='autosaveDelay')scheduleAutosave();
     if(key==='language')void call('language',preferences.language).catch(error);
   });

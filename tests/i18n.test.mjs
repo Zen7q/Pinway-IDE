@@ -24,3 +24,10 @@ test('English is the default and language switching starts from the original mes
 test('unknown content such as source and paths stays intact',()=>{
  for(const s of ['Serial.println("Hello!");','/Users/demo/Sketch.ino','GPIO21','ESP32-C3'])assert.equal(translate(s,'ja'),s);
 });
+
+test('settings translate ESP8266 details, versions and changing cursor positions',()=>{
+ assert.equal(translate('ESP8266, NodeMCU, Wemos D1 mini · мережеві плати з обмеженою RAM','en'),'ESP8266, NodeMCU, Wemos D1 mini · network boards with limited RAM');
+ assert.equal(translate('Версія 0.4.2 alpha','en'),'Version 0.4.2 alpha');
+ assert.equal(translate('Ряд 18, стовп. 27','en'),'Line 18, column 27');
+ assert.equal(translate('Ряд 18, стовп. 27','uk'),'Ряд 18, стовп. 27');
+});

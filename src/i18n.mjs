@@ -10,7 +10,7 @@ for(const [source,translations] of Object.entries(messages)) {
  if(translations.en&&!aliases.has(normalize(translations.en)))aliases.set(normalize(translations.en),source);
 }
 const prefixes=[...aliases.keys()].filter(k=>k==='Закрити'||k.endsWith(':')||k.endsWith('…')||(k.length>=12&&k.length<90)).sort((a,b)=>b.length-a.length);
-const templates=Object.entries(webMessages).filter(([key])=>key.includes('{')).map(([key,entry])=>{
+const templates=Object.entries(messages).filter(([key])=>/\{\w+\}/.test(key)).map(([key,entry])=>{
  const names=[],parts=key.split(/(\{\w+\})/g),pattern=parts.map(part=>/^\{\w+\}$/.test(part)?(names.push(part.slice(1,-1)),'(.+?)'):part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('');
  return {entry,names,regex:new RegExp('^'+pattern+'$'),weight:key.replace(/\{\w+\}/g,'').length};
 }).sort((a,b)=>b.weight-a.weight);

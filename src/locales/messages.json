@@ -565,7 +565,7 @@
   },
   "Ряд 1, стовп. 1": {
     "uk": "Ряд 1, стовп. 1",
-    "en": "Row 1, column. 1",
+    "en": "Line 1, column 1",
     "ru": "Ряд 1, столб. 1",
     "es": "Fila 1, columna. 1",
     "de": "Zeile 1, Spalte. 1",
@@ -937,7 +937,7 @@
   },
   "Тема інтерфейсу, кольори та зручний масштаб.": {
     "uk": "Тема інтерфейсу, кольори та зручний масштаб.",
-    "en": "Interface theme, colors and convenient scale.",
+    "en": "Interface theme, colors and interface scale.",
     "ru": "Тема интерфейса, цвета и удобный масштаб.",
     "es": "Tema de interfaz, colores y escala conveniente.",
     "de": "Schnittstellenthema, Farben und praktische Skalierung.",
@@ -1069,7 +1069,7 @@
   },
   "Кольорові позначення коду. У режимі «За темою інтерфейсу» палітра змінюється разом із темою.": {
     "uk": "Кольорові позначення коду. У режимі «За темою інтерфейсу» палітра змінюється разом із темою.",
-    "en": "Color codes. In \"By theme of the interface\" mode, the palette changes with the theme.",
+    "en": "Syntax colors and editor behavior.",
     "ru": "Цветовые обозначения кода. В режиме \"По теме интерфейса\" палитра меняется вместе с темой.",
     "es": "Códigos de colores. En el modo \"Por tema de la interfaz\", la paleta cambia con el tema.",
     "de": "Farbcodes. Im Modus „Nach Thema der Benutzeroberfläche“ ändert sich die Palette mit dem Thema.",
@@ -1093,7 +1093,7 @@
   },
   "Кольори слів, функцій, змінних, рядків і чисел. Фон визначає тема інтерфейсу.": {
     "uk": "Кольори слів, функцій, змінних, рядків і чисел. Фон визначає тема інтерфейсу.",
-    "en": "Colors of words, functions, variables, strings and numbers. The background determines the theme of the interface.",
+    "en": "The background follows the interface theme.",
     "ru": "Цвет слов, функций, переменных, строк и чисел. Фон определяет тему интерфейса.",
     "es": "Colores de palabras, funciones, variables, cadenas y números. El fondo determina el tema de la interfaz.",
     "de": "Farben von Wörtern, Funktionen, Variablen, Zeichenfolgen und Zahlen. Der Hintergrund bestimmt das Thema der Benutzeroberfläche.",
@@ -1153,7 +1153,7 @@
   },
   "Системний моноширинний": {
     "uk": "Системний моноширинний",
-    "en": "System monowidth",
+    "en": "System monospace",
     "ru": "Системный моноширинный",
     "es": "Sistema monoancho",
     "de": "Systemmonobreite",
@@ -1165,7 +1165,7 @@
   },
   "Моноширинний ОС": {
     "uk": "Моноширинний ОС",
-    "en": "Monowidth OS",
+    "en": "OS monospace",
     "ru": "Моноширинная ОС",
     "es": "SO monoancho",
     "de": "Monowidth-Betriebssystem",
@@ -1309,7 +1309,7 @@
   },
   "Автодоповнення під час набору": {
     "uk": "Автодоповнення під час набору",
-    "en": "Autocomplete during dialing",
+    "en": "Autocomplete while typing",
     "ru": "Автодополнение при наборе",
     "es": "Autocompletar durante el marcado",
     "de": "Autovervollständigung beim Wählen",
@@ -1321,7 +1321,7 @@
   },
   "Ручний виклик Ctrl+Space залишається доступним.": {
     "uk": "Ручний виклик Ctrl+Space залишається доступним.",
-    "en": "The manual Ctrl+Space call remains available.",
+    "en": "Ctrl+Space still works when this is off.",
     "ru": "Ручной вызов Ctrl+Space остается доступным.",
     "es": "La llamada manual Ctrl+Espacio sigue estando disponible.",
     "de": "Der manuelle Strg+Leertaste-Aufruf bleibt weiterhin verfügbar.",
@@ -1405,7 +1405,7 @@
   },
   "Зберігати зміни після паузи в редагуванні.": {
     "uk": "Зберігати зміни після паузи в редагуванні.",
-    "en": "Save changes after pausing in editing.",
+    "en": "Save changes after you stop typing.",
     "ru": "Сохранять изменения после паузы в редактировании.",
     "es": "Guarde los cambios después de hacer una pausa en la edición.",
     "de": "Speichern Sie die Änderungen, nachdem Sie die Bearbeitung angehalten haben.",
@@ -1489,7 +1489,7 @@
   },
   "Повертати проєкт і відкриті файли після запуску.": {
     "uk": "Повертати проєкт і відкриті файли після запуску.",
-    "en": "Return project and open files after launch.",
+    "en": "Reopen the last project and files on launch.",
     "ru": "Возвращать объект и открытые файлы после запуска.",
     "es": "Devuelva el proyecto y abra archivos después del lanzamiento.",
     "de": "Projekt zurückgeben und Dateien nach dem Start öffnen.",
@@ -1549,7 +1549,7 @@
   },
   "Рядків в історії Serial": {
     "uk": "Рядків в історії Serial",
-    "en": "Lines in the history of Serial",
+    "en": "Serial history limit",
     "ru": "Строков в истории Serial",
     "es": "Líneas en la historia del Serial.",
     "de": "Zeilen in der Geschichte von Serial",
@@ -1681,7 +1681,7 @@
   },
   "Оновлення": {
     "uk": "Оновлення",
-    "en": "Update",
+    "en": "Updates",
     "ru": "Обновление",
     "es": "Actualizar",
     "de": "Aktualisieren",
@@ -3073,7 +3073,7 @@
   },
   "У комплекті": {
     "uk": "У комплекті",
-    "en": "In the kit",
+    "en": "Built-in",
     "ru": "В комплекте",
     "es": "en el equipo",
     "de": "Im Bausatz",
@@ -10078,5 +10078,185 @@
     "pl": "Przywróć okno",
     "zh-CN": "还原窗口",
     "ja": "ウィンドウを元のサイズに戻す"
+  },
+  "Загальні": {
+    "uk": "Загальні",
+    "en": "General",
+    "ru": "Общие",
+    "es": "General",
+    "de": "Allgemein",
+    "fr": "Général",
+    "pt": "Geral",
+    "pl": "Ogólne",
+    "zh-CN": "常规",
+    "ja": "一般"
+  },
+  "Плати": {
+    "uk": "Плати",
+    "en": "Boards",
+    "ru": "Платы",
+    "es": "Placas",
+    "de": "Boards",
+    "fr": "Cartes",
+    "pt": "Placas",
+    "pl": "Płytki",
+    "zh-CN": "开发板",
+    "ja": "ボード"
+  },
+  "Кольори": {
+    "uk": "Кольори",
+    "en": "Colors",
+    "ru": "Цвета",
+    "es": "Colores",
+    "de": "Farben",
+    "fr": "Couleurs",
+    "pt": "Cores",
+    "pl": "Kolory",
+    "zh-CN": "颜色",
+    "ja": "色"
+  },
+  "Відображення": {
+    "uk": "Відображення",
+    "en": "Display",
+    "ru": "Отображение",
+    "es": "Visualización",
+    "de": "Anzeige",
+    "fr": "Affichage",
+    "pt": "Exibição",
+    "pl": "Wyświetlanie",
+    "zh-CN": "显示",
+    "ja": "表示"
+  },
+  "Редагування коду": {
+    "uk": "Редагування коду",
+    "en": "Editing",
+    "ru": "Редактирование кода",
+    "es": "Edición",
+    "de": "Bearbeitung",
+    "fr": "Édition",
+    "pt": "Edição",
+    "pl": "Edycja",
+    "zh-CN": "编辑",
+    "ja": "編集"
+  },
+  "Деінсталювати": {
+    "uk": "Деінсталювати",
+    "en": "Uninstall",
+    "ru": "Удалить пакет",
+    "es": "Desinstalar",
+    "de": "Deinstallieren",
+    "fr": "Désinstaller",
+    "pt": "Desinstalar",
+    "pl": "Odinstaluj",
+    "zh-CN": "卸载",
+    "ja": "アンインストール"
+  },
+  "Відкрити Serial Monitor": {
+    "uk": "Відкрити Serial Monitor",
+    "en": "Open Serial Monitor",
+    "ru": "Открыть Serial Monitor",
+    "es": "Abrir Serial Monitor",
+    "de": "Serial Monitor öffnen",
+    "fr": "Ouvrir Serial Monitor",
+    "pt": "Abrir Serial Monitor",
+    "pl": "Otwórz Serial Monitor",
+    "zh-CN": "打开串口监视器",
+    "ja": "シリアルモニターを開く"
+  },
+  "Версія {version}": {
+    "uk": "Версія {version}",
+    "en": "Version {version}",
+    "ru": "Версия {version}",
+    "es": "Versión {version}",
+    "de": "Version {version}",
+    "fr": "Version {version}",
+    "pt": "Versão {version}",
+    "pl": "Wersja {version}",
+    "zh-CN": "版本 {version}",
+    "ja": "バージョン {version}"
+  },
+  "Ряд {line}, стовп. {column}": {
+    "uk": "Ряд {line}, стовп. {column}",
+    "en": "Line {line}, column {column}",
+    "ru": "Строка {line}, столбец {column}",
+    "es": "Línea {line}, columna {column}",
+    "de": "Zeile {line}, Spalte {column}",
+    "fr": "Ligne {line}, colonne {column}",
+    "pt": "Linha {line}, coluna {column}",
+    "pl": "Wiersz {line}, kolumna {column}",
+    "zh-CN": "行 {line}，列 {column}",
+    "ja": "{line} 行、{column} 列"
+  },
+  "Підтримка плат Arduino, ESP32 та ESP8266.": {
+    "uk": "Підтримка плат Arduino, ESP32 та ESP8266.",
+    "en": "Support for Arduino, ESP32 and ESP8266 boards.",
+    "ru": "Поддержка плат Arduino, ESP32 и ESP8266.",
+    "es": "Soporte para placas Arduino, ESP32 y ESP8266.",
+    "de": "Unterstützung für Arduino-, ESP32- und ESP8266-Boards.",
+    "fr": "Prise en charge des cartes Arduino, ESP32 et ESP8266.",
+    "pt": "Suporte para placas Arduino, ESP32 e ESP8266.",
+    "pl": "Obsługa płytek Arduino, ESP32 i ESP8266.",
+    "zh-CN": "支持 Arduino、ESP32 和 ESP8266 开发板。",
+    "ja": "Arduino、ESP32、ESP8266 ボードのサポート。"
+  },
+  "Видалити пакет підтримки плат?": {
+    "uk": "Видалити пакет підтримки плат?",
+    "en": "Uninstall board support?",
+    "ru": "Удалить пакет поддержки плат?",
+    "es": "¿Desinstalar el soporte de placas?",
+    "de": "Board-Unterstützung deinstallieren?",
+    "fr": "Désinstaller la prise en charge des cartes ?",
+    "pt": "Desinstalar o suporte de placas?",
+    "pl": "Odinstalować obsługę płytek?",
+    "zh-CN": "卸载开发板支持？",
+    "ja": "ボードサポートをアンインストールしますか？"
+  },
+  "Підтримку цих плат буде видалено. Ваші проєкти залишаться збереженими. Пакет можна встановити знову.": {
+    "uk": "Підтримку цих плат буде видалено. Ваші проєкти залишаться збереженими. Пакет можна встановити знову.",
+    "en": "Support for these boards will be removed. Your projects will be kept. You can reinstall the package.",
+    "ru": "Поддержка этих плат будет удалена. Проекты сохранятся. Пакет можно установить снова.",
+    "es": "Se eliminará el soporte de estas placas. Se conservarán tus proyectos. Puedes reinstalar el paquete.",
+    "de": "Die Unterstützung dieser Boards wird entfernt. Projekte bleiben erhalten. Das Paket kann erneut installiert werden.",
+    "fr": "La prise en charge de ces cartes sera supprimée. Vos projets seront conservés. Vous pourrez réinstaller le paquet.",
+    "pt": "O suporte destas placas será removido. Seus projetos serão mantidos. Você pode reinstalar o pacote.",
+    "pl": "Obsługa tych płytek zostanie usunięta. Projekty zostaną zachowane. Pakiet można zainstalować ponownie.",
+    "zh-CN": "将移除这些开发板的支持。项目会保留，可重新安装此软件包。",
+    "ja": "これらのボードのサポートを削除します。プロジェクトは保持され、パッケージは再インストールできます。"
+  },
+  "Діє в консолі та Serial Monitor. Нові повідомлення прокручуються лише коли ви внизу журналу.": {
+    "uk": "Діє в консолі та Serial Monitor. Нові повідомлення прокручуються лише коли ви внизу журналу.",
+    "en": "Applies to Console and Serial Monitor. New messages scroll into view only when you are at the bottom.",
+    "ru": "Действует в консоли и Serial Monitor. Новые сообщения прокручиваются только когда вы внизу журнала.",
+    "es": "Se aplica a Console y Serial Monitor. Solo se desplaza si estás al final del registro.",
+    "de": "Gilt für Konsole und Serial Monitor. Neue Meldungen werden nur am Ende des Protokolls eingeblendet.",
+    "fr": "S’applique à la console et à Serial Monitor. Le défilement suit les messages uniquement en bas du journal.",
+    "pt": "Aplica-se ao Console e Serial Monitor. Novas mensagens rolam apenas quando você está no fim do registro.",
+    "pl": "Dotyczy konsoli i Serial Monitor. Przewijanie działa tylko na końcu dziennika.",
+    "zh-CN": "适用于控制台和串口监视器，仅在日志底部时自动滚动新消息。",
+    "ja": "コンソールとシリアルモニターに適用。ログの末尾にいる場合のみ新しいメッセージへスクロールします。"
+  },
+  "ESP8266, NodeMCU, Wemos D1 mini · мережеві плати з обмеженою RAM": {
+    "uk": "ESP8266, NodeMCU, Wemos D1 mini · мережеві плати з обмеженою RAM",
+    "en": "ESP8266, NodeMCU, Wemos D1 mini · network boards with limited RAM",
+    "ru": "ESP8266, NodeMCU, Wemos D1 mini · сетевые платы с ограниченной RAM",
+    "es": "ESP8266, NodeMCU, Wemos D1 mini · placas de red con RAM limitada",
+    "de": "ESP8266, NodeMCU, Wemos D1 mini · Netzwerkboards mit begrenztem RAM",
+    "fr": "ESP8266, NodeMCU, Wemos D1 mini · cartes réseau à RAM limitée",
+    "pt": "ESP8266, NodeMCU, Wemos D1 mini · placas de rede com RAM limitada",
+    "pl": "ESP8266, NodeMCU, Wemos D1 mini · płytki sieciowe z ograniczoną RAM",
+    "zh-CN": "ESP8266, NodeMCU, Wemos D1 mini · RAM 有限的网络开发板",
+    "ja": "ESP8266, NodeMCU, Wemos D1 mini · RAM が限られたネットワークボード"
+  },
+  "Ручний виклик Ctrl+Space залишається доступним. На macOS також працює ⌘⇧Space.": {
+    "uk": "Ручний виклик Ctrl+Space залишається доступним. На macOS також працює ⌘⇧Space.",
+    "en": "Ctrl+Space still works when this is off. On macOS, you can also use ⌘⇧Space.",
+    "ru": "Ctrl+Space работает и при отключении. На macOS также доступно ⌘⇧Space.",
+    "es": "Ctrl+Space funciona aunque esté desactivado. En macOS también puedes usar ⌘⇧Space.",
+    "de": "Ctrl+Space funktioniert auch bei deaktivierter Option. Unter macOS auch ⌘⇧Space.",
+    "fr": "Ctrl+Space fonctionne même si cette option est désactivée. Sur macOS, utilisez aussi ⌘⇧Space.",
+    "pt": "Ctrl+Space funciona mesmo com esta opção desativada. No macOS, use também ⌘⇧Space.",
+    "pl": "Ctrl+Space działa także po wyłączeniu tej opcji. W macOS dostępne jest też ⌘⇧Space.",
+    "zh-CN": "关闭此选项后 Ctrl+Space 仍可用。macOS 还可使用 ⌘⇧Space。",
+    "ja": "オフの場合も Ctrl+Space は使えます。macOS では ⌘⇧Space も使えます。"
   }
 }

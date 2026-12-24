@@ -568,3 +568,11 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
   [data-windows] .chrome .zoom-controls {display:none}
   [data-windows] .chrome > .update-badge {display:none}
 }
+
+.settings-accent-controls {display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;max-width:60%}
+.settings-accent-controls #accent-swatches {flex-wrap:wrap}
+.settings-group {margin-top:24px}
+.settings-pane .settings-group>h4 {font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);margin:0 0 5px}
+.settings-pane .settings-dependent {padding-left:22px;background:var(--inset)}
+.settings-pane .settings-dependent:has(:disabled) {opacity:.5}
+#settings-open-serial {margin-top:16px}

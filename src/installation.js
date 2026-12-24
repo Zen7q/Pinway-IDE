@@ -31,7 +31,7 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
       detail.append(title, description);
       const action = document.createElement('button');
       action.type = 'button'; action.className = 'button compact';
-      action.textContent = pack.required ? 'У комплекті' : pack.installed ? 'Видалити' : 'Встановити';
+      action.textContent = pack.required ? 'У комплекті' : pack.installed ? 'Деінсталювати' : 'Встановити';
       action.disabled = pack.required || running;
       action.dataset.pack = pack.id;
       action.onclick = () => void change(pack.id, !pack.installed);
@@ -145,7 +145,7 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
     async initialize() {
       await refresh();
       $('version').textContent = 'v' + (state.versionLabel || displayVersion(state.version));
-      $('installed-version').textContent = 'Pinway IDE ' + (state.versionLabel || displayVersion(state.version));
+      $('installed-version').textContent = 'Версія ' + (state.versionLabel || displayVersion(state.version));
       if (!state.onboarded) {
         $('setup-theme').value = theme(); render(); $('setup-dialog').showModal();
       }
