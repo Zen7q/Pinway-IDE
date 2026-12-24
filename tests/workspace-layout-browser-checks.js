@@ -28,6 +28,17 @@
     const sash = $(handles[id]).getBoundingClientRect();
     const hit = document.elementFromPoint(sash.x + sash.width / 2, sash.y + sash.height / 2);
     assert($(handles[id]).contains(hit), `${id} sash cannot receive pointer input`);
+    const handle = $(handles[id]);
+    handle.classList.add('dragging');
+    const style = getComputedStyle(handle), line = getComputedStyle(handle, '::after');
+    assert(style.backgroundColor === 'rgba(0, 0, 0, 0)' && style.boxShadow === 'none', `${id} resize hit area is painted`);
+    assert(line.width === '2px' && line.backgroundColor !== 'rgba(0, 0, 0, 0)', `${id} resize indicator is not a thin line`);
+    $('#workspace-toggle').click();
+    const menu = $('#workspace-options').getBoundingClientRect();
+    const x = sash.x + sash.width / 2, y = Math.max(menu.top, sash.top) + 12;
+    if(x > menu.left && x < menu.right && y < menu.bottom) assert($('#workspace-options').contains(document.elementFromPoint(x,y)), `${id} resize target covers the workspace menu`);
+    $('#workspace-toggle').click();
+    handle.classList.remove('dragging');
   };
   try {
     await wait(() => $('#caption').textContent);
@@ -59,6 +70,13 @@
       checkWidth(id);
       if (id === 'build') assert(getComputedStyle($('#designer')).backgroundImage.includes('radial-gradient'), 'Build dot grid is missing');
     }
+    $('#home').click();
+    await wait(() => !$('#welcome').hidden);
+    assert(getComputedStyle($('.statusbar')).display === 'none', 'Home still shows the status shelf');
+    const settings = $('#welcome-settings').getBoundingClientRect();
+    assert(settings.right <= innerWidth && settings.bottom <= innerHeight && settings.top > innerHeight / 2, 'Home settings are not at the bottom');
+    $('#welcome-settings').click();
+    assert(document.querySelector('dialog[open]'), 'Home settings do not open');
     assert(!testErrors.length, testErrors.join('\n'));
     document.body.dataset.layoutResult = 'pass';
     document.body.dataset.layoutReport = `${first}-first, welcome geometry, both themes, keyboard resize, shared widths, pointer hit targets, Build grid`;
