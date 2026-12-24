@@ -250,8 +250,7 @@ kbd{font:10px var(--mono);opacity:.66;margin-left:4px}
 .dirty-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:3px}
 .breadcrumb{color:var(--sub);font-size:12px;padding:7px 14px;background:var(--editor-bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #editor{min-height:80px;flex:1;overflow:hidden;background:var(--editor-bg)}
-.cm-editor{height:100%;font-size:13px}
-.cm-editor .cm-scroller{font-family:var(--mono);line-height:1.65}
+.cm-editor{height:100%}
 .cm-editor .cm-content{padding-top:8px}
 .cm-editor .cm-gutters{min-width:42px;border-right:1px solid var(--border)}
 #split{height:5px;margin-bottom:-2px;position:relative;z-index:1;cursor:row-resize;flex:none;background:var(--border)}

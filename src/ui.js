@@ -99,7 +99,9 @@ function applyPreferences() {
   }
   if(editor&&activeFile&&/\.(ino|pde|c|cc|cpp|cxx|h|hh|hpp)$/i.test(activeFile)) editor.dispatch({effects:completionMode.reconfigure(arduinoComplete())});
   updateCodePreview();
-  document.querySelectorAll('.accent-swatch').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.color === preferences.accent)));
+  const swatches=[...document.querySelectorAll('.accent-swatch')];
+  swatches.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.color === preferences.accent)));
+  $('setting-accent').classList.toggle('custom-selected',!swatches.some(button=>button.dataset.color===preferences.accent));
 }
 function scheduleAutosave() {
   clearTimeout(autosaveTimer);
@@ -1696,7 +1698,7 @@ for (const [name,color] of [['Блакитний','#91baff'],['М’ятний',
   swatch.style.setProperty('--swatch', color);
   swatch.setAttribute('aria-label', name);
   swatch.setAttribute('aria-pressed', String(color === preferences.accent));
-  $('accent-swatches').append(swatch);
+  $('accent-swatches').insertBefore(swatch,$('setting-accent'));
 }
 document.querySelectorAll('.dismiss').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 for (const id of ['files-view', 'libraries-view']) {
