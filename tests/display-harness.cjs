@@ -12,6 +12,7 @@ window.testErrors=[];addEventListener('error',e=>testErrors.push(e.message));add
 const stores=JSON.parse(localStorage.getItem('test-display-store')||'{}');
 window.testCalls=[];window.testChoice=2;window.testProject='/test/'+(new URLSearchParams(location.search).get('project')||'One');window.testSubscriber=null;
 const packageFlags={esp32:false};
+const customLibraries={};
 const packageState=()=>({version:'0.3.0',onboarded:!new URLSearchParams(location.search).has('setup'),packs:['arduino','esp32'].map(id=>({id,name:id,description:'Package '+id,required:id==='arduino',installed:id==='arduino'||packageFlags[id]}))});
 const addonBundles=${JSON.stringify(addons)};
 const code='void setup() {}\\nvoid loop() {}\\n';
@@ -35,7 +36,10 @@ window.pinway={chrome:testChrome,subscribe(fn){testSubscriber=fn;},async call(ac
  if(action==='read')return code;
  if(action==='ports')return [];
  if(action==='catalog'||action==='search')return [];
- if(action==='installed')return {};
+ if(action==='installed')return {...customLibraries};
+ if(action==='importLibrary'){customLibraries.PinwayLocalQA='1.0.0';return true;}
+ if(action==='upgradeLibraries'){for(const name of Object.keys(customLibraries))customLibraries[name]='1.1.0';return null;}
+ if(action==='refreshLibraries'){if(new URLSearchParams(location.search).has('offline'))throw Error('offline');return null;}
  if(action==='designer'){
   if(p.op==='photoLibrary')return window.testPhotoBoards||[];
   if(p.op==='photoImport')return {name:'Test board',image:'data:image/png;base64,${fs.readFileSync(path.join(root,'assets/Pinway.png')).toString('base64')}'};
@@ -61,6 +65,7 @@ http.createServer((req,res)=>{
  let request=new URL(req.url,'http://localhost'),url=request.pathname;
  if(url==='/Pinway.png'){res.setHeader('Content-Type','image/png');res.end(fs.readFileSync(path.join(root,'assets/Pinway.png')));return;}
  if(url==='/installation-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/installation-browser-checks.js')));return;}
+ if(url==='/libraries-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/libraries-browser-checks.js')));return;}
  if(url==='/settings-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/settings-preview-browser-checks.js')));return;}
  if(url==='/window-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/window-chrome-browser-checks.js')));return;}
  if(url==='/layout-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/workspace-layout-browser-checks.js')));return;}
@@ -69,7 +74,7 @@ http.createServer((req,res)=>{
  if(url==='/photo-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/designer-photos-browser-checks.js')));return;}
  if(url==='/contact-checks.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'tests/designer-contacts-browser-checks.js')));return;}
  if(url==='/mock.js'){res.setHeader('Content-Type','text/javascript');res.end(mock);return;}
- if(url==='/'){res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(path.join(root,'src/index.html'),'utf8').replace('<html lang="uk">',request.searchParams.has('windows')?'<html lang="uk" data-host="tauri" data-windows>':request.searchParams.has('studio')?'<html lang="uk" data-host="tauri" data-macos>':'<html lang="uk">').replace('<script defer src="ui.bundle.js"></script>','<script defer src="mock.js"></script><script defer src="ui.bundle.js"></script>').replace('</body>', request.searchParams.has('settingschecks')?'<script defer src="settings-checks.js"></script></body>':request.searchParams.has('windowchecks')?'<script defer src="window-checks.js"></script></body>':request.searchParams.has('webchecks')?'<script defer src="web-editor-checks.js"></script></body>':request.searchParams.has('photochecks')?'<script defer src="photo-checks.js"></script></body>':request.searchParams.has('contactchecks')?'<script defer src="contact-checks.js"></script></body>':request.searchParams.has('layoutchecks')?'<script defer src="layout-checks.js"></script></body>':request.searchParams.has('checks')?'<script defer src="installation-checks.js"></script></body>':'</body>'));return;}
+ if(url==='/'){res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(path.join(root,'src/index.html'),'utf8').replace('<html lang="uk">',request.searchParams.has('windows')?'<html lang="uk" data-host="tauri" data-windows>':request.searchParams.has('studio')?'<html lang="uk" data-host="tauri" data-macos>':'<html lang="uk">').replace('<script defer src="ui.bundle.js"></script>','<script defer src="mock.js"></script><script defer src="ui.bundle.js"></script>').replace('</body>', request.searchParams.has('librarychecks')?'<script defer src="libraries-checks.js"></script></body>':request.searchParams.has('settingschecks')?'<script defer src="settings-checks.js"></script></body>':request.searchParams.has('windowchecks')?'<script defer src="window-checks.js"></script></body>':request.searchParams.has('webchecks')?'<script defer src="web-editor-checks.js"></script></body>':request.searchParams.has('photochecks')?'<script defer src="photo-checks.js"></script></body>':request.searchParams.has('contactchecks')?'<script defer src="contact-checks.js"></script></body>':request.searchParams.has('layoutchecks')?'<script defer src="layout-checks.js"></script></body>':request.searchParams.has('checks')?'<script defer src="installation-checks.js"></script></body>':'</body>'));return;}
  const file=path.join(root,'src',url);if(!file.startsWith(root+'/src/')||!fs.existsSync(file)){res.statusCode=404;res.end();return;}
  res.setHeader('Content-Type',url.endsWith('.css')?'text/css':url.endsWith('.js')?'text/javascript':'application/octet-stream');res.end(fs.readFileSync(file));
 }).listen(8467,'127.0.0.1',()=>console.log('Display harness: http://127.0.0.1:8467'));

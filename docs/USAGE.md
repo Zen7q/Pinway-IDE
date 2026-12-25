@@ -41,7 +41,9 @@ USB detection may identify only a chip family or serial adapter. Check the exact
 
 ## Libraries and serial tools
 
-The Libraries sidebar searches Arduino libraries and installs them for use in sketches. New library downloads need an internet connection.
+The Libraries sidebar searches Arduino libraries and installs them for use in sketches. The catalog refreshes in the background at startup; offline search uses the cached catalog. In **Settings → Libraries**, you can turn off startup refresh, refresh the catalog manually, or update all installed catalog libraries after confirmation. Refreshing the catalog does not change installed versions.
+
+Use **Add custom library** to import an Arduino library ZIP or folder. Pinway copies it into its own sketchbook so all projects can use it with `#include`. Existing libraries are kept; duplicate imports report an error rather than replace files. Local imports work offline; install any dependencies separately. The settings page can also open the libraries folder. Catalog downloads, new online installations and version updates require internet access.
 
 Serial Monitor displays output from the selected port. Choose the baud rate, open the connection and optionally send commands with the selected line ending. Pinway releases the port before uploading. Reopen the monitor after uploading.
 

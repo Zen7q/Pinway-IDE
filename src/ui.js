@@ -133,6 +133,7 @@ let serialTime = '';
 let serialClock = new Intl.DateTimeFormat(preferences.language||'en', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3
 });
+let libraryCatalogRefresh=null;
 let seen = new Set(), lastPorts = '', libraryResults = [], libraryVersions = {}, libraryBusy = false;
 
 function rememberSession(includeDrafts = true) {
@@ -1098,7 +1099,7 @@ function renderPorts() {
 function setTask(value) {
   task = value;
   $('verify').disabled = $('upload').disabled = $('home').disabled = !!value;
-  renderPorts();
+  renderPorts();libraryControls();
 }
 async function detect(device) {
   if (task || !project) return;
@@ -1258,7 +1259,7 @@ function renderLibraries(list) {
       main.append(node('small', '', 'Встановлено: ' + installed));
     } else {
       const action = button('button compact', 'Встановити' + (item.version ? ' ' + item.version : ''), () => void install(item.name));
-      action.disabled = libraryBusy || !!task;
+      action.disabled = libraryBusy || !!task || !!libraryCatalogRefresh;
       row.append(action);
     }
     area.append(row);
@@ -1291,7 +1292,7 @@ async function openLibraries() {
     $('library-status').textContent = e.message;
     return;
   } finally {
-    libraryBusy = false;
+    libraryBusy = false;libraryControls();
   }
   await searchLibraries();
 }
@@ -1301,7 +1302,9 @@ async function searchLibraries() {
   $('library-status').textContent = 'Пошук…';
   try {
     const query = $('query').value.trim();
-    libraryResults = query ? await call('search', query) : Object.keys(libraryVersions).sort().map(name => ({ name }));
+    const installed=Object.keys(libraryVersions).filter(name=>name.toLowerCase().includes(query.toLowerCase())).sort().map(name=>({name}));
+    const available=query?await call('search',query):[];
+    libraryResults=[...installed,...available.filter(item=>!installed.some(local=>local.name===item.name))];
     if (!query) {
       $('library-status').textContent = libraryResults.length
         ? 'Встановлено: ' + libraryResults.length
@@ -1312,10 +1315,10 @@ async function searchLibraries() {
         : 'Бібліотек не знайдено.';
     }
   } catch (e) { $('library-status').textContent = e.message; }
-  finally { libraryBusy = false; renderLibraries(libraryResults); }
+  finally { libraryBusy = false; renderLibraries(libraryResults);libraryControls(); }
 }
 async function install(name) {
-  if (task || libraryBusy) return;
+  if (task || libraryBusy || libraryCatalogRefresh) return;
   libraryBusy = true;
   setTask('library');
   renderLibraries(libraryResults);
@@ -1327,17 +1330,52 @@ async function install(name) {
   } catch (e) { $('library-status').textContent = e.message; error(e, true); }
   finally { libraryBusy = false; setTask(''); renderLibraries(libraryResults); }
 }
-async function refreshIndex() {
-  if (task || libraryBusy) return;
-  libraryBusy = true;
-  setTask('library');
-  renderLibraries(libraryResults);
-  $('library-status').textContent = 'Оновлення індексу…';
-  try {
-    await call('refreshLibraries');
-    $('library-status').textContent = 'Індекс оновлено.';
-  } catch (e) { $('library-status').textContent = e.message; error(e, true); }
-  finally { libraryBusy = false; setTask(''); renderLibraries(libraryResults); }
+function libraryMessage(message) {
+  $('library-status').textContent=message;$('settings-library-status').textContent=message;
+}
+function libraryControls() {
+  for(const id of ['import-library','settings-import-library','settings-upgrade-libraries'])$(id).disabled=libraryBusy||!!task||!!libraryCatalogRefresh;
+  $('settings-refresh-libraries').disabled=libraryBusy||!!task||!!libraryCatalogRefresh;
+  for(const button of document.querySelectorAll('.library-row .button'))button.disabled=libraryBusy||!!task||!!libraryCatalogRefresh;
+}
+function refreshLibraryCatalog() {
+  if(libraryCatalogRefresh)return libraryCatalogRefresh;
+  if(task||libraryBusy)return Promise.resolve();
+  $('library-catalog-status').textContent='Оновлення каталогу у фоні…';
+  $('settings-library-status').textContent='Оновлення каталогу у фоні…';
+  libraryCatalogRefresh=call('refreshLibraries').then(()=>{
+    $('library-catalog-status').textContent='';$('settings-library-status').textContent='Каталог бібліотек оновлено.';
+  }).catch(()=>{
+    const message='Не вдалося оновити каталог. Використовується збережена копія.';
+    $('library-catalog-status').textContent=message;$('settings-library-status').textContent=message;
+  }).finally(()=>{libraryCatalogRefresh=null;libraryControls();});
+  libraryControls();return libraryCatalogRefresh;
+}
+async function importLibrary(kind) {
+  if(task||libraryBusy)return;
+  $('import-library-dialog').close();
+  await libraryCatalogRefresh;
+  if(task||libraryBusy)return;
+  libraryBusy=true;setTask('library');libraryControls();
+  libraryMessage('Імпорт бібліотеки…');
+  try{
+    const imported=await call('importLibrary',kind);
+    libraryVersions=await call('installed');
+    if(imported){$('query').value='';libraryResults=Object.keys(libraryVersions).sort().map(name=>({name}));}
+    libraryMessage(imported?'Бібліотеку імпортовано.':'Імпорт скасовано.');
+  }catch(e){libraryMessage(e.message);}
+  finally{libraryBusy=false;setTask('');renderLibraries(libraryResults);libraryControls();}
+}
+async function upgradeLibraries() {
+  if(task||libraryBusy)return;
+  const dialog=$('upgrade-libraries-dialog');dialog.returnValue='cancel';dialog.showModal();
+  if(!await new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='upgrade'),{once:true})))return;
+  await libraryCatalogRefresh;
+  if(task||libraryBusy)return;
+  libraryBusy=true;setTask('library');libraryControls();libraryMessage('Оновлення бібліотек…');
+  try{await call('upgradeLibraries');libraryVersions=await call('installed');libraryMessage('Оновлення бібліотек завершено.');}
+  catch(e){libraryMessage(e.message);try{libraryVersions=await call('installed');}catch{}}
+  finally{libraryBusy=false;setTask('');renderLibraries(libraryResults);libraryControls();}
 }
 let quickFiles = [];
 let quickIndex = 0;
@@ -1631,7 +1669,7 @@ $('new-form').onsubmit = async e => {
     } else error(e);
   } finally { changing = false; $('create').disabled = false; }
 };
-const settingsFields = {language:'language',theme:'theme',accent:'accent',font:'fontSize',wrap:'wrap',autosave:'autosave',restore:'restore',updates:'updates',syntax:'syntax',fontFamily:'fontFamily',lineHeight:'lineHeight',tabSize:'tabSize',lineNumbers:'lineNumbers',activeLine:'activeLine',completion:'completion',autosaveDelay:'autosaveDelay',serialLimit:'serialLimit',follow:'follow',grid:'grid',motion:'motion'};
+const settingsFields = {libraryCatalogUpdates:'libraryCatalogUpdates',language:'language',theme:'theme',accent:'accent',font:'fontSize',wrap:'wrap',autosave:'autosave',restore:'restore',updates:'updates',syntax:'syntax',fontFamily:'fontFamily',lineHeight:'lineHeight',tabSize:'tabSize',lineNumbers:'lineNumbers',activeLine:'activeLine',completion:'completion',autosaveDelay:'autosaveDelay',serialLimit:'serialLimit',follow:'follow',grid:'grid',motion:'motion'};
 let codePreview;
 function updateCodePreview() {
   if(!codePreview)return;
@@ -1662,7 +1700,7 @@ document.querySelectorAll('[data-settings-tab]').forEach((tab,index)=>{
 $('settings-open-serial').onclick=async()=>{if(!project)return;$('settings-dialog').close();await switchWorkspace('code');panelCollapsed=false;localStorage.setItem('pinway.panelCollapsed','false');showPanel('serial');};
 $('welcome-settings').onclick = () => $('settings-view').click();
 $('settings-view').onclick = () => {
-  closeMenus();
+  closeMenus();libraryControls();
   for(const [id,key] of Object.entries(settingsFields)) {
     const input=$('setting-'+id);
     if(input.type==='checkbox')input.checked=preferences[key];else input.value=String(preferences[key]);
@@ -1876,7 +1914,11 @@ function renderPins() {
   if (!container.firstChild) container.append(node('p', '', 'Пінів не знайдено.'));
 }
 $('library-search').onsubmit = e => { e.preventDefault(); void searchLibraries(); };
-$('refresh-index').onclick = refreshIndex;
+$('settings-refresh-libraries').onclick=()=>void refreshLibraryCatalog();
+$('settings-upgrade-libraries').onclick=()=>void upgradeLibraries();
+for(const id of ['import-library','settings-import-library'])$(id).onclick=()=>{if(!task&&!libraryBusy)$('import-library-dialog').showModal();};
+document.querySelectorAll('[data-import-library]').forEach(button=>button.onclick=()=>void importLibrary(button.dataset.importLibrary));
+$('settings-library-folder').onclick=()=>void call('libraryFolder').catch(error);
 const split = $('split');
 function panelHeight(value) {
   const size = Math.max(92, Math.min($('workbench').clientHeight - 158, value));
@@ -1935,6 +1977,7 @@ async function init() {
   void poll();
   await refreshCatalog();
   await openPendingProject();
+  if(preferences.libraryCatalogUpdates)void refreshLibraryCatalog();
 }
 async function refreshCatalog() {
   catalogState = 'Завантаження каталогу плат…';

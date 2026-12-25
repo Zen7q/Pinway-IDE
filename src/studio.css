@@ -582,3 +582,13 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 #setting-accent::-moz-color-swatch {border:0;border-radius:50%}
 #settings-dialog #setting-accent.custom-selected {outline:2px solid var(--accent);outline-offset:1px}
 #settings-dialog #setting-accent:focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+
+#sidebar .library-toolbar {display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:8px}
+#sidebar #library-search {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;flex:none}
+#sidebar #library-search input {width:100%;min-width:0;height:32px}
+#sidebar #library-search .button {height:32px;padding:5px 8px}
+#import-library {justify-content:center;gap:6px;white-space:normal;min-height:32px}
+.library-catalog-status {font-size:10px;color:var(--sub);margin:0 10px 8px;line-height:1.5}
+.library-catalog-status:empty {display:none}
+.settings-library-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.settings-library-actions .button {min-height:34px;white-space:normal}

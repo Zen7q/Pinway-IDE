@@ -10,7 +10,7 @@ export const codeSchemes = {
   nord: {bg:'#2e3440',fg:'#eceff4',comment:'#96a5bc',keyword:'#81a1c1',string:'#a3be8c',number:'#b48ead',function:'#88c0d0',type:'#8fbcbb',line:'#3b4252',dark:true},
   monokai: {bg:'#272822',fg:'#f8f8f2',comment:'#a5a18e',keyword:'#f92672',string:'#e6db74',number:'#ae81ff',function:'#a6e22e',type:'#66d9ef',line:'#37382f',dark:true}
 };
-export const preferenceDefaults = {theme:'system',language:'en',accent:'#75dfbc',updates:true,fontSize:13,wrap:true,autosave:false,restore:true,syntax:'auto',fontFamily:'system',lineHeight:1.6,tabSize:2,lineNumbers:true,activeLine:true,completion:true,autosaveDelay:1200,serialLimit:2000,follow:true,grid:true,motion:false};
+export const preferenceDefaults = {theme:'system',language:'en',accent:'#75dfbc',updates:true,libraryCatalogUpdates:true,fontSize:13,wrap:true,autosave:false,restore:true,syntax:'auto',fontFamily:'system',lineHeight:1.6,tabSize:2,lineNumbers:true,activeLine:true,completion:true,autosaveDelay:1200,serialLimit:2000,follow:true,grid:true,motion:false};
 // Token colors follow the selected UI palette in automatic mode. Backgrounds
 // always come from the interface tokens, independently of syntax selection.
 const automaticSchemes={dark:'one-dark',light:'github',midnight:'dracula',nord:'nord',graphite:'monokai',paper:'github'};

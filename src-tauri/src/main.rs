@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod arduino;
+mod library_import;
 mod designer;
 mod component_favorites;
 mod designer_ai;
@@ -785,6 +786,26 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                     .collect::<Vec<_>>(),
             )
         }
+        "libraryFolder"=>{
+            let folder=host.storage.join("Sketchbook/libraries");fs::create_dir_all(&folder).map_err(err)?;
+            app.opener().open_path(folder.to_string_lossy().into_owned(),None::<&str>).map_err(err)?;Ok(Value::Null)
+        }
+        "upgradeLibraries"=>{
+            let result=cli.run(&["lib".into(),"upgrade".into()],600,Some(app.clone()))?;
+            if !result.ok{return Err(arduino::message(&result));}Ok(Value::Null)
+        }
+        "importLibrary" => {
+            let dialog=app.dialog().file();
+            let selected=match text(&p) {
+                "zip"=>dialog.add_filter("Arduino library ZIP", &["zip"]).blocking_pick_file(),
+                "folder"=>dialog.blocking_pick_folder(),
+                _=>return Err("Select ZIP or folder.".into()),
+            };
+            let Some(path)=pick(selected)? else{return Ok(Value::Bool(false));};
+            let archive=library_import::stage(&path)?;
+            cli.install_local_library(archive.path(),app)?;
+            Ok(Value::Bool(true))
+        }
         "refreshLibraries" | "install" => {
             let mut args = vec!["lib".into()];
             if action == "install" {
@@ -802,7 +823,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                 args.push("update-index".into());
                 emit(app, "console", json!("› Оновлення індексу бібліотек…\n"));
             }
-            let result = cli.run(&args, 120, Some(app.clone()))?;
+            let result = cli.run(&args, if action=="refreshLibraries"{30}else{120}, Some(app.clone()))?;
             if !result.ok {
                 return Err(arduino::message(&result));
             }

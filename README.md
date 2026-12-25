@@ -27,7 +27,7 @@ Write firmware, wire a prototype, design a device screen, and build a web contro
 | **Pinway Web** | Design a browser-based control panel, bind it to firmware variables and actions, and serve it directly from a Wi-Fi-equipped ESP32 or ESP8266. |
 | **Pinway PCB — in development** | Schematic and PCB views are currently unavailable in the menu. Manufacturing-ready fabrication export is not available. |
 
-> **Alpha software.** Version **0.4.2** includes the Web editor described here. Check the release notes for supported boards and testing limits.
+> **Alpha software.** Version **0.4.3** includes the Web editor described here. Check the release notes for supported boards and testing limits.
 
 ## Pinway Web: your ESP serves the interface
 

@@ -273,6 +273,16 @@ impl Arduino {
         run_command(self.command().args(args), timeout, app)
     }
 
+    pub fn install_local_library(&self, archive:&Path, app:&AppHandle)->Result<()> {
+        self.prepare()?;
+        // Explicit local import only; leave global CLI configuration unchanged.
+        let result=run_command(self.command().env("ARDUINO_LIBRARY_ENABLE_UNSAFE_INSTALL","true")
+            .args(["lib","install","--zip-path","--no-deps","--no-overwrite"])
+            .arg(archive),120,Some(app.clone()))?;
+        if !result.ok{return Err(message(&result));}
+        Ok(())
+    }
+
     pub fn json(&self, args: &[&str]) -> Result<Value> {
         let args: Vec<_> = args
             .iter()
