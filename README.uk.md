@@ -166,4 +166,4 @@ docker run --rm -v "$PWD:/workspace" pinway-cli compile --fqbn arduino:avr:uno /
 
 ## Ліцензія
 
-Pinway IDE is licensed under [GNU GPL version 3](LICENSE). Third-party components retain their own licenses; see [THIRD_PARTY.md](THIRD_PARTY.md). User-created projects remain the property of their authors.
+Pinway має доступний вихідний код на умовах [Pinway IDE Source-Available License 1.0](LICENSE). Дозволені перегляд і зміна коду, безкоштовне поширення та комерційна розробка прошивок. Продаж IDE або похідних версій потребує письмового дозволу. Сторонні компоненти зберігають власні ліцензії — див. [THIRD_PARTY.md](THIRD_PARTY.md).

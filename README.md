@@ -166,4 +166,4 @@ Created by [Andrii Binio · @Zen7q](https://github.com/Zen7q). [Creator website]
 
 ## License
 
-Pinway IDE is licensed under [GNU GPL version 3](LICENSE). Third-party components retain their own licenses; see [THIRD_PARTY.md](THIRD_PARTY.md). User-created projects remain the property of their authors.
+Pinway is **source-available**, under the [Pinway IDE Source-Available License 1.0](LICENSE). It permits source inspection, modification, free redistribution, and commercial firmware development. Selling the IDE or derivative versions requires written permission. Third-party components retain their own licenses; see [THIRD_PARTY.md](THIRD_PARTY.md).
