@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/georgewoodall82/lv-studio",
+  "revision": "46820f46a577bcbad0b2c8a5cd1b5c603ecc3447",
+  "version": "0.8.2",
+  "lvgl": "9.6.0",
+  "patch": "scripts/lv-studio-pinway.patch",
+  "sha256": {
+    "lv-studio.js": "2ae15090222a60707abeb18a1f686247fc7ff0220e339f4c6bc9115094483cac",
+    "lv-studio_bg.wasm": "65ea024d2370b5f82f7d68724a8298f5c0e37473238e5a8dce11da977c6ffda0"
+  }
+}

@@ -15,7 +15,7 @@ test('Display inspector keeps legacy navigation and commits blur before the firs
  globalThis.ResizeObserver=class{observe(){}};
  globalThis.requestAnimationFrame=fn=>setTimeout(fn,0);globalThis.cancelAnimationFrame=clearTimeout;
  const bundled=await build({entryPoints:['src/display/workspace.js'],bundle:true,write:false,format:'esm',loader:{'.css':'text','.in':'text'}});
- const dir=await mkdtemp(join(tmpdir(),'pinway-display-inspector-'));t.after(()=>rm(dir,{recursive:true,force:true}));const file=join(dir,'workspace.mjs');await writeFile(file,bundled.outputFiles[0].text);const {mountDisplay}=await import(pathToFileURL(file));
+ const dir=await mkdtemp(join(tmpdir(),'pinway-display-inspector-'));t.after(()=>rm(dir,{recursive:true,force:true}));const file=join(dir,'workspace.mjs');await writeFile(file,bundled.outputFiles[0].text);const {mountClassicDisplay:mountDisplay}=await import(pathToFileURL(file));
  const doc=fresh();doc.hardware=clone(displayPresets[0].hardware);doc.canvas.width=240;doc.canvas.height=280;doc.canvas.touch=true;
  const button=element('button',doc);button.input='touch';button.action={type:'navigate',page:'second'};doc.pages[0].elements.push(button);doc.pages.push({id:'second',name:'Головна',elements:[]});
  let saved;const api=mountDisplay({call:async(action,p)=>p.op==='load'?clone(doc):(saved=clone(p.document),null),onVisibility(){},onChange(){},onSave(){},preferences:()=>({restore:false}),codeSource:async()=>'int disp=0;const int locked=20;'});

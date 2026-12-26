@@ -57,6 +57,31 @@ Place components, connect their contacts and use Breadboard, Schematic or PCB vi
 
 ## Display
 
+### LVGL editor
+
+New projects open the built-in LV Studio visual editor. Drag widgets from the
+palette, arrange them on screens and edit their styles, variables and events.
+**Run** previews the interface using LVGL locally. The editor follows Pinway's
+interface theme and accent color.
+
+**Save project** and Command-S / Control-S save the design, imported images and
+fonts with the Pinway project. Exporting `.pw` includes this complete bundle;
+opening it on another machine restores the design without reinstalling an editor.
+
+**Generate code** creates LVGL C sources in `src/pinway_lvgl` and opens `ui.c` in
+Pinway Code. Existing `ui_events.c` implementations are retained. Generation stops
+if other generated files have manual changes. The output requires the selected
+LVGL 9 version and initialized display/touch drivers; call `ui_init()` after
+creating the LVGL display, and run `lv_timer_handler()` regularly. Read the
+generated README for the required `lv_conf.h` options. UI generation does not
+automatically install LVGL or configure physical hardware.
+
+### Classic editor
+
+Existing Pinway layouts open in Classic editor. Use **LVGL editor** to create a
+separate LVGL design in the same project. Both designs are retained; there is no
+automatic conversion of the old layout. **Classic editor** returns to it.
+
 Choose Pinway Display. Select and configure a physical display before adding interface elements. Display supports pages, layers, previews and bindings to supported sketch variables. Supported local variables are shown with their function; **Prepare for panel** offers a confirmed Code change so their values can be shared with the panel. See the [Display catalog](display-catalog.md#inspector) for initialization changes and limits.
 
 Press **Generate code** in the Display sidebar. Pinway saves the layout, creates drivers and graphics in `src/pinway_display`, then opens the generated code in Pinway Code. Generation needs no USB connection, board toolchain or compilation. Command-S / Control-S still saves the project. Verify and Upload remain separate actions in Code.
@@ -91,7 +116,7 @@ In Settings → About, choose **Update and restart**. Pinway prompts to save uns
 
 Build, Display, Web and offline display libraries update with the application. Installed board support, projects, settings and custom components stay in their existing locations.
 
-### Local variables in Display and Web
+### Local variables in Classic Display and Web
 
 The Code variable list includes supported scalar globals and a separate **Local variables** list with function names and source lines. `setup() → disp` and `loop() → disp` are separate variables. **Prepare for panel** first shows the exact proposed Code changes. Confirmation creates persistent global storage and leaves the local name as a reference to it, so panel and firmware share the same value. Initialization then happens once at startup, rather than each function call. Cancel changes nothing; Code Undo can reverse preparation. Save follows the IDE’s global autosave setting. Complex declarations and initializers require manual preparation; unsupported declarations remain unavailable for automatic binding.
 

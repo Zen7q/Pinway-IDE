@@ -16,6 +16,11 @@ def main():
     destination.mkdir(parents=True)
     for name in ('LICENSE', 'THIRD_PARTY.md'):
         shutil.copy2(ROOT / name, destination / name)
+    lvgl = destination / 'lv-studio'
+    lvgl.mkdir()
+    for name in ('LICENSE', 'THIRD_PARTY.md', 'source.json'):
+        shutil.copy2(ROOT / 'assets/lv-studio' / name, lvgl / name)
+    shutil.copytree(ROOT / 'assets/lv-studio/notices', lvgl / 'notices')
     shutil.copytree(ROOT / 'licenses', destination / 'toolchain-licenses')
     shutil.copy2(ROOT / 'assets/build-boards/ATTRIBUTION.md', destination / 'BOARD-ATTRIBUTION.md')
     shutil.copytree(ROOT / 'assets/build-esp/licenses', destination / 'esp-board-licenses')

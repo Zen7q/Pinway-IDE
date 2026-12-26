@@ -1,4 +1,5 @@
 import {actions,eventAction,setEventAction,holdDelay} from './interaction.mjs';
+import {mountLvglDisplay} from './lv-studio.js';
 import {scanLocalVariables} from '../code/local-variables.mjs';
 import {appendLocalVariables} from '../code/local-variable-controls.js';
 import {translate} from '../i18n.mjs';
@@ -12,7 +13,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const paths={select:'m4 3 13 9-7 1-3 7Z',undo:'m8 4-5 5 5 5M3 9h10a6 6 0 0 1 6 6',redo:'m16 4 5 5-5 5M21 9H11a6 6 0 0 0-6 6',plus:'M12 5v14M5 12h14',minus:'M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7M14 10v7',copy:'M9 8h11v13H9ZM5 16H3V3h12v2',up:'m6 14 6-6 6 6',down:'m6 10 6 6 6-6',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',lock:'M6 10h12v11H6ZM8 10V6a4 4 0 0 1 8 0v4',grid:'M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18',save:'M4 3h13l3 3v15H4ZM8 3v6h8V3M8 21v-7h8v7',image:'M3 3h18v18H3ZM3 17l6-6 5 5 3-3 4 4M17 7h.01',export:'M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7',fit:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'};
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]||paths.select}"/></svg>`;
 const btn=(action,label,glyph,extra='')=>`<button type="button" data-do="${action}" title="${esc(label)}" aria-label="${esc(label)}" ${extra}>${glyph?icon(glyph):esc(label)}</button>`;
-export function mountDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew,onOpen,preferences,codeSource=async()=>'',onPrepareVariable=async()=>null}) {
+export function mountDisplay(options){return mountLvglDisplay(options,mountClassicDisplay(options));}
+export function mountClassicDisplay({call,onVisibility,onChange,onSave,onGenerate,onNew,onOpen,preferences,codeSource=async()=>'',onPrepareVariable=async()=>null}) {
   const root=document.createElement('main');root.id='display-editor';root.hidden=true;
   root.innerHTML=`<aside class="dp-panel dp-left"><header><div><span class="dp-eyebrow">PINWAY</span><h2>Display <span class="dp-beta">EDITOR</span></h2></div><button type="button" class="dp-generate" data-do="generate">${icon('export')}<span>Generate code</span></button></header><section class="dp-add"><h3>ДОДАТИ ЕЛЕМЕНТ</h3><div class="dp-palette"></div></section><section class="dp-pages"><h3>СТОРІНКИ ${btn('page-add','Додати сторінку','plus')}</h3><div class="dp-page-list"></div></section><section class="dp-layers"><h3>ШАРИ <span id="dp-layer-count"></span></h3><div class="dp-layer-list"></div></section><footer><span class="dp-dot"></span><span class="dp-save-state">Відкрийте проєкт</span></footer></aside>
     <nav class="dp-toolbar workspace-toolbar" aria-label="Інструменти Display"><div>${btn('undo','Скасувати · ⌘Z','undo')}${btn('redo','Повторити · ⇧⌘Z','redo')}</div><i></i><div class="dp-modes">${btn('edit','Редактор')}${btn('preview','Превʼю')}${btn('map','Мапа')}</div><i></i><div>${btn('zoom-out','Зменшити','minus')}<button data-do="zoom-reset" class="dp-zoom">100%</button>${btn('zoom-in','Збільшити','plus')}${btn('fit','Вписати полотно','fit')}</div><i></i>${btn('grid','Прив’язка до сітки','grid')}</nav>

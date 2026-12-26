@@ -1,0 +1,282 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 5db11ce..38484f3 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1775,6 +1775,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+ name = "lv-studio"
+ version = "0.8.2"
+ dependencies = [
++ "base64",
+  "console_error_panic_hook",
+  "dirs",
+  "eframe",
+diff --git a/crates/lv-studio/Cargo.toml b/crates/lv-studio/Cargo.toml
+index 19b73af..68d0f6d 100644
+--- a/crates/lv-studio/Cargo.toml
++++ b/crates/lv-studio/Cargo.toml
+@@ -14,6 +14,7 @@ lvs-core = { path = "../lvs-core" }
+ lvs-sim = { path = "../lvs-sim" }
+ serde.workspace = true
+ serde_json.workspace = true
++base64.workspace = true
+ image.workspace = true
+ web-time = "1.1.0"
+ eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts"] }
+diff --git a/crates/lv-studio/src/app.rs b/crates/lv-studio/src/app.rs
+index ad76140..da45858 100644
+--- a/crates/lv-studio/src/app.rs
++++ b/crates/lv-studio/src/app.rs
+@@ -79,6 +79,8 @@ impl App {
+             session.select(f);
+         }
+         let session = Arc::new(Mutex::new(session));
++        #[cfg(target_arch = "wasm32")]
++        crate::pinway::attach(session.clone());
+         let preview = Preview::new(&cc.egui_ctx);
+         let update = update::UpdateCheck::default();
+         update.start(&cc.egui_ctx);
+@@ -429,10 +431,13 @@ impl eframe::App for App {
+     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+         let ctx = ui.ctx().clone();
+         let now = ctx.input(|i| i.time);
++        #[cfg(target_arch = "wasm32")]
++        if let Some(colors)=crate::pinway::colors(){self.set.dark_ui=Some(colors["dark"].as_bool().unwrap_or(true));}
+         let dark = self.set.prefers_dark(ctx.input(|i| i.raw.system_theme == Some(egui::Theme::Dark)));
+         if self.dark_applied != Some(dark) {
+             theme::apply(&ctx, dark);
+             self.dark_applied = Some(dark);
++            ctx.request_repaint();
+         }
+         let session = self.session.clone();
+         let mut guard = session.lock().unwrap_or_else(|e| e.into_inner());
+@@ -474,6 +479,13 @@ impl eframe::App for App {
+         }
+ 
+         let mut cx = Cx { s: &mut *guard, ui: &mut self.ui, pv: &mut self.preview, set: &mut self.set, acts: &mut acts, now };
++        #[cfg(target_arch = "wasm32")]
++        {
++            if crate::pinway::loaded(){cx.ui.dialog=None;cx.ui.fit_pending=true;cx.ui.collapsed.clear();cx.ui.view_pages.clear();cx.ui.thumbs.clear();}
++            if crate::pinway::saved(){if let Some(pending)=cx.ui.after_save.take(){run_pending(&mut cx,pending);}}
++            if let Some(colors)=crate::pinway::colors(){cx.set.dark_ui=Some(colors["dark"].as_bool().unwrap_or(true));if let Some(width)=colors["sidebarWidth"].as_f64(){cx.set.left_width=(width as f32).clamp(208.0,440.0);}theme::apply(&ctx,cx.set.dark_ui.unwrap_or(true));}
++            crate::pinway::notify(cx.s.revision);
++        }
+         let update_info = self.update.info();
+ 
+         // keep the current screen valid
+@@ -505,7 +517,12 @@ impl eframe::App for App {
+             });
+         }
+         let left_w = cx.set.left_width;
+-        egui::Panel::left("left").resizable(true).default_size(left_w).size_range(220.0..=420.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).stroke(Stroke::new(1.0, pal(ui).border))).show(ui, |ui| {
++        let left_panel=egui::Panel::left("left");
++        #[cfg(target_arch="wasm32")]
++        let left_panel=left_panel.resizable(false).exact_size(left_w);
++        #[cfg(not(target_arch="wasm32"))]
++        let left_panel=left_panel.resizable(true).default_size(left_w).size_range(220.0..=420.0);
++        left_panel.frame(egui::Frame::NONE.fill(pal(ui).bg_panel).stroke(Stroke::new(1.0, pal(ui).border))).show(ui, |ui| {
+             cx.set.left_width = ui.available_width();
+             egui::Panel::bottom("left-lib").resizable(true).default_size(330.0).size_range(160.0..=700.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel)).show(ui, |ui| {
+                 library::show(ui, &mut cx);
+@@ -952,24 +969,8 @@ fn process(ctx: &egui::Context, cx: &mut Cx, a: Action) {
+ 
+ /// Browser "Save": write the project into its virtual folder, then download it (a zip when it has assets).
+ #[cfg(target_arch = "wasm32")]
+-fn web_save(cx: &mut Cx) {
+-    let dir = cx.s.project_dir().unwrap_or_else(|| PathBuf::from(lvs_core::vfs::WEB_PROJECT_DIR));
+-    let path = cx.s.path.clone().unwrap_or_else(|| dir.join(format!("{}.lvstudio", ops::sanitize_name(&cx.s.project.name))));
+-    if let Err(e) = cx.s.save_as(&path) {
+-        return cx.toast_err(e);
+-    }
+-    let assets: Vec<String> = cx.s.project.assets.iter().map(|a| a.path.clone()).collect();
+-    match lvs_core::vfs::bundle_project(&dir, &cx.s.project.name, &cx.s.project.to_json(), &assets) {
+-        Ok((name, bytes)) => {
+-            crate::web::download(&name, &bytes, if name.ends_with(".zip") { "application/zip" } else { "application/json" });
+-            crate::web::local_remove(settings::RECOVERY_KEY);
+-            cx.toast(format!("Downloaded {name}"));
+-            if let Some(pending) = cx.ui.after_save.take() {
+-                run_pending(cx, pending);
+-            }
+-        }
+-        Err(e) => cx.toast_err(e),
+-    }
++fn web_save(_cx: &mut Cx) {
++    crate::pinway::host_action("save");
+ }
+ 
+ /// The first time a project is exported, ask what it should produce (C, MicroPython, CircuitPython or ESPHome). The
+@@ -987,29 +988,8 @@ fn ask_export_language(cx: &mut Cx) -> bool {
+ 
+ /// Browser "Export code": generate the files and download them as one zip.
+ #[cfg(target_arch = "wasm32")]
+-fn web_export(cx: &mut Cx) {
+-    let base = cx.s.project_dir();
+-    match codegen::generate(&cx.s.project, base.as_deref()) {
+-        Ok((files, warnings)) => {
+-            let list: Vec<(PathBuf, Vec<u8>)> = files.iter().map(|f| (PathBuf::from(&f.path), f.content.clone())).collect();
+-            match lvs_core::vfs::zip_files(std::path::Path::new(""), &list) {
+-                Ok(zip) => {
+-                    lvs_core::esphome::keep_device_name(&mut cx.s.project);
+-                    let name = format!("{}-ui.zip", ops::sanitize_name(&cx.s.project.name));
+-                    crate::web::download(&name, &zip, "application/zip");
+-                    cx.ui.console.push(format!("export · {} files in {name}", list.len()));
+-                    for w in &warnings {
+-                        cx.ui.console.push(format!("export · warning: {w}"));
+-                    }
+-                    cx.ui.last_export = Some(ExportSummary { files: list.len(), dir: None, warnings: warnings.clone() });
+-                    cx.ui.export_warnings = warnings.clone();
+-                    cx.toast(format!("Downloaded {name} ({} files)", list.len()));
+-                }
+-                Err(e) => cx.toast_err(e),
+-            }
+-        }
+-        Err(e) => cx.toast_err(e),
+-    }
++fn web_export(_cx: &mut Cx) {
++    crate::pinway::host_action("generate");
+ }
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -1601,8 +1581,8 @@ fn menu_bar(ui: &mut Ui, cx: &mut Cx) {
+     egui::MenuBar::new().ui(ui, |ui| {
+         ui.spacing_mut().button_padding = Vec2::new(8.0, 3.0);
+         ui.add_space(2.0);
+-        ui.label(theme::semibold("LV").size(13.0).color(pal(ui).accent));
+-        ui.label(theme::semibold("Studio").size(13.0));
++        ui.label(theme::semibold("Pinway").size(13.0).color(pal(ui).accent));
++        ui.label(theme::semibold("Display").size(13.0));
+         ui.add_space(10.0);
+         ui.menu_button("File", |ui| file_menu_contents(ui, cx));
+         ui.menu_button("Edit", |ui| {
+diff --git a/crates/lv-studio/src/main.rs b/crates/lv-studio/src/main.rs
+index 1d97281..08e01cb 100644
+--- a/crates/lv-studio/src/main.rs
++++ b/crates/lv-studio/src/main.rs
+@@ -5,6 +5,8 @@
+ #![cfg_attr(windows, windows_subsystem = "windows")]
+ 
+ mod app;
++#[cfg(target_arch = "wasm32")]
++mod pinway;
+ mod boardimg;
+ mod bottom;
+ mod canvas;
+diff --git a/crates/lv-studio/src/pinway.rs b/crates/lv-studio/src/pinway.rs
+new file mode 100644
+index 0000000..8f41759
+--- /dev/null
++++ b/crates/lv-studio/src/pinway.rs
+@@ -0,0 +1,41 @@
++//! Pinway's local host bridge. No networking or host filesystem access.
++use std::{cell::{RefCell,Cell},sync::{Arc,Mutex},path::PathBuf};
++use wasm_bindgen::prelude::*;
++use lvs_core::{session::Session, vfs,codegen};
++use base64::{Engine,engine::general_purpose::STANDARD};
++thread_local! {
++ static SESSION: RefCell<Option<Arc<Mutex<Session>>>> = const { RefCell::new(None) };
++ static LOADED: Cell<bool> = const { Cell::new(false) };
++ static COLORS: RefCell<Option<serde_json::Value>> = const { RefCell::new(None) };
++ static REV: Cell<u64> = const { Cell::new(u64::MAX) };
++ static SAVED: Cell<bool> = const { Cell::new(false) };
++}
++pub fn host_action(action:&str){if let Some(w)=web_sys::window(){if let Ok(f)=js_sys::Reflect::get(&w,&JsValue::from_str("pinwayHostAction")){if let Some(f)=f.dyn_ref::<js_sys::Function>(){let _=f.call1(&JsValue::NULL,&JsValue::from_str(action));}}}}
++pub fn notify(revision:u64){if REV.with(|v|v.replace(revision))!=revision{host_action("changed");}}
++pub fn attach(s:Arc<Mutex<Session>>){SESSION.with(|v|*v.borrow_mut()=Some(s));}
++pub fn loaded()->bool{LOADED.with(|v|v.replace(false))}
++pub fn saved()->bool{SAVED.with(|v|v.replace(false))}
++pub fn colors()->Option<serde_json::Value>{COLORS.with(|v|v.borrow().clone())}
++#[wasm_bindgen]
++pub fn pinway_request(request:&str)->Result<String,JsValue>{
++ let input:serde_json::Value=serde_json::from_str(request).map_err(|e|JsValue::from_str(&e.to_string()))?;
++ let result:Result<serde_json::Value,String>=SESSION.with(|slot|{
++  let slot=slot.borrow();let session=slot.as_ref().ok_or("Editor is starting")?;
++  let mut s=session.lock().map_err(|_|"Editor is busy")?;
++  match input["op"].as_str().unwrap_or(""){
++   "load"=>{
++    let project=if let Some(encoded)=input["data"].as_str(){let bytes=STANDARD.decode(encoded).map_err(|e|e.to_string())?;let path=vfs::unpack_project(std::path::Path::new("/pinway"),"display.lvstudio",&bytes)?;let next=Session::open(&path)?;(next.project,Some(path))}
++    else {let mut p=lvs_core::model::Project::new("Display",input["width"].as_u64().unwrap_or(320) as u32,input["height"].as_u64().unwrap_or(240) as u32);lvs_core::ops::add_screen(&mut p,Some("Home"))?;(p,None)};
++    s.replace_project(project.0,project.1);s.project.export.set_language("c");let first=s.project.screens.first().map(|w|w.id);if let Some(id)=first{s.select(id);}LOADED.with(|v|v.set(true));Ok(serde_json::json!({"ok":true}))
++   },
++   "snapshot"=>{let dir=s.project_dir().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR));let assets=s.project.assets.iter().map(|a|a.path.clone()).collect::<Vec<_>>();let (name,data)=vfs::bundle_project(&dir,&s.project.name,&s.project.to_json(),&assets)?;Ok(serde_json::json!({"name":name,"data":STANDARD.encode(data),"revision":s.revision}))},
++   "generate"=>{s.project.export.set_language("c");let(files,warnings)=codegen::generate_c(&s.project,s.project_dir().as_deref())?;Ok(serde_json::json!({"files":files.iter().map(|f|serde_json::json!({"path":f.path,"content":STANDARD.encode(&f.content),"overwrite":f.overwrite})).collect::<Vec<_>>(),"warnings":warnings,"width":s.project.display.width,"height":s.project.display.height}))},
++   "state"=>Ok(serde_json::json!({"revision":s.revision,"dirty":s.dirty})),
++   "ack"=>{if input["revision"].as_u64()==Some(s.revision){let path=s.path.clone().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR).join("display.lvstudio"));s.save_as(&path)?;SAVED.with(|v|v.set(true));}Ok(serde_json::json!({"ok":true}))},
++   "theme"=>{COLORS.with(|v|*v.borrow_mut()=Some(input.clone()));Ok(serde_json::json!({"ok":true}))},
++   _=>Err("Unknown Pinway editor operation".into())
++  }
++ });
++ if matches!(input["op"].as_str(),Some("theme"|"load"|"ack")){crate::web::repaint();}
++ result.and_then(|v|serde_json::to_string(&v).map_err(|e|e.to_string())).map_err(|e|JsValue::from_str(&e))
++}
+diff --git a/crates/lv-studio/src/settings.rs b/crates/lv-studio/src/settings.rs
+index e882f77..1350262 100644
+--- a/crates/lv-studio/src/settings.rs
++++ b/crates/lv-studio/src/settings.rs
+@@ -40,8 +40,8 @@ impl Default for Settings {
+             show_rulers: true,
+             show_bounds: false,
+             bottom_open: false,
+-            left_width: 270.0,
+-            right_width: 330.0,
++            left_width: 224.0,
++            right_width: 262.0,
+             autosave_secs: 60,
+             last_starter_dir: String::new(),
+             export_language: String::new(),
+diff --git a/crates/lv-studio/src/theme.rs b/crates/lv-studio/src/theme.rs
+index 8064652..05a8446 100644
+--- a/crates/lv-studio/src/theme.rs
++++ b/crates/lv-studio/src/theme.rs
+@@ -160,19 +160,27 @@ pub const LIGHT: Palette = Palette {
+ };
+ 
+ pub fn palette(ctx: &egui::Context) -> Palette {
+-    if ctx.global_style().visuals.dark_mode {
++    pinway_palette(if ctx.global_style().visuals.dark_mode {
+         DARK
+     } else {
+         LIGHT
+-    }
++    })
+ }
+ 
+ pub fn pal(ui: &Ui) -> Palette {
+-    if ui.visuals().dark_mode {
++    pinway_palette(if ui.visuals().dark_mode {
+         DARK
+     } else {
+         LIGHT
+-    }
++    })
++}
++
++fn pinway_palette(mut p:Palette)->Palette{
++ #[cfg(target_arch="wasm32")]
++ if let Some(v)=crate::pinway::colors(){
++  let color=|key:&str,fallback:Color32|{v[key].as_str().and_then(|s|s.strip_prefix('#')).and_then(|s|u32::from_str_radix(s,16).ok()).map(|n|Color32::from_rgb((n>>16)as u8,(n>>8)as u8,n as u8)).unwrap_or(fallback)};
++  p.bg_app=color("bg",p.bg_app);p.bg_panel=color("surface",p.bg_panel);p.bg_canvas=color("bg",p.bg_canvas);p.bg_raised=color("raised",p.bg_raised);p.bg_input=color("inset",p.bg_input);p.bg_hover=color("hover",p.bg_hover);p.border=color("border",p.border);p.border_strong=p.border;p.text=color("text",p.text);p.text_dim=color("sub",p.text_dim);p.text_faint=p.text_dim;p.accent=color("accent",p.accent);p.focus=p.accent;p.accent_hover=p.accent;p.accent_soft=Palette::tint(p.accent,0.14);p.bg_selected=Palette::tint(p.accent,0.2);p.on_accent=color("bg",p.on_accent);
++ }p
+ }
+ 
+ pub fn install_fonts(ctx: &egui::Context) {
+@@ -196,7 +204,7 @@ pub fn install_fonts(ctx: &egui::Context) {
+ }
+ 
+ pub fn apply(ctx: &egui::Context, dark: bool) {
+-    let p = if dark { DARK } else { LIGHT };
++    let p = pinway_palette(if dark { DARK } else { LIGHT });
+     let mut v = if dark { egui::Visuals::dark() } else { egui::Visuals::light() };
+     let r = CornerRadius::same(R_SM as u8);
+     v.dark_mode = dark;
+diff --git a/crates/lv-studio/src/web.rs b/crates/lv-studio/src/web.rs
+index 0b3aa46..b8b5262 100644
+--- a/crates/lv-studio/src/web.rs
++++ b/crates/lv-studio/src/web.rs
+@@ -39,7 +39,7 @@ fn window() -> web_sys::Window {
+     web_sys::window().expect("no window")
+ }
+ 
+-fn repaint() {
++pub fn repaint() {
+     CTX.with(|c| {
+         if let Some(c) = c.borrow().as_ref() {
+             c.request_repaint();

@@ -1441,9 +1441,18 @@ let web = inactiveWorkspace();
 workspaceMessage=text=>{if(designer.active)designer.showMessage?.(text);else if(display.active)display.showMessage?.(text);else if(web.active)web.showMessage?.(text);};
 const loadedWorkspaces = new Set();
 const detachedWorkspaces = new Set();
-async function loadWorkspace(id) {
+const loadingWorkspaces = new Map();
+async function loadCurrentWorkspace(workspace){
+  for(;;){const owner=project;try{await workspace.setProject(owner);}catch(error){if(owner===project)throw error;}if(owner===project)return;}
+}
+async function loadWorkspace(id){
+  if(loadingWorkspaces.has(id))return loadingWorkspaces.get(id);
+  const pending=loadWorkspaceOnce(id);loadingWorkspaces.set(id,pending);
+  try{return await pending;}finally{loadingWorkspaces.delete(id);}
+}
+async function loadWorkspaceOnce(id) {
   if (loadedWorkspaces.has(id)) {
-    if (detachedWorkspaces.delete(id)) await (id === 'build' ? designer : display).setProject(project);
+    if (detachedWorkspaces.delete(id)) await loadCurrentWorkspace(id === 'build' ? designer : display);
     return;
   }
   const content = await call('packModule', id);
@@ -1456,13 +1465,13 @@ async function loadWorkspace(id) {
     document.querySelector('link[href="studio.css"]').before(style);
     if (id === 'build') {
       designer = module.mountDesigner(designerOptions);
-      await designer.setProject(project);
+      await loadCurrentWorkspace(designer);
     } else if (id === 'web') {
       web = module.mountWeb({...displayOptions,board:()=>board?.id||'',async onChooseBoard(){await switchWorkspace('code');if($('board-menu').hidden)toggleMenu('board');},async onApplied(result){const target=activeFile;for(const path of result.files)files.delete(path);await refreshTree();markArchiveDirty();if(target)await openFile(target);await save(true,true,true);},onVisibility(active){displayOptions.onVisibility(active);if(active)document.documentElement.dataset.workspace='web';}});
-      await web.setProject(project);
+      await loadCurrentWorkspace(web);
     } else {
       display = module.mountDisplay(displayOptions);
-      await display.setProject(project);
+      await loadCurrentWorkspace(display);
     }
     loadedWorkspaces.add(id);
   } finally { URL.revokeObjectURL(url); }
@@ -1484,6 +1493,12 @@ const designerOptions = { call, settings: () => $('settings-view').click(), proj
   closeMenus();
 } };
 const displayOptions = { call, onGenerate:generateDisplayCode, preferences: () => preferences,
+  async onLvglGenerated(result){
+    for(const path of result.files)files.delete(path);
+    await refreshTree();for(const path of [project.root+'/src',project.root+'/src/pinway_lvgl'])await loadFolder(path);renderTree();
+    markArchiveDirty();await save(true,true,true);await switchWorkspace('code');await openFile(result.entry);
+    status('LVGL code generated in src/pinway_lvgl.','success');
+  },
   async onPrepareVariable(entry){
     const owner=project,file=owner?.primary;if(!file)return null;
     const source=files.get(file)?.state.sliceDoc()??await call('read',file);

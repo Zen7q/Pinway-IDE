@@ -1,5 +1,7 @@
 # Pinway IDE: third-party notices
 
+- Pinway Display includes adapted [LV Studio 0.8.2](https://github.com/georgewoodall82/lv-studio) and LVGL 9.6.0 (MIT). Revision and resource hashes: `assets/lv-studio/source.json`; adaptation: `scripts/lv-studio-pinway.patch`. Original licenses and notices accompany the bundled editor resources. These components retain their original permissions, including commercial redistribution.
+
 The Pinway license in `LICENSE` covers original project material. Each component
 below retains its own license and permissions, including commercial rights granted
 by its authors. Preserve their license texts, attribution and applicable source

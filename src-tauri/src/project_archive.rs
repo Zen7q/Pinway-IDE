@@ -57,7 +57,7 @@ fn ignored(name: &str, metadata: bool) -> bool {
     if metadata {
         return !matches!(
             name,
-            "circuit.json" | "display.json" | "display-generated.json" | "web.json" | "web-generated.json"
+            "circuit.json" | "display.json" | "display-generated.json" | "display-lvgl.json" | "lvgl-generated.json" | "web.json" | "web-generated.json"
         );
     }
     name.starts_with('.') && name != ".pinway"
@@ -294,7 +294,7 @@ pub fn open(path: &Path, storage: &Path) -> Result<Project> {
     project.workspace = Some(workspace(&manifest.workspace));
     project.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
         .into_iter()
-        .filter(|(_, file)| root.join(".pinway").join(file).is_file())
+        .filter(|(id, file)| root.join(".pinway").join(file).is_file() || *id=="display"&&root.join(".pinway/display-lvgl.json").is_file())
         .map(|(id, _)| id.to_string())
         .collect();
     let _ = staging.keep();
@@ -309,7 +309,7 @@ pub fn save_as(project: &Project, destination: &Path, preferences: Value, view: 
     result.preferences = preferences;
     result.workspace = Some(workspace(view));
     result.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
-        .into_iter().filter(|(_, file)| project.root.join(".pinway").join(file).is_file())
+        .into_iter().filter(|(id, file)| project.root.join(".pinway").join(file).is_file() || *id=="display"&&project.root.join(".pinway/display-lvgl.json").is_file())
         .map(|(id, _)| id.to_string()).collect();
     Ok(result)
 }
@@ -333,7 +333,7 @@ pub fn save(project: &Project, preferences: Value, view: &str) -> Result<Project
     result.preferences = preferences;
     result.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
         .into_iter()
-        .filter(|(_, file)| project.root.join(".pinway").join(file).is_file())
+        .filter(|(id, file)| project.root.join(".pinway").join(file).is_file() || *id=="display"&&project.root.join(".pinway/display-lvgl.json").is_file())
         .map(|(id, _)| id.to_string())
         .collect();
     result.workspace = Some(workspace(view));
@@ -400,6 +400,7 @@ mod tests {
                 r#"{"pages":[{"image":"embedded"}],"hardware":{"pins":[14]}}"#,
             ),
             (".pinway/web.json", r#"{"format":"pinway.web/1","pages":[{"name":"Web"}]}"#),
+            (".pinway/display-lvgl.json", r#"{"format":"pinway.lvstudio/1","engine":"lvgl","data":"cHJvamVjdC1hbmQtYXNzZXRz"}"#),
             ("src/helper.h", "#define VALUE 1"),
             (".env", "secret"),
         ] {
@@ -413,6 +414,7 @@ mod tests {
         assert_eq!(imported.preferences, prefs);
         assert_eq!(imported.contains, vec!["build", "display", "web"]);
         assert_eq!(fs::read(imported.root.join(".pinway/web.json")).unwrap(), fs::read(project.root.join(".pinway/web.json")).unwrap());
+        assert_eq!(fs::read(imported.root.join(".pinway/display-lvgl.json")).unwrap(),fs::read(project.root.join(".pinway/display-lvgl.json")).unwrap());
         assert!(!imported.root.join(".env").exists());
         assert_eq!(
             fs::read(imported.root.join(".pinway/display.json")).unwrap(),

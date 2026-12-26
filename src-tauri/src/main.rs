@@ -8,6 +8,7 @@ mod designer_ai;
 mod designer_photos;
 mod designer_image;
 mod display;
+mod display_lvgl;
 mod web;
 mod web_managed;
 mod display_firmware;
@@ -224,7 +225,8 @@ fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
     let dir = tempfile::tempdir().map_err(err)?;
     let workspace = fs::canonicalize(dir.path()).map_err(err)?;
     let layout=display::load(&project.root)?;
-    let managed=!layout["hardware"].is_null();
+    let lvgl=display_lvgl::load(&project.root)?["engine"]=="lvgl";
+    let managed=!lvgl&&!layout["hardware"].is_null();
     if managed {
         let result=display_scene::sync_project(&project,&payload["display"])?;
         if result["ok"]!=true{return Ok(json!({"ok":false,"diagnostics":[],"message":"Display files have manual edits. Generation stopped without overwriting them.","generatedConflicts":result["generatedConflicts"]}));}
@@ -232,7 +234,7 @@ fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
     let generated = !payload["display"].is_null();
     let staged = if generated { projects::stage_generated(&project, &workspace)? } else { projects::stage(&project, &workspace)? };
     if managed {display_scene::stage_entry(&staged.directory,&payload["display"]["scene"])?;}
-    else {display_firmware::prepare(&project.root, &staged.directory, &payload["display"], board)?;}
+    else if !lvgl {display_firmware::prepare(&project.root, &staged.directory, &payload["display"], board)?;}
     if web_managed::status(&project.root)?["applied"]==true {web_managed::prepare(&project.root,&staged.directory,board)?;}
     if generated { emit(app, "console", json!("› Display: графіку та область дотику оновлено автоматично.\n")); }
     let output = workspace.join("output");
@@ -425,6 +427,16 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                     }
                 }
                 _ => Err("Невідома дія Web.".into()),
+            }
+        }
+        "displayLvgl" => {
+            let project=host.project()?;
+            if p["root"].as_str()!=project.root.to_str(){return Err("Active project changed.".into());}
+            match p["op"].as_str(){
+                Some("load")=>display_lvgl::load(&project.root),
+                Some("save")=>{display_lvgl::save(&project.root,&p["document"],&p["base"])?;Ok(Value::Null)},
+                Some("generate")=>display_lvgl::generate(&project.root,&p),
+                _=>Err("Unknown LVGL operation.".into())
             }
         }
         "display" => {

@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+test('LVGL saves a bundled document through project storage and sends generated files to Code',async(t)=>{
+ const dom=new JSDOM('<!doctype html><html data-theme="dark"><body><main id="display-editor"><aside class="dp-left"><header></header></aside></main><div class="statusbar"></div></body></html>',{url:'http://localhost'});t.after(()=>dom.window.close());
+ for(const key of ['window','document','localStorage','MutationObserver','getComputedStyle'])globalThis[key]=dom.window[key];globalThis.requestAnimationFrame=fn=>setTimeout(fn,0);
+ const {mountLvglDisplay}=await import('../src/display/lv-studio.js');
+ let disk=null,revision=1,data='e30=',api,generated=false,changes=0;const calls=[];
+ const classic={active:false,dirty:false,async setProject(){},activate(v){this.active=v;},async save(){},async refreshCode(){},discardChanges(){},shortcut(){return false;}};
+ api=mountLvglDisplay({call:async(action,p)=>{calls.push({action,...structuredClone(p)});if(action==='display')return null;if(p.op==='load')return disk;if(p.op==='save'){assert.deepEqual(p.base,disk);disk=structuredClone(p.document);return null;}if(p.op==='generate')return {ok:true,files:['/test/src/pinway_lvgl/ui.c'],entry:'/test/src/pinway_lvgl/ui.c'};},onChange(){changes++;},onVisibility(){},onSave:()=>api.save(),onLvglGenerated(){generated=true;}},classic);
+ await api.setProject({root:'/test'});api.activate(true);const frame=document.querySelector('iframe');
+ frame.contentWindow.pinwayRequest=({op})=>op==='snapshot'?{name:'display.zip',data,revision}:op==='state'?{revision}:op==='generate'?{files:[{path:'ui.c',content:'LypMVkdMKg==',overwrite:true}],warnings:[]}:{ok:true};
+ const send=event=>window.dispatchEvent(new window.MessageEvent('message',{source:frame.contentWindow,data:{channel:'pinway-lvgl',event}}));send('ready');await new Promise(r=>setTimeout(r,10));
+ revision=2;data='UEsDBA==';send('changed');assert.equal(api.dirty,true);assert.equal(changes,1);await api.save();assert.equal(api.dirty,false);assert.equal(disk.format,'pinway.lvstudio/1');assert.equal(disk.data,data);
+ document.querySelector('[data-generate]').click();await new Promise(r=>setTimeout(r,25));assert.equal(generated,true);assert.ok(calls.some(c=>c.op==='generate'&&c.root==='/test'&&c.files[0].path==='ui.c'));
+});

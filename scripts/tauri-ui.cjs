@@ -10,3 +10,10 @@ for (const name of ['index.html', 'design-tokens.css', 'studio.css', 'style.css'
 }
 
 fs.copyFileSync(path.join(root, 'assets/Pinway.png'), path.join(output, 'Pinway.png'));
+const lvgl = path.join(root,'assets/lv-studio');
+const lvglSource = JSON.parse(fs.readFileSync(path.join(lvgl,'source.json'),'utf8'));
+for (const [name, expected] of Object.entries(lvglSource.sha256)) {
+  const digest = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(lvgl,name))).digest('hex');
+  if (digest !== expected) throw new Error('LV Studio resource checksum mismatch: '+name);
+}
+fs.cpSync(lvgl,path.join(output,'lv-studio'),{recursive:true});
