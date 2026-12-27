@@ -933,8 +933,34 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         .item(&item("zoomOut", "Зменшити масштаб", "CmdOrCtrl+-")?)
         .item(&item("zoomReset", "Фактичний розмір", "CmdOrCtrl+0")?)
         .build()?;
+    let display_group = |label: &str, entries: &[(&str, &str)]| -> tauri::Result<_> {
+        let mut group = SubmenuBuilder::new(app, label);
+        for (id, title) in entries {
+            group = group.item(&MenuItemBuilder::with_id(format!("display:{id}"), *title).build(app)?);
+        }
+        group.build()
+    };
+    let widgets = display_group("Widgets", &[
+        ("undo", "Undo widget edit"), ("redo", "Redo widget edit"),
+        ("cut", "Cut"), ("copy", "Copy"), ("paste", "Paste"),
+        ("duplicate", "Duplicate"), ("delete", "Delete"), ("selectAll", "Select all"),
+        ("front", "Bring to front"), ("back", "Send to back"),
+    ])?;
+    let canvas = display_group("Canvas", &[
+        ("fit", "Fit to window"), ("actual", "Actual size"),
+        ("screen", "New screen"), ("shared", "Shared layer"),
+    ])?;
+    let display = display_group("Display", &[
+        ("generate", "Generate code in Pinway Code"),
+        ("display", "Display & device…"), ("hardware", "Hardware…"), ("theme", "Display theme…"),
+        ("run", "Run / stop preview"), ("validate", "Check for problems"),
+        ("shortcuts", "Keyboard shortcuts"), ("about", "About the display engine"),
+    ])?;
+    display.append(&PredefinedMenuItem::separator(app)?)?;
+    display.append(&widgets)?;
+    display.append(&canvas)?;
     MenuBuilder::new(app)
-        .items(&[&application, &file, &edit, &view])
+        .items(&[&application, &file, &edit, &view, &display])
         .build()
 }
 

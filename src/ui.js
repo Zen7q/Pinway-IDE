@@ -1608,6 +1608,7 @@ async function shortcut(action) {
     return;
   }
   if (display.shortcut(action)) return;
+  if(action.startsWith('display:'))return status('Open the LVGL Display editor to use this command.');
   if (await designer.shortcut(action)) return;
   if (action === 'save') await designer.flushProject();
   if (Object.hasOwn(zoomActions, action)) return zoomActions[action]();

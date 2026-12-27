@@ -23,7 +23,7 @@ index 19b73af..68d0f6d 100644
  web-time = "1.1.0"
  eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts"] }
 diff --git a/crates/lv-studio/src/app.rs b/crates/lv-studio/src/app.rs
-index ad76140..da45858 100644
+index ad76140..2e05c95 100644
 --- a/crates/lv-studio/src/app.rs
 +++ b/crates/lv-studio/src/app.rs
 @@ -79,6 +79,8 @@ impl App {
@@ -51,7 +51,7 @@ index ad76140..da45858 100644
          let mut guard = session.lock().unwrap_or_else(|e| e.into_inner());
 @@ -474,6 +479,13 @@ impl eframe::App for App {
          }
- 
+
          let mut cx = Cx { s: &mut *guard, ui: &mut self.ui, pv: &mut self.preview, set: &mut self.set, acts: &mut acts, now };
 +        #[cfg(target_arch = "wasm32")]
 +        {
@@ -61,9 +61,36 @@ index ad76140..da45858 100644
 +            crate::pinway::notify(cx.s.revision);
 +        }
          let update_info = self.update.info();
- 
+
          // keep the current screen valid
-@@ -505,7 +517,12 @@ impl eframe::App for App {
+@@ -490,9 +502,23 @@ impl eframe::App for App {
+
+         // ---- layout ---------------------------------------------------------------------------
+         let mcp_state = (self.mcp.port(), self.mcp.error.clone());
+-        egui::Panel::top("menubar").exact_size(28.0).frame(egui::Frame::NONE.fill(pal(ui).bg_app).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 0 })).show(ui, |ui| {
+-            menu_bar(ui, &mut cx);
+-        });
++        for command in crate::pinway::commands() {
++            let action = match command.as_str() {
++                "undo" => Action::Undo, "redo" => Action::Redo,
++                "cut" => Action::Cut, "copy" => Action::Copy, "paste" => Action::Paste,
++                "duplicate" => Action::Duplicate, "delete" => Action::Delete, "selectAll" => Action::SelectAll,
++                "front" => Action::BringFront, "back" => Action::SendBack,
++                "fit" => Action::ZoomFit, "actual" => Action::Zoom100,
++                "display" => Action::ShowSettings(SettingsTab::Display),
++                "hardware" => Action::ShowSettings(SettingsTab::Hardware),
++                "theme" => Action::ShowSettings(SettingsTab::Theme),
++                "screen" => Action::NewScreen, "shared" => Action::SharedLayer,
++                "validate" => Action::Validate, "run" => Action::ToggleSim,
++                "shortcuts" => Action::ShowShortcuts, "about" => Action::ShowAbout,
++                _ => continue,
++            };
++            cx.acts.push(action);
++        }
+         egui::Panel::top("toolbar").exact_size(40.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).inner_margin(egui::Margin::symmetric(8, 0))).show(ui, |ui| {
+             toolbar(ui, &mut cx, update_info.as_ref());
+         });
+@@ -505,7 +531,12 @@ impl eframe::App for App {
              });
          }
          let left_w = cx.set.left_width;
@@ -77,8 +104,8 @@ index ad76140..da45858 100644
              cx.set.left_width = ui.available_width();
              egui::Panel::bottom("left-lib").resizable(true).default_size(330.0).size_range(160.0..=700.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel)).show(ui, |ui| {
                  library::show(ui, &mut cx);
-@@ -952,24 +969,8 @@ fn process(ctx: &egui::Context, cx: &mut Cx, a: Action) {
- 
+@@ -952,24 +983,8 @@ fn process(ctx: &egui::Context, cx: &mut Cx, a: Action) {
+
  /// Browser "Save": write the project into its virtual folder, then download it (a zip when it has assets).
  #[cfg(target_arch = "wasm32")]
 -fn web_save(cx: &mut Cx) {
@@ -102,10 +129,10 @@ index ad76140..da45858 100644
 +fn web_save(_cx: &mut Cx) {
 +    crate::pinway::host_action("save");
  }
- 
+
  /// The first time a project is exported, ask what it should produce (C, MicroPython, CircuitPython or ESPHome). The
-@@ -987,29 +988,8 @@ fn ask_export_language(cx: &mut Cx) -> bool {
- 
+@@ -987,29 +1002,8 @@ fn ask_export_language(cx: &mut Cx) -> bool {
+
  /// Browser "Export code": generate the files and download them as one zip.
  #[cfg(target_arch = "wasm32")]
 -fn web_export(cx: &mut Cx) {
@@ -134,9 +161,9 @@ index ad76140..da45858 100644
 +fn web_export(_cx: &mut Cx) {
 +    crate::pinway::host_action("generate");
  }
- 
+
  #[cfg(not(target_arch = "wasm32"))]
-@@ -1601,8 +1581,8 @@ fn menu_bar(ui: &mut Ui, cx: &mut Cx) {
+@@ -1601,8 +1595,8 @@ fn menu_bar(ui: &mut Ui, cx: &mut Cx) {
      egui::MenuBar::new().ui(ui, |ui| {
          ui.spacing_mut().button_padding = Vec2::new(8.0, 3.0);
          ui.add_space(2.0);
@@ -147,13 +174,50 @@ index ad76140..da45858 100644
          ui.add_space(10.0);
          ui.menu_button("File", |ui| file_menu_contents(ui, cx));
          ui.menu_button("Edit", |ui| {
+@@ -1751,8 +1745,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
+
+     let mut left = ui.new_child(egui::UiBuilder::new().id_salt("toolbar-left").max_rect(rect).layout(Layout::left_to_right(Align::Center)));
+     left.spacing_mut().item_spacing.x = theme::S2;
+-    project_menu_button(&mut left, cx);
+-    theme::separator_v(&mut left);
+     let undo_tip = format!("Undo ({})", theme::shortcut_label(left.ctx(), Modifiers::COMMAND, "Z"));
+     let can_undo = cx.s.can_undo();
+     if left.add_enabled_ui(can_undo, |ui| theme::icon_button(ui, icons::UNDO_2, &undo_tip, false)).inner.clicked() {
+@@ -1770,13 +1762,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
+     // ---- build actions zone ----------------------------------------------------------------
+     let mut right = ui.new_child(egui::UiBuilder::new().id_salt("toolbar-right").max_rect(rect).layout(Layout::right_to_left(Align::Center)));
+     right.spacing_mut().item_spacing.x = theme::S3;
+-    let export_tip = format!(
+-        "Generate the code: C, MicroPython, CircuitPython or ESPHome ({})",
+-        theme::shortcut_label(right.ctx(), Modifiers::COMMAND, "E")
+-    );
+-    if theme::button(&mut right, "Export", Some(icons::CODE_XML), theme::Kind::Primary).on_hover_text(export_tip).clicked() {
+-        cx.acts.push(Action::ExportCode);
+-    }
+     let sim = cx.ui.sim_active;
+     let (label, glyph, kind) = if sim { ("Stop", icons::SQUARE, theme::Kind::Primary) } else { ("Run", icons::PLAY, theme::Kind::Secondary) };
+     let run_tip = if sim { "Stop the interactive simulator (F5)" } else { "Run the interactive simulator (F5)" };
+diff --git a/crates/lv-studio/src/codeview.rs b/crates/lv-studio/src/codeview.rs
+index 67c24c3..b06a8a9 100644
+--- a/crates/lv-studio/src/codeview.rs
++++ b/crates/lv-studio/src/codeview.rs
+@@ -237,9 +237,6 @@ pub fn show(ui: &mut Ui, cx: &mut Cx) {
+         ui.label(theme::caption(ui, heading));
+         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+             ui.add_space(8.0);
+-            if theme::text_button(ui, "Export…", true).clicked() {
+-                cx.acts.push(Action::ExportCode);
+-            }
+             if ui.button(format!("{}  Copy file", icons::COPY)).clicked() {
+                 ui.ctx().copy_text(text.clone());
+                 cx.acts.push(Action::Toast("Copied to clipboard".into(), false));
 diff --git a/crates/lv-studio/src/main.rs b/crates/lv-studio/src/main.rs
 index 1d97281..08e01cb 100644
 --- a/crates/lv-studio/src/main.rs
 +++ b/crates/lv-studio/src/main.rs
 @@ -5,6 +5,8 @@
  #![cfg_attr(windows, windows_subsystem = "windows")]
- 
+
  mod app;
 +#[cfg(target_arch = "wasm32")]
 +mod pinway;
@@ -162,10 +226,10 @@ index 1d97281..08e01cb 100644
  mod canvas;
 diff --git a/crates/lv-studio/src/pinway.rs b/crates/lv-studio/src/pinway.rs
 new file mode 100644
-index 0000000..8f41759
+index 0000000..d29ca13
 --- /dev/null
 +++ b/crates/lv-studio/src/pinway.rs
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,44 @@
 +//! Pinway's local host bridge. No networking or host filesystem access.
 +use std::{cell::{RefCell,Cell},sync::{Arc,Mutex},path::PathBuf};
 +use wasm_bindgen::prelude::*;
@@ -176,11 +240,13 @@ index 0000000..8f41759
 + static LOADED: Cell<bool> = const { Cell::new(false) };
 + static COLORS: RefCell<Option<serde_json::Value>> = const { RefCell::new(None) };
 + static REV: Cell<u64> = const { Cell::new(u64::MAX) };
++ static COMMANDS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 + static SAVED: Cell<bool> = const { Cell::new(false) };
 +}
 +pub fn host_action(action:&str){if let Some(w)=web_sys::window(){if let Ok(f)=js_sys::Reflect::get(&w,&JsValue::from_str("pinwayHostAction")){if let Some(f)=f.dyn_ref::<js_sys::Function>(){let _=f.call1(&JsValue::NULL,&JsValue::from_str(action));}}}}
 +pub fn notify(revision:u64){if REV.with(|v|v.replace(revision))!=revision{host_action("changed");}}
 +pub fn attach(s:Arc<Mutex<Session>>){SESSION.with(|v|*v.borrow_mut()=Some(s));}
++pub fn commands()->Vec<String>{COMMANDS.with(|v|std::mem::take(&mut *v.borrow_mut()))}
 +pub fn loaded()->bool{LOADED.with(|v|v.replace(false))}
 +pub fn saved()->bool{SAVED.with(|v|v.replace(false))}
 +pub fn colors()->Option<serde_json::Value>{COLORS.with(|v|v.borrow().clone())}
@@ -198,13 +264,14 @@ index 0000000..8f41759
 +   },
 +   "snapshot"=>{let dir=s.project_dir().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR));let assets=s.project.assets.iter().map(|a|a.path.clone()).collect::<Vec<_>>();let (name,data)=vfs::bundle_project(&dir,&s.project.name,&s.project.to_json(),&assets)?;Ok(serde_json::json!({"name":name,"data":STANDARD.encode(data),"revision":s.revision}))},
 +   "generate"=>{s.project.export.set_language("c");let(files,warnings)=codegen::generate_c(&s.project,s.project_dir().as_deref())?;Ok(serde_json::json!({"files":files.iter().map(|f|serde_json::json!({"path":f.path,"content":STANDARD.encode(&f.content),"overwrite":f.overwrite})).collect::<Vec<_>>(),"warnings":warnings,"width":s.project.display.width,"height":s.project.display.height}))},
++   "command"=>{COMMANDS.with(|v|v.borrow_mut().push(input["action"].as_str().unwrap_or("").to_string()));Ok(serde_json::json!({"ok":true}))},
 +   "state"=>Ok(serde_json::json!({"revision":s.revision,"dirty":s.dirty})),
 +   "ack"=>{if input["revision"].as_u64()==Some(s.revision){let path=s.path.clone().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR).join("display.lvstudio"));s.save_as(&path)?;SAVED.with(|v|v.set(true));}Ok(serde_json::json!({"ok":true}))},
 +   "theme"=>{COLORS.with(|v|*v.borrow_mut()=Some(input.clone()));Ok(serde_json::json!({"ok":true}))},
 +   _=>Err("Unknown Pinway editor operation".into())
 +  }
 + });
-+ if matches!(input["op"].as_str(),Some("theme"|"load"|"ack")){crate::web::repaint();}
++ if matches!(input["op"].as_str(),Some("theme"|"load"|"ack"|"command")){crate::web::repaint();}
 + result.and_then(|v|serde_json::to_string(&v).map_err(|e|e.to_string())).map_err(|e|JsValue::from_str(&e))
 +}
 diff --git a/crates/lv-studio/src/settings.rs b/crates/lv-studio/src/settings.rs
@@ -228,7 +295,7 @@ index 8064652..05a8446 100644
 +++ b/crates/lv-studio/src/theme.rs
 @@ -160,19 +160,27 @@ pub const LIGHT: Palette = Palette {
  };
- 
+
  pub fn palette(ctx: &egui::Context) -> Palette {
 -    if ctx.global_style().visuals.dark_mode {
 +    pinway_palette(if ctx.global_style().visuals.dark_mode {
@@ -238,7 +305,7 @@ index 8064652..05a8446 100644
 -    }
 +    })
  }
- 
+
  pub fn pal(ui: &Ui) -> Palette {
 -    if ui.visuals().dark_mode {
 +    pinway_palette(if ui.visuals().dark_mode {
@@ -256,11 +323,11 @@ index 8064652..05a8446 100644
 +  p.bg_app=color("bg",p.bg_app);p.bg_panel=color("surface",p.bg_panel);p.bg_canvas=color("bg",p.bg_canvas);p.bg_raised=color("raised",p.bg_raised);p.bg_input=color("inset",p.bg_input);p.bg_hover=color("hover",p.bg_hover);p.border=color("border",p.border);p.border_strong=p.border;p.text=color("text",p.text);p.text_dim=color("sub",p.text_dim);p.text_faint=p.text_dim;p.accent=color("accent",p.accent);p.focus=p.accent;p.accent_hover=p.accent;p.accent_soft=Palette::tint(p.accent,0.14);p.bg_selected=Palette::tint(p.accent,0.2);p.on_accent=color("bg",p.on_accent);
 + }p
  }
- 
+
  pub fn install_fonts(ctx: &egui::Context) {
 @@ -196,7 +204,7 @@ pub fn install_fonts(ctx: &egui::Context) {
  }
- 
+
  pub fn apply(ctx: &egui::Context, dark: bool) {
 -    let p = if dark { DARK } else { LIGHT };
 +    let p = pinway_palette(if dark { DARK } else { LIGHT });
@@ -274,7 +341,7 @@ index 0b3aa46..b8b5262 100644
 @@ -39,7 +39,7 @@ fn window() -> web_sys::Window {
      web_sys::window().expect("no window")
  }
- 
+
 -fn repaint() {
 +pub fn repaint() {
      CTX.with(|c| {

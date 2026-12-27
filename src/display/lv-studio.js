@@ -13,6 +13,7 @@ export function mountLvglDisplay(options, classic) {
  function state(){status.textContent=!project?'Open a project to start':changed?'Unsaved changes':'Saved in project';root.querySelectorAll('[data-save],[data-generate]').forEach(b=>b.disabled=!project||!ready||loading||generating);}
  function mark(){changed=true;state();onChange();}
  function request(op,payload={}){if(!ready||!frame?.contentWindow?.pinwayRequest)throw Error('The display editor is still loading.');return frame.contentWindow.pinwayRequest({op,...payload});}
+ function wake(){if(!frame||root.hidden)return;frame.style.width='calc(100% - 1px)';requestAnimationFrame(()=>{if(frame){frame.style.width='100%';frame.contentWindow?.dispatchEvent(new frame.contentWindow.Event('resize'));}});}
  function appearance(){if(!ready)return;const css=getComputedStyle(document.documentElement),colors={dark:document.documentElement.dataset.theme!=='light',sidebarWidth:sidebarWidth()};for(const key of ['bg','surface','raised','inset','hover','border','text','sub','accent']){const probe=document.createElement('span');probe.style.color=css.getPropertyValue(key==='accent'?'--selected-text':'--'+key).trim();document.body.append(probe);const color=getComputedStyle(probe).color,rgb=color.match(/[\d.]+/g),factor=color.startsWith('color(')?255:1;probe.remove();if(rgb?.length>=3)colors[key]='#'+rgb.slice(0,3).map(v=>Math.max(0,Math.min(255,Math.round(Number(v)*factor))).toString(16).padStart(2,'0')).join('');}request('theme',colors);}
  new MutationObserver(()=>{try{appearance();}catch(e){showMessage(e);}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette','data-accent','style']});
  async function ensure(){
@@ -21,7 +22,7 @@ export function mountLvglDisplay(options, classic) {
   opening=new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(Error('The display editor did not start. Reopen Display to retry.')),45000);
    const finish=error=>{clearTimeout(timer);window.removeEventListener('message',receive);if(error)reject(error);else resolve();};
    const receive=event=>{if(event.source!==currentFrame.contentWindow||event.data?.channel!=='pinway-lvgl')return;if(event.data.event==='ready'){finish();}else if(event.data.event==='error')finish(Error(event.data.message));};window.addEventListener('message',receive);
-  }).then(()=>{if(ticket!==epoch)throw Error('Active project changed.');ready=true;appearance();request('load',bundle?.data?{data:bundle.data}:{});seenRevision=request('state').revision;root.querySelector('.lvgl-loading').hidden=true;loading=false;state();}).catch(error=>{if(ticket===epoch){loading=false;ready=false;opening=null;frame?.remove();frame=null;showMessage(error);state();}throw error;});return opening;
+  }).then(()=>{if(ticket!==epoch)throw Error('Active project changed.');ready=true;appearance();request('load',bundle?.data?{data:bundle.data}:{});seenRevision=request('state').revision;root.querySelector('.lvgl-loading').hidden=true;loading=false;state();wake();}).catch(error=>{if(ticket===epoch){loading=false;ready=false;opening=null;frame?.remove();frame=null;showMessage(error);state();}throw error;});return opening;
  }
  window.addEventListener('message',event=>{
   if(event.source!==frame?.contentWindow||event.data?.channel!=='pinway-lvgl'||!ready||loading)return;
@@ -30,7 +31,7 @@ export function mountLvglDisplay(options, classic) {
   if(event.data.event==='save')queueMicrotask(()=>void onSave().catch(showMessage));
   if(event.data.event==='generate')queueMicrotask(()=>void generate().catch(showMessage));
  });
- function visible(){classic.activate(active&&engine==='classic');root.hidden=!active||engine!=='lvgl';onVisibility(active);if(active&&engine==='lvgl'&&project){const ticket=epoch;void ensure().catch(error=>{if(ticket===epoch)showMessage(error);});}}
+ function visible(){classic.activate(active&&engine==='classic');root.hidden=!active||engine!=='lvgl';onVisibility(active);if(active&&ready)wake();if(active&&engine==='lvgl'&&project){const ticket=epoch;void ensure().catch(error=>{if(ticket===epoch)showMessage(error);});}}
  async function switchEngine(next){engine=next;mark();visible();}
  root.querySelector('[data-classic]').onclick=()=>void switchEngine('classic');
  root.querySelector('[data-save]').onclick=()=>void onSave().catch(showMessage);
@@ -49,6 +50,6 @@ export function mountLvglDisplay(options, classic) {
   async prepareBuild(){if(engine==='classic')return classic.prepareBuild();await save();return null;},
   refreshCode:()=>classic.refreshCode(),showMessage,showGenerationConflicts:conflicts=>classic.showGenerationConflicts(conflicts),
   discardChanges(){classic.discardChanges();changed=false;state();},
-  shortcut(action){if(!active)return false;if(engine==='classic')return classic.shortcut(action);if(action==='save'){void onSave().catch(showMessage);return true;}return false;}
+  shortcut(action){if(!active)return false;if(engine==='classic')return classic.shortcut(action);if(action==='save'){void onSave().catch(showMessage);return true;}if(action.startsWith('display:')){const command=action.slice(8);if(command==='generate')void generate().catch(showMessage);else {try{request('command',{action:command});}catch(error){showMessage(error);}}return true;}return false;}
  };
 }
