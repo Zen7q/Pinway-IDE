@@ -289,7 +289,7 @@ input:not([type=checkbox]):not([type=color]),select {min-height:30px}
 #workbench .workspace,[data-host=tauri] #workbench .workspace {border:1px solid var(--border);border-radius:var(--panel-radius);box-shadow:var(--panel-shadow);overflow:hidden}
 #app:has(#workbench:not([hidden])) > .statusbar {position:absolute;bottom:0;left:0;right:0;height:18px;min-height:18px;font-size:10px;background:var(--bg);border:0;z-index:3}
 /* A wide invisible hit target with one shared, thin resize indicator. */
-.workspace-sash:is(#sidebar-split,.design-sash,.dp-sidebar-sash,.pw-sash) {position:absolute;z-index:5;left:calc(16px + var(--workspace-sidebar-width));top:20px;bottom:20px;width:16px;margin:0;border:0;background:transparent;box-shadow:none;cursor:col-resize;touch-action:none;outline:none}
+.workspace-sash:is(#sidebar-split,.design-sash,.dp-sidebar-sash,.pw-sash) {position:absolute;z-index:5;left:calc(16px + var(--workspace-sidebar-width) - 7px);top:20px;bottom:20px;width:16px;margin:0;border:0;background:transparent;box-shadow:none;cursor:col-resize;touch-action:none;outline:none}
 .workspace-sash:is(#sidebar-split,.design-sash,.pw-sash,.lvgl-sidebar-sash)::after {content:'';position:absolute;inset:0 auto 0 7px;width:1px;border-radius:0;background:transparent;pointer-events:none}
 .workspace-sash:is(#sidebar-split,.design-sash,.pw-sash,.lvgl-sidebar-sash):is(:hover,:focus-visible,.dragging)::after {background:var(--text)}
 #sidebar-split::before {display:none}
