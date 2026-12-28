@@ -64,8 +64,8 @@ palette, arrange them on screens and edit their styles, variables and events.
 **Run** previews the interface using LVGL locally. The editor follows Pinway's
 interface theme and accent color.
 
-**Save project** and Command-S / Control-S save the design, imported images and
-fonts with the Pinway project. Exporting `.pw` includes this complete bundle;
+**File → Save** and Command-S / Control-S save the whole Pinway project, including
+Code, Build, Display, Web, imported images and fonts. Autosave uses the same project-wide save. Exporting `.pw` includes this complete bundle;
 opening it on another machine restores the design without reinstalling an editor.
 
 **Generate code** creates LVGL C sources in `src/pinway_lvgl` and opens `ui.c` in

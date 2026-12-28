@@ -1403,18 +1403,6 @@
     "zh-CN": "自动保存",
     "ja": "自動保存"
   },
-  "Зберігати зміни після паузи в редагуванні.": {
-    "uk": "Зберігати зміни після паузи в редагуванні.",
-    "en": "Save changes after you stop typing.",
-    "ru": "Сохранять изменения после паузы в редактировании.",
-    "es": "Guarde los cambios después de hacer una pausa en la edición.",
-    "de": "Speichern Sie die Änderungen, nachdem Sie die Bearbeitung angehalten haben.",
-    "fr": "Enregistrez les modifications après une pause dans l'édition.",
-    "pt": "Salve as alterações após pausar a edição.",
-    "pl": "Zapisz zmiany po przerwie w edycji.",
-    "zh-CN": "暂停编辑后保存更改。",
-    "ja": "編集を一時停止した後、変更を保存します。"
-  },
   "Пауза перед збереженням": {
     "uk": "Пауза перед збереженням",
     "en": "Pause before saving",
@@ -10522,5 +10510,17 @@
     "pl": "Wybierz folder",
     "zh-CN": "选择文件夹",
     "ja": "フォルダを選択"
+  },
+  "Автоматично зберігати зміни всього проєкту.": {
+    "en": "Automatically save changes across all project tools.",
+    "uk": "Автоматично зберігати зміни всього проєкту.",
+    "ru": "Автоматически сохранять изменения всего проекта.",
+    "es": "Guardar automáticamente los cambios de todo el proyecto.",
+    "de": "Änderungen im gesamten Projekt automatisch speichern.",
+    "fr": "Enregistrer automatiquement les modifications de tout le projet.",
+    "pt": "Salvar automaticamente as alterações de todo o projeto.",
+    "pl": "Automatycznie zapisuj zmiany w całym projekcie.",
+    "zh-CN": "自动保存整个项目中各工具的更改。",
+    "ja": "すべてのプロジェクトツールの変更を自動保存します。"
   }
 }

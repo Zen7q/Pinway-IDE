@@ -8,7 +8,7 @@ const lifecycle=source.slice(source.indexOf('function save(all ='),source.indexO
 function harness({choice=0,result={},failure}={}) {
   const calls=[];
   const state={project:{archive:'/missing/old.pw'},archiveDirty:true,archiveRevision:1,
-    files:new Map(),display:{dirty:false,async save(){},discardChanges(){}},web:{dirty:false,async save(){},discardChanges(){}},designer:{async flushProject(){}},
+    files:new Map(),display:{dirty:false,async save(){calls.push(['displaySave']);},discardChanges(){}},web:{dirty:false,async save(){calls.push(['webSave']);},discardChanges(){}},designer:{async flushProject(){calls.push(['buildSave']);}},
     projectProfiles:new Map(),localStorage:{setItem(){}},
     async acceptProject(value,session,offerWorkspaces){calls.push(['acceptProject',{value,offerWorkspaces}]);},
     saveQueue:Promise.resolve(),document:{documentElement:{dataset:{workspace:'build'}}},
@@ -47,4 +47,12 @@ test('Don’t save allows leaving a missing archive without optional workspace i
   assert.equal(h.state.archiveDirty,false);
   assert.equal(h.calls.find(([a])=>a==='acceptProject')[1].offerWorkspaces,false);
   assert.equal(h.calls.some(([a])=>a==='projectArchiveSave'),false);
+});
+
+test('project autosave includes Display, Web and Build before writing the PW archive',async()=>{
+ const h=harness();let scheduled;Object.assign(h.state,{preferences:{autosave:true,autosaveDelay:600},task:'',changing:false,clearTimeout(){},setTimeout(fn){scheduled=fn;return 1;}});
+ const timer=source.slice(source.indexOf('function scheduleAutosave()'),source.indexOf("systemTheme.addEventListener"));
+ vm.runInContext('let autosaveTimer;'+timer,h.state);vm.runInContext('scheduleAutosave()',h.state);scheduled();await h.state.saveQueue;
+ assert.deepEqual(h.calls.map(([name])=>name),['displaySave','webSave','buildSave','projectArchiveSave']);
+ scheduled=undefined;h.state.preferences.autosave=false;vm.runInContext('scheduleAutosave()',h.state);assert.equal(scheduled,undefined);
 });

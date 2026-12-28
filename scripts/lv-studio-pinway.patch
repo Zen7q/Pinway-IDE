@@ -23,7 +23,7 @@ index 19b73af..68d0f6d 100644
  web-time = "1.1.0"
  eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts"] }
 diff --git a/crates/lv-studio/src/app.rs b/crates/lv-studio/src/app.rs
-index ad76140..2e05c95 100644
+index ad76140..b57a746 100644
 --- a/crates/lv-studio/src/app.rs
 +++ b/crates/lv-studio/src/app.rs
 @@ -79,6 +79,8 @@ impl App {
@@ -35,7 +35,7 @@ index ad76140..2e05c95 100644
          let preview = Preview::new(&cc.egui_ctx);
          let update = update::UpdateCheck::default();
          update.start(&cc.egui_ctx);
-@@ -429,10 +431,13 @@ impl eframe::App for App {
+@@ -429,11 +431,15 @@ impl eframe::App for App {
      fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
          let ctx = ui.ctx().clone();
          let now = ctx.input(|i| i.time);
@@ -47,9 +47,11 @@ index ad76140..2e05c95 100644
              self.dark_applied = Some(dark);
 +            ctx.request_repaint();
          }
++        ctx.layer_painter(egui::LayerId::background()).rect_filled(ui.max_rect(),0.0,pal(ui).bg_app);
          let session = self.session.clone();
          let mut guard = session.lock().unwrap_or_else(|e| e.into_inner());
-@@ -474,6 +479,13 @@ impl eframe::App for App {
+         let mut acts: Vec<Action> = vec![];
+@@ -474,6 +480,13 @@ impl eframe::App for App {
          }
 
          let mut cx = Cx { s: &mut *guard, ui: &mut self.ui, pv: &mut self.preview, set: &mut self.set, acts: &mut acts, now };
@@ -63,14 +65,26 @@ index ad76140..2e05c95 100644
          let update_info = self.update.info();
 
          // keep the current screen valid
-@@ -490,9 +502,23 @@ impl eframe::App for App {
+@@ -490,13 +503,33 @@ impl eframe::App for App {
 
          // ---- layout ---------------------------------------------------------------------------
          let mcp_state = (self.mcp.port(), self.mcp.error.clone());
 -        egui::Panel::top("menubar").exact_size(28.0).frame(egui::Frame::NONE.fill(pal(ui).bg_app).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 0 })).show(ui, |ui| {
 -            menu_bar(ui, &mut cx);
 -        });
+-        egui::Panel::top("toolbar").exact_size(40.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).inner_margin(egui::Margin::symmetric(8, 0))).show(ui, |ui| {
+-            toolbar(ui, &mut cx, update_info.as_ref());
+-        });
+-        egui::Panel::bottom("status").exact_size(24.0).frame(egui::Frame::NONE.fill(pal(ui).bg_app).inner_margin(egui::Margin::symmetric(10, 0)).stroke(Stroke::new(1.0, pal(ui).border))).show(ui, |ui| {
 +        for command in crate::pinway::commands() {
++            match command.as_str() {
++                "design" => {cx.ui.center_tab=CenterTab::Design;continue;},
++                "code" => {cx.ui.center_tab=CenterTab::Code;continue;},
++                "app-theme" => {cx.s.project.theme.dark=!cx.s.project.theme.dark;continue;},
++                c if c.starts_with("select:") => {if let Ok(id)=c[7..].parse::<u32>(){if cx.s.project.screen(id).is_some(){if cx.ui.sim_active{cx.acts.push(Action::ToggleSim);}cx.s.select(id);cx.ui.inline_edit=None;}}continue;},
++                _ => {},
++            }
++
 +            let action = match command.as_str() {
 +                "undo" => Action::Undo, "redo" => Action::Redo,
 +                "cut" => Action::Cut, "copy" => Action::Copy, "paste" => Action::Paste,
@@ -87,24 +101,44 @@ index ad76140..2e05c95 100644
 +            };
 +            cx.acts.push(action);
 +        }
-         egui::Panel::top("toolbar").exact_size(40.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).inner_margin(egui::Margin::symmetric(8, 0))).show(ui, |ui| {
-             toolbar(ui, &mut cx, update_info.as_ref());
++        crate::pinway::set_view(serde_json::json!({"running":cx.ui.sim_active,"mode":if cx.ui.center_tab==CenterTab::Design{"design"}else{"code"}}));
++        egui::Panel::bottom("status").exact_size(24.0).frame(egui::Frame::NONE.fill(pal(ui).bg_app).inner_margin(egui::Margin::symmetric(10, 0)).stroke(Stroke::NONE)).show(ui, |ui| {
+             status_bar(ui, &mut cx, &mcp_state);
          });
-@@ -505,7 +531,12 @@ impl eframe::App for App {
+         if cx.set.bottom_open {
+@@ -505,8 +538,13 @@ impl eframe::App for App {
              });
          }
          let left_w = cx.set.left_width;
 -        egui::Panel::left("left").resizable(true).default_size(left_w).size_range(220.0..=420.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).stroke(Stroke::new(1.0, pal(ui).border))).show(ui, |ui| {
+-            cx.set.left_width = ui.available_width();
 +        let left_panel=egui::Panel::left("left");
 +        #[cfg(target_arch="wasm32")]
-+        let left_panel=left_panel.resizable(false).exact_size(left_w);
++        let left_panel=left_panel.resizable(false).exact_size(left_w+24.0);
 +        #[cfg(not(target_arch="wasm32"))]
 +        let left_panel=left_panel.resizable(true).default_size(left_w).size_range(220.0..=420.0);
-+        left_panel.frame(egui::Frame::NONE.fill(pal(ui).bg_panel).stroke(Stroke::new(1.0, pal(ui).border))).show(ui, |ui| {
-             cx.set.left_width = ui.available_width();
++        left_panel.show_separator_line(false).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).stroke(Stroke::new(1.0, pal(ui).border)).corner_radius(12).outer_margin(12).inner_margin(8)).show(ui, |ui| {
++
              egui::Panel::bottom("left-lib").resizable(true).default_size(330.0).size_range(160.0..=700.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel)).show(ui, |ui| {
                  library::show(ui, &mut cx);
-@@ -952,24 +983,8 @@ fn process(ctx: &egui::Context, cx: &mut Cx, a: Action) {
+             });
+@@ -514,12 +552,12 @@ impl eframe::App for App {
+             outline::show(ui, &mut cx);
+         });
+         let right_w = cx.set.right_width;
+-        egui::Panel::right("right").resizable(true).default_size(right_w).size_range(280.0..=480.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).stroke(Stroke::new(1.0, pal(ui).border))).show(ui, |ui| {
+-            cx.set.right_width = ui.available_width();
++        egui::Panel::right("right").show_separator_line(false).resizable(true).default_size(right_w).size_range(240.0..=480.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel).stroke(Stroke::new(1.0, pal(ui).border)).corner_radius(12).outer_margin(12).inner_margin(8)).show(ui, |ui| {
++
+             inspector::show(ui, &mut cx);
+         });
+         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(pal(ui).bg_canvas)).show(ui, |ui| {
+-            center_tabs(ui, &mut cx);
++
+             match cx.ui.center_tab {
+                 CenterTab::Design => canvas::show(ui, &mut cx),
+                 CenterTab::Code => codeview::show(ui, &mut cx),
+@@ -952,24 +990,8 @@ fn process(ctx: &egui::Context, cx: &mut Cx, a: Action) {
 
  /// Browser "Save": write the project into its virtual folder, then download it (a zip when it has assets).
  #[cfg(target_arch = "wasm32")]
@@ -131,7 +165,7 @@ index ad76140..2e05c95 100644
  }
 
  /// The first time a project is exported, ask what it should produce (C, MicroPython, CircuitPython or ESPHome). The
-@@ -987,29 +1002,8 @@ fn ask_export_language(cx: &mut Cx) -> bool {
+@@ -987,29 +1009,8 @@ fn ask_export_language(cx: &mut Cx) -> bool {
 
  /// Browser "Export code": generate the files and download them as one zip.
  #[cfg(target_arch = "wasm32")]
@@ -163,7 +197,7 @@ index ad76140..2e05c95 100644
  }
 
  #[cfg(not(target_arch = "wasm32"))]
-@@ -1601,8 +1595,8 @@ fn menu_bar(ui: &mut Ui, cx: &mut Cx) {
+@@ -1601,8 +1602,8 @@ fn menu_bar(ui: &mut Ui, cx: &mut Cx) {
      egui::MenuBar::new().ui(ui, |ui| {
          ui.spacing_mut().button_padding = Vec2::new(8.0, 3.0);
          ui.add_space(2.0);
@@ -174,7 +208,7 @@ index ad76140..2e05c95 100644
          ui.add_space(10.0);
          ui.menu_button("File", |ui| file_menu_contents(ui, cx));
          ui.menu_button("Edit", |ui| {
-@@ -1751,8 +1745,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
+@@ -1751,8 +1752,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
 
      let mut left = ui.new_child(egui::UiBuilder::new().id_salt("toolbar-left").max_rect(rect).layout(Layout::left_to_right(Align::Center)));
      left.spacing_mut().item_spacing.x = theme::S2;
@@ -183,7 +217,7 @@ index ad76140..2e05c95 100644
      let undo_tip = format!("Undo ({})", theme::shortcut_label(left.ctx(), Modifiers::COMMAND, "Z"));
      let can_undo = cx.s.can_undo();
      if left.add_enabled_ui(can_undo, |ui| theme::icon_button(ui, icons::UNDO_2, &undo_tip, false)).inner.clicked() {
-@@ -1770,13 +1762,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
+@@ -1770,13 +1769,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
      // ---- build actions zone ----------------------------------------------------------------
      let mut right = ui.new_child(egui::UiBuilder::new().id_salt("toolbar-right").max_rect(rect).layout(Layout::right_to_left(Align::Center)));
      right.spacing_mut().item_spacing.x = theme::S3;
@@ -197,6 +231,83 @@ index ad76140..2e05c95 100644
      let sim = cx.ui.sim_active;
      let (label, glyph, kind) = if sim { ("Stop", icons::SQUARE, theme::Kind::Primary) } else { ("Run", icons::PLAY, theme::Kind::Secondary) };
      let run_tip = if sim { "Stop the interactive simulator (F5)" } else { "Run the interactive simulator (F5)" };
+diff --git a/crates/lv-studio/src/canvas.rs b/crates/lv-studio/src/canvas.rs
+index c263d6c..7c017e8 100644
+--- a/crates/lv-studio/src/canvas.rs
++++ b/crates/lv-studio/src/canvas.rs
+@@ -186,14 +186,10 @@ fn nice_step(zoom: f32) -> f32 {
+     2000.0
+ }
+
+-fn draw_rulers(painter: &egui::Painter, rect: Rect, origin: Pos2, zoom: f32, pointer: Option<Pos2>, p: &theme::Palette) {
++fn draw_rulers(painter: &egui::Painter, rect: Rect, origin: Pos2, zoom: f32, _pointer: Option<Pos2>, p: &theme::Palette) {
+     const R: f32 = 18.0;
+     let top = Rect::from_min_size(rect.min, Vec2::new(rect.width(), R));
+     let left = Rect::from_min_size(rect.min, Vec2::new(R, rect.height()));
+-    painter.rect_filled(top, 0.0, p.bg_panel);
+-    painter.rect_filled(left, 0.0, p.bg_panel);
+-    painter.line_segment([top.left_bottom(), top.right_bottom()], Stroke::new(1.0, p.border));
+-    painter.line_segment([left.right_top(), left.right_bottom()], Stroke::new(1.0, p.border));
+     let step = nice_step(zoom);
+     let font = FontId::new(9.5, egui::FontFamily::Monospace);
+     // horizontal
+@@ -204,15 +200,8 @@ fn draw_rulers(painter: &egui::Painter, rect: Rect, origin: Pos2, zoom: f32, poi
+         if x < rect.left() + R || x > rect.right() {
+             continue;
+         }
+-        painter.line_segment([Pos2::new(x, top.bottom() - 6.0), Pos2::new(x, top.bottom())], Stroke::new(1.0, p.text_faint));
+         painter.text(Pos2::new(x + 3.0, top.top() + 2.0), Align2::LEFT_TOP, format!("{}", (i as f32 * step) as i32), font.clone(), p.text_faint);
+         // minor ticks
+-        for m in 1..5 {
+-            let mx = x + step * zoom * m as f32 / 5.0;
+-            if mx > rect.left() + R && mx < rect.right() {
+-                painter.line_segment([Pos2::new(mx, top.bottom() - 3.0), Pos2::new(mx, top.bottom())], Stroke::new(1.0, p.border_strong));
+-            }
+-        }
+     }
+     let first = ((rect.top() - origin.y) / zoom / step).floor() as i32;
+     let last = ((rect.bottom() - origin.y) / zoom / step).ceil() as i32;
+@@ -221,24 +210,11 @@ fn draw_rulers(painter: &egui::Painter, rect: Rect, origin: Pos2, zoom: f32, poi
+         if y < rect.top() + R || y > rect.bottom() {
+             continue;
+         }
+-        painter.line_segment([Pos2::new(left.right() - 6.0, y), Pos2::new(left.right(), y)], Stroke::new(1.0, p.text_faint));
+         let galley = painter.layout_no_wrap(format!("{}", (i as f32 * step) as i32), font.clone(), p.text_faint);
+         let pos = Pos2::new(left.left() + 2.0, y + 3.0 + galley.size().x);
+         painter.add(epaint::TextShape::new(pos, galley, p.text_faint).with_angle(-std::f32::consts::FRAC_PI_2));
+-        for m in 1..5 {
+-            let my = y + step * zoom * m as f32 / 5.0;
+-            if my > rect.top() + R && my < rect.bottom() {
+-                painter.line_segment([Pos2::new(left.right() - 3.0, my), Pos2::new(left.right(), my)], Stroke::new(1.0, p.border_strong));
+-            }
+-        }
+     }
+-    if let Some(pt) = pointer {
+-        if pt.x > rect.left() + R && pt.y > rect.top() + R {
+-            painter.line_segment([Pos2::new(pt.x, top.top()), Pos2::new(pt.x, top.bottom())], Stroke::new(1.0, p.accent));
+-            painter.line_segment([Pos2::new(left.left(), pt.y), Pos2::new(left.right(), pt.y)], Stroke::new(1.0, p.accent));
+-        }
+-    }
+-    painter.rect_filled(Rect::from_min_size(rect.min, Vec2::splat(R)), 0.0, p.bg_app);
++
+ }
+
+ fn handle_positions(r: Rect) -> [(i32, i32, Pos2); 8] {
+@@ -269,7 +245,13 @@ pub fn show(ui: &mut Ui, cx: &mut Cx) {
+     let rect = ui.available_rect_before_wrap();
+     let resp = ui.allocate_rect(rect, Sense::click_and_drag());
+     let painter = ui.painter_at(rect);
+-    painter.rect_filled(rect, 0.0, p.bg_canvas);
++    painter.rect_filled(rect, 0.0, p.bg_app);
++    if crate::pinway::colors().and_then(|v|v["grid"].as_bool()).unwrap_or(true) {
++        let gap=20.0;
++        for x in 0..(rect.width()/gap) as i32+1 {for y in 0..(rect.height()/gap) as i32+1 {
++            painter.circle_filled(rect.min+Vec2::new(x as f32*gap,y as f32*gap),0.65,p.border_strong);
++        }}
++    }
+     let pill_rect = view_pill(ui, cx, rect);
+
+     let disp = &cx.s.project.display;
 diff --git a/crates/lv-studio/src/codeview.rs b/crates/lv-studio/src/codeview.rs
 index 67c24c3..b06a8a9 100644
 --- a/crates/lv-studio/src/codeview.rs
@@ -226,10 +337,10 @@ index 1d97281..08e01cb 100644
  mod canvas;
 diff --git a/crates/lv-studio/src/pinway.rs b/crates/lv-studio/src/pinway.rs
 new file mode 100644
-index 0000000..d29ca13
+index 0000000..e09938d
 --- /dev/null
 +++ b/crates/lv-studio/src/pinway.rs
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,46 @@
 +//! Pinway's local host bridge. No networking or host filesystem access.
 +use std::{cell::{RefCell,Cell},sync::{Arc,Mutex},path::PathBuf};
 +use wasm_bindgen::prelude::*;
@@ -241,11 +352,13 @@ index 0000000..d29ca13
 + static COLORS: RefCell<Option<serde_json::Value>> = const { RefCell::new(None) };
 + static REV: Cell<u64> = const { Cell::new(u64::MAX) };
 + static COMMANDS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
++ static VIEW: RefCell<serde_json::Value> = const { RefCell::new(serde_json::Value::Null) };
 + static SAVED: Cell<bool> = const { Cell::new(false) };
 +}
 +pub fn host_action(action:&str){if let Some(w)=web_sys::window(){if let Ok(f)=js_sys::Reflect::get(&w,&JsValue::from_str("pinwayHostAction")){if let Some(f)=f.dyn_ref::<js_sys::Function>(){let _=f.call1(&JsValue::NULL,&JsValue::from_str(action));}}}}
 +pub fn notify(revision:u64){if REV.with(|v|v.replace(revision))!=revision{host_action("changed");}}
 +pub fn attach(s:Arc<Mutex<Session>>){SESSION.with(|v|*v.borrow_mut()=Some(s));}
++pub fn set_view(v:serde_json::Value){VIEW.with(|s|*s.borrow_mut()=v);}
 +pub fn commands()->Vec<String>{COMMANDS.with(|v|std::mem::take(&mut *v.borrow_mut()))}
 +pub fn loaded()->bool{LOADED.with(|v|v.replace(false))}
 +pub fn saved()->bool{SAVED.with(|v|v.replace(false))}
@@ -265,7 +378,7 @@ index 0000000..d29ca13
 +   "snapshot"=>{let dir=s.project_dir().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR));let assets=s.project.assets.iter().map(|a|a.path.clone()).collect::<Vec<_>>();let (name,data)=vfs::bundle_project(&dir,&s.project.name,&s.project.to_json(),&assets)?;Ok(serde_json::json!({"name":name,"data":STANDARD.encode(data),"revision":s.revision}))},
 +   "generate"=>{s.project.export.set_language("c");let(files,warnings)=codegen::generate_c(&s.project,s.project_dir().as_deref())?;Ok(serde_json::json!({"files":files.iter().map(|f|serde_json::json!({"path":f.path,"content":STANDARD.encode(&f.content),"overwrite":f.overwrite})).collect::<Vec<_>>(),"warnings":warnings,"width":s.project.display.width,"height":s.project.display.height}))},
 +   "command"=>{COMMANDS.with(|v|v.borrow_mut().push(input["action"].as_str().unwrap_or("").to_string()));Ok(serde_json::json!({"ok":true}))},
-+   "state"=>Ok(serde_json::json!({"revision":s.revision,"dirty":s.dirty})),
++   "state"=>Ok(serde_json::json!({"revision":s.revision,"dirty":s.dirty,"width":s.project.display.width,"height":s.project.display.height,"dark":s.project.theme.dark,"screen":s.current_screen,"screens":s.project.screens_pages_first().map(|w|serde_json::json!({"id":w.id,"name":w.name})).collect::<Vec<_>>(),"canUndo":s.can_undo(),"canRedo":s.can_redo(),"view":VIEW.with(|v|v.borrow().clone())})),
 +   "ack"=>{if input["revision"].as_u64()==Some(s.revision){let path=s.path.clone().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR).join("display.lvstudio"));s.save_as(&path)?;SAVED.with(|v|v.set(true));}Ok(serde_json::json!({"ok":true}))},
 +   "theme"=>{COLORS.with(|v|*v.borrow_mut()=Some(input.clone()));Ok(serde_json::json!({"ok":true}))},
 +   _=>Err("Unknown Pinway editor operation".into())

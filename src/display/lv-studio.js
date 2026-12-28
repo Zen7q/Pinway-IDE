@@ -3,17 +3,42 @@ import {bindSidebarResize,sidebarWidth} from '../workspace-panels.js';
 export function mountLvglDisplay(options) {
  const {call,onChange,onSave,onVisibility}=options;
  const root=document.createElement('main');root.id='display-lvgl-editor';root.hidden=true;
- root.innerHTML='<header class="lvgl-shell-toolbar"><div><strong>Display</strong><span class="lvgl-engine">LVGL</span></div><span class="lvgl-save-state" role="status">Open a project to start</span><button type="button" data-save>Save project</button><button type="button" class="lvgl-generate" data-generate>Generate code</button></header><section class="lvgl-frame-wrap"><div class="lvgl-loading" role="status">Opening the display editor…</div></section><p class="lvgl-notice" role="status"></p>';
+ root.innerHTML='<span class="lvgl-save-state" role="status"></span><section class="lvgl-frame-wrap"><div class="lvgl-loading" role="status">Opening the display editor…</div></section><p class="lvgl-notice" role="status"></p>';
+ const glyph=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ const header=document.createElement('div');header.className='lvgl-header-tools';header.hidden=true;
+ header.innerHTML=`<div class="lvgl-context" role="toolbar" aria-label="Display tools">
+ <button data-command="undo" title="Undo" aria-label="Undo">${glyph('m9 5-5 5 5 5M4 10h10a6 6 0 0 1 6 6')}</button><button data-command="redo" title="Redo" aria-label="Redo">${glyph('m15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6')}</button><i></i>
+ <button data-command="display" class="lvgl-device" title="Display & device" aria-label="Display & device">${glyph('M3 4h18v13H3ZM8 21h8m-4-4v4')}<span data-device>320 × 240</span></button>
+ <button data-command="app-theme" class="lvgl-app-theme" title="Theme of the designed display" aria-label="Theme of the designed display">${glyph('M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z')}<span data-app-theme>Light</span></button>
+ <div class="lvgl-modes" role="group" aria-label="Display view"><button data-command="design" aria-pressed="true">Design</button><button data-command="code" aria-pressed="false">Code</button></div>
+ <select data-screen aria-label="Screen"></select><button data-command="screen" title="New screen" aria-label="New screen">+</button><button data-command="shared" title="Shared layer" aria-label="Shared layer">${glyph('m3 7 9-4 9 4-9 4Zm0 5 9 4 9-4M3 17l9 4 9-4')}</button>
+ </div><div class="lvgl-header-actions"><button type="button" class="lvgl-generate" data-generate>Generate code</button><button data-command="run" data-run aria-pressed="false">${glyph('m8 5 11 7-11 7Z')} Run</button></div>`;
+ const chrome=document.querySelector('.chrome');if(chrome){chrome.insertBefore(header,chrome.querySelector('.zoom-controls'));}else root.append(header);
+ let screenKey='';
+ function command(action){try{request('command',{action});}catch(error){showMessage(error);}}
+ header.querySelectorAll('[data-command]').forEach(button=>button.onclick=()=>command(button.dataset.command));
+ header.querySelector('[data-screen]').onchange=event=>command('select:'+event.target.value);
+ function syncControls(){if(!ready||!active)return;try{const info=request('state');
+  const screens=info.screens||[],key=JSON.stringify(screens);const select=header.querySelector('[data-screen]');if(key!==screenKey){screenKey=key;select.replaceChildren(...screens.map(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;return o;}));}select.value=String(info.screen??'');
+  header.querySelector('[data-device]').textContent=`${info.width||320} × ${info.height||240}`;
+  header.querySelector('[data-app-theme]').textContent=info.dark?'Dark':'Light';
+  for(const name of ['undo','redo'])header.querySelector(`[data-command=${name}]`).disabled=!info[name==='undo'?'canUndo':'canRedo'];
+  for(const name of ['design','code'])header.querySelector(`[data-command=${name}]`).setAttribute('aria-pressed',String((info.view?.mode||'design')===name));
+  const running=!!info.view?.running;header.querySelector('[data-run]').innerHTML=glyph(running?'M6 6h12v12H6Z':'m8 5 11 7-11 7Z')+(running?' Stop':' Run');header.querySelector('[data-run]').setAttribute('aria-pressed',String(running));
+  if(!loading&&seenRevision!==null&&info.revision!==seenRevision){seenRevision=info.revision;mark();}
+ }catch(error){showMessage(error);}}
+ const controlTimer=window.setInterval(()=>{if(active&&!document.hidden)syncControls();},400);
+ window.addEventListener('pagehide',()=>window.clearInterval(controlTimer),{once:true});
  document.querySelector('.statusbar').before(root);
  const sash=document.createElement('div');sash.className='lvgl-sidebar-sash';sash.setAttribute('aria-label','Display sidebar width');sash.setAttribute('aria-controls','display-lvgl-editor');root.querySelector('.lvgl-frame-wrap').append(sash);bindSidebarResize(sash);
  let project=null,active=false,base=null,bundle=null,changed=false,frame=null,opening=null,ready=false,loading=false,epoch=0,saving=Promise.resolve(),generating=false,seenRevision=null;
  const status=root.querySelector('.lvgl-save-state'),notice=root.querySelector('.lvgl-notice');
  function showMessage(error){notice.textContent=error?.message||String(error||'');}
- function state(){status.textContent=!project?'Open a project to start':changed?'Unsaved changes':'Saved in project';root.querySelectorAll('[data-save],[data-generate]').forEach(b=>b.disabled=!project||!ready||loading||generating);}
+ function state(){status.textContent=!project?'Open a project to start':changed?'Unsaved changes':'Saved in project';header.querySelectorAll('button,select').forEach(b=>b.disabled=!project||!ready||loading||generating);if(ready)syncControls();}
  function mark(){changed=true;state();onChange();}
  function request(op,payload={}){if(!ready||!frame?.contentWindow?.pinwayRequest)throw Error('The display editor is still loading.');return frame.contentWindow.pinwayRequest({op,...payload});}
  function wake(){if(!frame||root.hidden)return;frame.style.width='calc(100% - 1px)';requestAnimationFrame(()=>{if(frame){frame.style.width='100%';frame.contentWindow?.dispatchEvent(new frame.contentWindow.Event('resize'));}});}
- function appearance(){if(!ready)return;const css=getComputedStyle(document.documentElement),colors={dark:document.documentElement.dataset.theme!=='light',sidebarWidth:sidebarWidth()};for(const key of ['bg','surface','raised','inset','hover','border','text','sub','accent']){const probe=document.createElement('span');probe.style.color=css.getPropertyValue(key==='accent'?'--selected-text':'--'+key).trim();document.body.append(probe);const color=getComputedStyle(probe).color,rgb=color.match(/[\d.]+/g),factor=color.startsWith('color(')?255:1;probe.remove();if(rgb?.length>=3)colors[key]='#'+rgb.slice(0,3).map(v=>Math.max(0,Math.min(255,Math.round(Number(v)*factor))).toString(16).padStart(2,'0')).join('');}request('theme',colors);}
+ function appearance(){if(!ready)return;const css=getComputedStyle(document.documentElement),colors={dark:document.documentElement.dataset.theme!=='light',sidebarWidth:sidebarWidth(),grid:options.preferences?.().grid!==false};for(const key of ['bg','surface','raised','inset','hover','border','text','sub','accent']){const probe=document.createElement('span');probe.style.color=css.getPropertyValue(key==='accent'?'--selected-text':'--'+key).trim();document.body.append(probe);const color=getComputedStyle(probe).color,rgb=color.match(/[\d.]+/g),factor=color.startsWith('color(')?255:1;probe.remove();if(rgb?.length>=3)colors[key]='#'+rgb.slice(0,3).map(v=>Math.max(0,Math.min(255,Math.round(Number(v)*factor))).toString(16).padStart(2,'0')).join('');}request('theme',colors);}
  new MutationObserver(()=>{try{appearance();}catch(e){showMessage(e);}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette','data-accent','style']});
  async function ensure(){
   if(ready)return;if(opening)return opening;if(!project)return;
@@ -30,9 +55,8 @@ export function mountLvglDisplay(options) {
   if(event.data.event==='save')queueMicrotask(()=>void onSave().catch(showMessage));
   if(event.data.event==='generate')queueMicrotask(()=>void generate().catch(showMessage));
  });
- function visible(){root.hidden=!active;onVisibility(active);if(active&&ready)wake();if(active&&project){const ticket=epoch;void ensure().catch(error=>{if(ticket===epoch)showMessage(error);});}}
- root.querySelector('[data-save]').onclick=()=>void onSave().catch(showMessage);
- root.querySelector('[data-generate]').onclick=()=>void generate().catch(showMessage);
+ function visible(){root.hidden=!active;header.hidden=!active;onVisibility(active);if(active&&ready)wake();if(active&&project){const ticket=epoch;void ensure().catch(error=>{if(ticket===epoch)showMessage(error);});}}
+ header.querySelector('[data-generate]').onclick=()=>void generate().catch(showMessage);
  async function save(){const owner=project;if(!owner)return;if(!changed&&!ready)return;const ticket=epoch;if(active&&ready)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(owner!==project||ticket!==epoch)throw Error('Active project changed.');
   const snap=ready?request('snapshot'):bundle;const next={format:'pinway.lvstudio/1',engine:'lvgl',data:snap?.data||'',name:snap?.name||'display.lvstudio'};
   const revision=snap?.revision;

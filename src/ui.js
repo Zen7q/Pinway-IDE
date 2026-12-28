@@ -1445,7 +1445,7 @@ const designerOptions = { call, settings: () => $('settings-view').click(), proj
   open: () => changeProject(selectProject),
   save: () => save(true,true,true),
   export: exportProject,
-  changed: markArchiveDirty
+  changed: ()=>{markArchiveDirty();scheduleAutosave();}
 }, onVisibility(active) {
   $('welcome').hidden = !!project;
   $('home').hidden = !project;
