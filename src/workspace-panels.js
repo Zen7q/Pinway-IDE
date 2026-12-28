@@ -10,7 +10,7 @@ export function bindSidebarResize(handle){
  handle.classList.add('workspace-sash');handle.role='separator';handle.tabIndex=0;handle.setAttribute('aria-orientation','vertical');
  const update=width=>{const {min,max}=sidebarLimits();handle.setAttribute('aria-valuemin',min);handle.setAttribute('aria-valuemax',max);handle.setAttribute('aria-valuenow',width);};shared.listeners.add(update);update(sidebarWidth());
  handle.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;e.preventDefault();handle.focus();handle.setPointerCapture(e.pointerId);const x=e.clientX,width=sidebarWidth();handle.classList.add('dragging');handle.onpointermove=e=>setSidebarWidth(width+e.clientX-x);};
- handle.onlostpointercapture=()=>{handle.onpointermove=null;handle.classList.remove('dragging');};
+ handle.onlostpointercapture=()=>{handle.onpointermove=null;handle.classList.remove('dragging');if(document.activeElement===handle)handle.blur();};
  handle.onkeydown=e=>{const {min,max}=sidebarLimits(),next={ArrowLeft:sidebarWidth()-16,ArrowRight:sidebarWidth()+16,Home:min,End:max}[e.key];if(next===undefined)return;e.preventDefault();setSidebarWidth(next);};
  handle.ondblclick=()=>setSidebarWidth(224);
 }
