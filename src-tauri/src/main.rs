@@ -459,7 +459,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                 .as_u64()
                 .filter(|n| (70..=150).contains(n))
                 .ok_or("Недопустимий масштаб.")?;
-            window.set_zoom(percent as f64 / 100.0).map_err(err)?;
+            window.set_zoom(percent as f64 / 100.0 * 0.9).map_err(err)?;
             Ok(Value::Null)
         }
         "catalog" => {

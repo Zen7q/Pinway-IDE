@@ -165,11 +165,12 @@ document.addEventListener('visibilitychange', () => {
 const zoomMin = 70;
 const zoomMax = 150;
 const zoomDefault = 100;
+const zoomBase = 0.9; // 100% uses the former 90% interface density.
 let zoomPercent = Number(localStorage.getItem('pinway.zoom')) || zoomDefault;
 
 function setZoom(value) {
   zoomPercent = Math.max(zoomMin, Math.min(zoomMax, Math.round(value)));
-  document.documentElement.style.setProperty('--window-point', 100 / zoomPercent + 'px');
+  document.documentElement.style.setProperty('--window-point', 100 / (zoomPercent * zoomBase) + 'px');
   $('zoom-reset').textContent = zoomPercent + '%';
   $('zoom-out').disabled = zoomPercent === zoomMin;
   $('zoom-in').disabled = zoomPercent === zoomMax;

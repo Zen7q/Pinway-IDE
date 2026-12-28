@@ -17,7 +17,6 @@
 .lvgl-header-tools select{width:88px;max-width:120px;border-color:var(--border);background:var(--inset);padding-right:20px!important}
 .lvgl-header-tools .lvgl-generate{height:34px;border-color:var(--selected-border);background:var(--selected);color:var(--selected-text);padding-inline:12px}.lvgl-header-tools [data-run]{border-color:var(--control-border);background:var(--surface);height:34px}
 .lvgl-sidebar-sash.workspace-sash{position:absolute;z-index:4;top:12px;bottom:36px;left:calc(var(--workspace-sidebar-width,224px) + 16px);width:16px;cursor:col-resize;background:transparent}
-.lvgl-sidebar-sash::after{content:'';position:absolute;top:0;bottom:0;left:7px;width:2px;background:transparent;pointer-events:none}.lvgl-sidebar-sash:is(:hover,:focus-visible,.dragging)::after{background:var(--focus)}
 [data-workspace=display] .chrome .title{display:none}
 @media(max-width:1250px){.lvgl-app-theme [data-app-theme]{display:none}.lvgl-header-tools{gap:6px}.lvgl-header-tools button{padding-inline:5px}.lvgl-context{gap:0}.lvgl-header-tools .lvgl-generate{padding-inline:8px}}
 @media(max-width:1000px){.lvgl-device [data-device]{display:none}.lvgl-header-tools select{width:68px}.lvgl-header-tools [data-command=shared]{display:none}.lvgl-context i{margin-inline:2px}.lvgl-header-tools button{font-size:11px}}
