@@ -1168,18 +1168,6 @@ async function build(upload) {
   if (!board) { if ($('board-menu').hidden) toggleMenu('board'); return error(Error('Виберіть профіль плати у шапці.'), true); }
   if (upload && !devicePort) { if ($('tools-menu').hidden) toggleMenu('tools'); return error(Error('Виберіть підключений порт у Tools.'), true); }
   if (board.id.startsWith('esp32:') && !installation.has('esp32')) { await installation.offer('esp32'); return; }
-  let layout;
-  changing = true;
-  try { layout = await call('display', { op: 'load', root: project.root }); }
-  catch (e) { error(e, true); return; }
-  finally { changing = false; }
-  if (layout?.hardware && !installation.has('display')) { await installation.offer('display'); return; }
-  if (layout?.hardware) {
-    changing = true;
-    try { await loadWorkspace('display'); }
-    catch (e) { error(e, true); return; }
-    finally { changing = false; }
-  }
   try {const webLayout=await call('web',{op:'load',root:project.root});if(web.dirty||webLayout){await loadWorkspace('web');if(!await web.beforeBuild())return;}}catch(e){error(e,true);return;}
   const selection = { upload, board: board.id, options: { ...options }, port: devicePort };
   closeMenus();
@@ -1209,30 +1197,6 @@ async function build(upload) {
     status(result.message, result.ok ? 'success' : 'error');
   } catch (e) { error(e, true); }
   finally { setTask(''); }
-}
-async function generateDisplayCode(){
-  if(task||changing||!project)throw Error('Зачекайте, поки поточна операція завершиться.');
-  const owner=project;let result;
-  setTask('generate');
-  try{
-    const input=await display.prepareBuild();
-    if(!input?.scene)throw Error('Choose and configure a physical display first.');
-    await save(true,false);
-    result=await call('displayGenerate',input);
-    if(!result.ok){display.showMessage('Display files have manual edits. Generation stopped without overwriting them.');display.showGenerationConflicts(result.generatedConflicts);return;}
-    markArchiveDirty();
-    // Update saved editor buffers after a successful managed-file update.
-    for(const file of result.files)files.delete(file);
-    await refreshTree();
-    for(const path of [project.root+'/src',project.root+'/src/pinway_display'])await loadFolder(path);
-    renderTree();
-    await save(true,true,true);
-  }finally{setTask('');}
-  if(result?.ok&&project===owner){
-    display.showMessage('Display code generated in src/pinway_display.');
-    await switchWorkspace('code');await openFile(result.entry);
-    status('Display code generated in src/pinway_display.','success');
-  }
 }
 async function toggleSerial() {
   if (task) return;
@@ -1492,7 +1456,7 @@ const designerOptions = { call, settings: () => $('settings-view').click(), proj
   $('caption').textContent = active ? '' : project?.name || '';
   closeMenus();
 } };
-const displayOptions = { call, onGenerate:generateDisplayCode, preferences: () => preferences,
+const displayOptions = { call, preferences: () => preferences,
   async onLvglGenerated(result){
     for(const path of result.files)files.delete(path);
     await refreshTree();for(const path of [project.root+'/src',project.root+'/src/pinway_lvgl'])await loadFolder(path);renderTree();

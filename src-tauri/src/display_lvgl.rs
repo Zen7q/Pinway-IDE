@@ -53,7 +53,7 @@ pub fn load(root: &Path) -> Result<Value> {
 }
 pub fn save(root: &Path, doc: &Value, base: &Value) -> Result<()> {
     if doc["format"] != "pinway.lvstudio/1"
-        || !matches!(doc["engine"].as_str(), Some("lvgl" | "classic"))
+        || doc["engine"] != "lvgl"
     {
         return Err("Invalid LVGL document.".into());
     }

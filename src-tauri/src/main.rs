@@ -7,15 +7,9 @@ mod component_favorites;
 mod designer_ai;
 mod designer_photos;
 mod designer_image;
-mod display;
 mod display_lvgl;
 mod web;
 mod web_managed;
-mod display_firmware;
-mod display_dynamic;
-mod display_scene;
-mod display_driver;
-mod display_managed;
 mod projects;
 mod project_archive;
 mod packs;
@@ -224,19 +218,8 @@ fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
     }
     let dir = tempfile::tempdir().map_err(err)?;
     let workspace = fs::canonicalize(dir.path()).map_err(err)?;
-    let layout=display::load(&project.root)?;
-    let lvgl=display_lvgl::load(&project.root)?["engine"]=="lvgl";
-    let managed=!lvgl&&!layout["hardware"].is_null();
-    if managed {
-        let result=display_scene::sync_project(&project,&payload["display"])?;
-        if result["ok"]!=true{return Ok(json!({"ok":false,"diagnostics":[],"message":"Display files have manual edits. Generation stopped without overwriting them.","generatedConflicts":result["generatedConflicts"]}));}
-    }
-    let generated = !payload["display"].is_null();
-    let staged = if generated { projects::stage_generated(&project, &workspace)? } else { projects::stage(&project, &workspace)? };
-    if managed {display_scene::stage_entry(&staged.directory,&payload["display"]["scene"])?;}
-    else if !lvgl {display_firmware::prepare(&project.root, &staged.directory, &payload["display"], board)?;}
+    let staged = projects::stage(&project, &workspace)?;
     if web_managed::status(&project.root)?["applied"]==true {web_managed::prepare(&project.root,&staged.directory,board)?;}
-    if generated { emit(app, "console", json!("› Display: графіку та область дотику оновлено автоматично.\n")); }
     let output = workspace.join("output");
     let sketch = staged.directory.to_string_lossy().into_owned();
     emit(app, "console", json!(format!("› Компіляція: {board}\n")));
@@ -333,7 +316,6 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             | "reopen"
             | "createEntry"
             | "build"
-            | "displayGenerate"
             | "web"
             | "probe"
             | "install"
@@ -439,20 +421,6 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                 _=>Err("Unknown LVGL operation.".into())
             }
         }
-        "display" => {
-            let project = host.project()?;
-            if p["root"].as_str() != project.root.to_str() {
-                return Err("Активний проєкт змінився. Display не записано в інший проєкт.".into());
-            }
-            match p["op"].as_str() {
-                Some("load") => display::load(&project.root),
-                Some("save") => {
-                    display::save(&project.root, &p["document"], &p["base"])?;
-                    Ok(Value::Null)
-                }
-                _ => Err("Невідома дія Display.".into()),
-            }
-        }
         "state" => {
             let session = host.session.lock().unwrap();
             let templates: Vec<_> = TEMPLATES
@@ -508,7 +476,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         "select" => match pick(
             app.dialog()
                 .file()
-                .add_filter(tr(&host,"Pinway project or Arduino sketch"), &["pw", "pv", "ino"])
+                .add_filter(tr(&host,"Pinway project or Arduino sketch"), &["pw", "ino"])
                 .set_title(tr(&host,"Open project · .pw or .ino"))
                 .blocking_pick_file(),
         )? {
@@ -757,7 +725,6 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             }
             cli.probe(&port, app)
         }
-        "displayGenerate" => display_scene::sync_project(&host.project()?,&p),
         "build" => build(&host, app, &p),
         "installed" => {
             let result = cli.json(&["lib", "list"])?;

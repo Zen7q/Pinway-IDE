@@ -11,7 +11,7 @@ use std::{
 };
 use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
 pub fn supports(path: &Path) -> bool {
-    path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pw") || ext.eq_ignore_ascii_case("pv"))
+    path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pw"))
 }
 const LIMIT: u64 = 128 * 1024 * 1024;
 const FILE_LIMIT: u64 = 32 * 1024 * 1024;
@@ -57,7 +57,7 @@ fn ignored(name: &str, metadata: bool) -> bool {
     if metadata {
         return !matches!(
             name,
-            "circuit.json" | "display.json" | "display-generated.json" | "display-lvgl.json" | "lvgl-generated.json" | "web.json" | "web-generated.json"
+            "circuit.json" | "display-lvgl.json" | "lvgl-generated.json" | "web.json" | "web-generated.json"
         );
     }
     name.starts_with('.') && name != ".pinway"
@@ -120,6 +120,7 @@ pub fn fingerprint(path: &Path) -> Result<String> {
     Ok(format!("{:x}", digest.finalize()))
 }
 pub fn export(project: &Project, destination: &Path, preferences: Value, view: &str) -> Result<()> {
+    if !supports(destination) {return Err("Use a .pw Pinway project.".into());}
     if !component(&project.name) || serde_json::to_vec(&preferences).map_err(err)?.len() > 65536 {
         return Err("Invalid project metadata.".into());
     }
@@ -202,6 +203,7 @@ pub fn export(project: &Project, destination: &Path, preferences: Value, view: &
     Ok(())
 }
 pub fn open(path: &Path, storage: &Path) -> Result<Project> {
+    if !supports(path) {return Err("Use a .pw Pinway project.".into());}
     let archive = fs::canonicalize(path).map_err(err)?;
     if fs::metadata(&archive).map_err(err)?.len() > LIMIT {
         return Err("The .pw project exceeds 128 MB.".into());
@@ -292,9 +294,9 @@ pub fn open(path: &Path, storage: &Path) -> Result<Project> {
     project.archive_hash = Some(hash);
     project.preferences = manifest.preferences;
     project.workspace = Some(workspace(&manifest.workspace));
-    project.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
+    project.contains = [("build", "circuit.json"), ("display", "display-lvgl.json"), ("web", "web.json")]
         .into_iter()
-        .filter(|(id, file)| root.join(".pinway").join(file).is_file() || *id=="display"&&root.join(".pinway/display-lvgl.json").is_file())
+        .filter(|(_, file)| root.join(".pinway").join(file).is_file())
         .map(|(id, _)| id.to_string())
         .collect();
     let _ = staging.keep();
@@ -308,8 +310,8 @@ pub fn save_as(project: &Project, destination: &Path, preferences: Value, view: 
     result.archive_hash = Some(fingerprint(destination)?);
     result.preferences = preferences;
     result.workspace = Some(workspace(view));
-    result.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
-        .into_iter().filter(|(id, file)| project.root.join(".pinway").join(file).is_file() || *id=="display"&&project.root.join(".pinway/display-lvgl.json").is_file())
+    result.contains = [("build", "circuit.json"), ("display", "display-lvgl.json"), ("web", "web.json")]
+        .into_iter().filter(|(_, file)| project.root.join(".pinway").join(file).is_file())
         .map(|(id, _)| id.to_string()).collect();
     Ok(result)
 }
@@ -331,9 +333,9 @@ pub fn save(project: &Project, preferences: Value, view: &str) -> Result<Project
     let mut result = project.clone();
     result.archive_hash = Some(fingerprint(path)?);
     result.preferences = preferences;
-    result.contains = [("build", "circuit.json"), ("display", "display.json"), ("web", "web.json")]
+    result.contains = [("build", "circuit.json"), ("display", "display-lvgl.json"), ("web", "web.json")]
         .into_iter()
-        .filter(|(id, file)| project.root.join(".pinway").join(file).is_file() || *id=="display"&&project.root.join(".pinway/display-lvgl.json").is_file())
+        .filter(|(_, file)| project.root.join(".pinway").join(file).is_file())
         .map(|(id, _)| id.to_string())
         .collect();
     result.workspace = Some(workspace(view));
@@ -395,12 +397,8 @@ mod tests {
                 ".pinway/circuit.json",
                 r#"{"customBoards":[{"image":"data:image/png;base64,art"}]}"#,
             ),
-            (
-                ".pinway/display.json",
-                r#"{"pages":[{"image":"embedded"}],"hardware":{"pins":[14]}}"#,
-            ),
-            (".pinway/web.json", r#"{"format":"pinway.web/1","pages":[{"name":"Web"}]}"#),
             (".pinway/display-lvgl.json", r#"{"format":"pinway.lvstudio/1","engine":"lvgl","data":"cHJvamVjdC1hbmQtYXNzZXRz"}"#),
+            (".pinway/web.json", r#"{"format":"pinway.web/1","pages":[]}"#),
             ("src/helper.h", "#define VALUE 1"),
             (".env", "secret"),
         ] {
@@ -416,10 +414,6 @@ mod tests {
         assert_eq!(fs::read(imported.root.join(".pinway/web.json")).unwrap(), fs::read(project.root.join(".pinway/web.json")).unwrap());
         assert_eq!(fs::read(imported.root.join(".pinway/display-lvgl.json")).unwrap(),fs::read(project.root.join(".pinway/display-lvgl.json")).unwrap());
         assert!(!imported.root.join(".env").exists());
-        assert_eq!(
-            fs::read(imported.root.join(".pinway/display.json")).unwrap(),
-            fs::read(project.root.join(".pinway/display.json")).unwrap()
-        );
         fs::write(&imported.primary, "updated firmware").unwrap();
         let saved = save(&imported, prefs.clone(), "display").unwrap();
         let reopened = open(&archive, &storage).unwrap();
@@ -442,7 +436,7 @@ mod tests {
     fn missing_archive_can_be_saved_to_a_new_location_and_saved_again() {
         let temp = tempfile::tempdir().unwrap();
         let project = projects::create(temp.path(), "Recovered", "original firmware").unwrap();
-        let old = temp.path().join("Original.pv");
+        let old = temp.path().join("Original.pw");
         export(&project, &old, Value::Null, "code").unwrap();
         let working = open(&old, &temp.path().join("storage")).unwrap();
         assert!(supports(&old));
@@ -461,19 +455,21 @@ mod tests {
         assert_eq!(fs::read_to_string(reopened.primary).unwrap(), "edited firmware");
     }
     #[test]
-    fn pw_is_primary_and_pv_projects_remain_compatible() {
+    fn only_pw_projects_are_supported() {
         assert!(supports(Path::new("Example.PW")));
-        assert!(supports(Path::new("Old.pv")));
+        assert!(!supports(Path::new("Old.pv")));
         assert!(!supports(Path::new("Sketch.ino")));
         assert!(ignored("nested.pw",false));
-        assert!(ignored("nested.PV",false));
+        assert!(ignored("display.json",true));
         let temp=tempfile::tempdir().unwrap();
-        let project=projects::create(temp.path(),"Legacy","firmware").unwrap();
-        let old=temp.path().join("Legacy.pv");
-        export(&project,&old,Value::Null,"code").unwrap();
-        let loaded=open(&old,&temp.path().join("storage")).unwrap();
-        let saved=save(&loaded,Value::Null,"code").unwrap();
-        assert_eq!(saved.archive.as_ref().unwrap(),&fs::canonicalize(&old).unwrap());
+        let project=projects::create(temp.path(),"FormatCheck","firmware").unwrap();
+        let current=temp.path().join("Current.pw");
+        export(&project,&current,Value::Null,"code").unwrap();
+        let old=temp.path().join("Old.pv");
+        fs::copy(&current,&old).unwrap();
+        assert!(open(&old,&temp.path().join("storage")).is_err());
+        assert!(export(&project,&old,Value::Null,"code").is_err());
+        assert_eq!(fs::read(&old).unwrap(),fs::read(&current).unwrap());
     }
     #[test]
     fn malicious_archive_cannot_escape_or_overwrite_case_aliases() {

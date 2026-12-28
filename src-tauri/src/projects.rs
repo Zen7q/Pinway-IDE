@@ -172,7 +172,7 @@ pub fn open(file: &Path) -> Result<Project> {
 /// An INO opened directly in an unrelated folder owns only that sketch file.
 pub fn recent_target(project: &Project) -> Result<PathBuf> {
     if let Some(archive) = &project.archive {
-        if !matches!(extension(archive).as_str(), "pw" | "pv") || !archive.is_file() {
+        if extension(archive) != "pw" || !archive.is_file() {
             return Err("Project file is missing.".into());
         }
         return Ok(archive.clone());
@@ -337,19 +337,12 @@ pub struct BuildInput {
 }
 
 pub fn stage(project: &Project, workspace: &Path) -> Result<BuildInput> {
-    stage_inner(project, workspace, false)
-}
-pub fn stage_generated(project: &Project, workspace: &Path) -> Result<BuildInput> {
-    stage_inner(project, workspace, true)
-}
-fn stage_inner(project: &Project, workspace: &Path, force_copy: bool) -> Result<BuildInput> {
     let folder = project
         .root
         .file_name()
         .unwrap_or_default()
         .to_string_lossy();
-    if !force_copy
-        && SKETCH.is_match(&folder)
+    if SKETCH.is_match(&folder)
         && project.primary == project.root.join(format!("{folder}.ino"))
     {
         return Ok(BuildInput {

@@ -9563,18 +9563,6 @@
     "zh-CN": "请先选择并配置实体显示屏。",
     "ja": "最初に実際のディスプレイを選択して設定してください。"
   },
-  "Display code generated in src/pinway_display.": {
-    "en": "Display code generated in src/pinway_display.",
-    "uk": "Код дисплея створено в src/pinway_display.",
-    "ru": "Код дисплея создан в src/pinway_display.",
-    "es": "Código de pantalla generado en src/pinway_display.",
-    "de": "Display-Code in src/pinway_display generiert.",
-    "fr": "Code de l’écran généré dans src/pinway_display.",
-    "pt": "Código do display gerado em src/pinway_display.",
-    "pl": "Kod wyświetlacza wygenerowano w src/pinway_display.",
-    "zh-CN": "显示屏代码已生成到 src/pinway_display。",
-    "ja": "ディスプレイのコードを src/pinway_display に生成しました。"
-  },
   "Arduino / ESP · configure the pin numbers for your board. Drivers are included in Pinway.": {
     "en": "Arduino / ESP · configure the pin numbers for your board. Drivers are included in Pinway.",
     "uk": "Arduino / ESP · налаштуй номери контактів своєї плати. Драйвери включено в Pinway.",

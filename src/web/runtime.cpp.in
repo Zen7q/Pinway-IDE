@@ -2,10 +2,6 @@
 #include "config.h"
 #include "assets.h"
 #include <math.h>
-#if __has_include("../pinway_display/runtime.h")
-#include "../pinway_display/runtime.h"
-#define PW_HAS_DISPLAY 1
-#endif
 #if defined(ESP8266)
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
@@ -137,7 +133,4 @@ void pinwayWebTick(){if(!started)return;uint32_t now=millis();
  if((uint32_t)(now-historyAt)>=PW_PERIOD){historyAt=now;for(unsigned i=0;i<PinwayWeb::chartCount;i++){auto& h=history[i];String value=PinwayWeb::fieldValue(PinwayWeb::chartField(i));h.data[h.head]=value=="null"?NAN:value.toDouble();h.head=(h.head+1)%PW_HISTORY;if(h.count<PW_HISTORY)h.count++;}}
 }
 void pinwayWebDelay(unsigned long duration){uint32_t start=millis();do{pinwayWebTick();
-#if defined(PW_HAS_DISPLAY)
-pinwayDisplayTick();
-#endif
 delay(1);}while((uint32_t)(millis()-start)<duration);}

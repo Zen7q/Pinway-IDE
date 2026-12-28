@@ -23,7 +23,7 @@ Write firmware, wire a prototype, design a device screen, and build a web contro
 | --- | --- |
 | **Pinway Code** | Write Arduino C++, manage libraries, compile and upload firmware, inspect serial output, and plot sensor readings. |
 | **Pinway Build** | Plan breadboard wiring with boards, sensors, and components; import your own board artwork and export circuit images. |
-| **Pinway Display** | Visually design interfaces for supported physical displays, preview pages and interactions, and generate firmware graphics and drivers. |
+| **Pinway Display** | Visually design interfaces for supported physical displays, preview pages and interactions, and generate LVGL C code. |
 | **Pinway Web** | Design a browser-based control panel, bind it to firmware variables and actions, and serve it directly from a Wi-Fi-equipped ESP32 or ESP8266. |
 | **Pinway PCB — in development** | Schematic and PCB views are currently unavailable in the menu. Manufacturing-ready fabrication export is not available. |
 
@@ -69,15 +69,11 @@ Optional illustration generation uses Cloudflare Workers AI and your own account
 
 ### Display
 
-- Pages, layers, text, images, buttons, toggles, sliders, and indicators.
-- Local previews, navigation, Code-variable bindings, and press/release/hold actions.
-- Code generation for supported display profiles, including ST7789, ILI9341, GC9A01, ST7735S, and the Waveshare 1.69-inch touch LCD.
-
-Configure the actual wiring and check your board's memory budget. The current generated hardware runtime supports **one numeric variable with up to 257 integer states, or one GPIO output**; it is not an unrestricted UI runtime. See the [Display catalog](docs/display-catalog.md) for profiles and limits.
+Design screens with the embedded LVGL visual editor. Save designs, images and fonts in `.pw`; **Generate code** writes LVGL C sources into `src/pinway_lvgl` and opens them in Pinway Code. Firmware needs LVGL 9 and a configured display/touch driver; follow the generated README. The previous Display editor and its layouts are no longer supported.
 
 ### One project, your files
 
-Keep working with `.ino` sketches, or export a portable **`.pw`** project with firmware, circuit data, artwork, Display and Web layouts, and board settings. Legacy `.pv` files remain readable. Review project files for credentials before sharing.
+Keep working with `.ino` sketches, or export a portable **`.pw`** project with firmware, circuit data, artwork, Display and Web layouts, and board settings. Review project files for credentials before sharing.
 
 Light, dark, and system themes, editor preferences, optional autosave, and interface scaling are available in Settings. The current interface includes English, Ukrainian, Russian, and other language choices; README translations are linked above.
 

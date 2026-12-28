@@ -49,8 +49,7 @@
     "fileAssociations": [
       {
         "ext": [
-          "pw",
-          "pv"
+          "pw"
         ],
         "name": "Pinway Project",
         "description": "Pinway portable project",

@@ -76,24 +76,7 @@ creating the LVGL display, and run `lv_timer_handler()` regularly. Read the
 generated README for the required `lv_conf.h` options. UI generation does not
 automatically install LVGL or configure physical hardware.
 
-### Classic editor
-
-Existing Pinway layouts open in Classic editor. Use **LVGL editor** to create a
-separate LVGL design in the same project. Both designs are retained; there is no
-automatic conversion of the old layout. **Classic editor** returns to it.
-
-Choose Pinway Display. Select and configure a physical display before adding interface elements. Display supports pages, layers, previews and bindings to supported sketch variables. Supported local variables are shown with their function; **Prepare for panel** offers a confirmed Code change so their values can be shared with the panel. See the [Display catalog](display-catalog.md#inspector) for initialization changes and limits.
-
-Press **Generate code** in the Display sidebar. Pinway saves the layout, creates drivers and graphics in `src/pinway_display`, then opens the generated code in Pinway Code. Generation needs no USB connection, board toolchain or compilation. Command-S / Control-S still saves the project. Verify and Upload remain separate actions in Code.
-
-Configure the display pins for your actual board before generation. The portable color adapters use Adafruit drivers for ST7789, ST7735S, ILI9341 and GC9A01, including the Waveshare 1.69-inch profile. Generated sketches have been compiled for Arduino Uno/Mega and classic ESP32, ESP32-C3 and ESP32-S3. Other Arduino-compatible cores can use the portable software SPI path; physical display and touch behavior still depends on the module and wiring. Designs must fit the board's Flash/RAM; AVR uses Flash-resident graphics and a one-row buffer instead of an eight-row buffer.
-
-Layouts are saved in `.pinway/display.json`. Manually edited generated files are checked before replacement. The main sketch remains yours: Pinway inserts Display startup and update hooks into its temporary compilation copy, so the generated files are intended to be built with Pinway.
-
-See the [display catalog](display-catalog.md) for supported profiles and the [Waveshare guide](waveshare.md) for the 1.69-inch touch display workflow.
-
-Legacy `.pv` project files remain readable; new exports use `.pw`.
-
+The previous Display editor and its layouts are no longer supported. Only `.pw` portable projects are supported.
 
 In Code, use the **⋯** menu beside a file or folder (or right-click it) to rename it, reveal it in the system file manager, or move it to the system Trash. Existing names are never overwritten. The primary `.ino` can be renamed, but remains required by the project and cannot be trashed from this menu. Close editor tabs with **×**, middle-click, or Command/Control-W; unsaved changes prompt before closing. Closing a tab does not delete the file. The Files, Libraries and Settings controls are at the bottom of the Code sidebar.
 
@@ -107,7 +90,7 @@ In Build, wires follow their manual bend points without snapping to the grid or 
 
 ### Manage recent projects
 
-On Home, use the **⋯** button beside a project (or right-click its row) to open it, show its location, remove it from the recent list, or move it to the system Trash. Removing a recent entry keeps its files. Moving to Trash asks for confirmation and displays the exact path: a portable project targets its `.pw`/`.pv` archive; a standard sketch targets its own folder. An `.ino` opened in an unrelated folder targets only that file. Files can be restored using the system Trash.
+On Home, use the **⋯** button beside a project (or right-click its row) to open it, show its location, remove it from the recent list, or move it to the system Trash. Removing a recent entry keeps its files. Moving to Trash asks for confirmation and displays the exact path: a portable project targets its `.pw` archive; a standard sketch targets its own folder. An `.ino` opened in an unrelated folder targets only that file. Files can be restored using the system Trash.
 
 
 ### Updating Pinway
@@ -116,11 +99,9 @@ In Settings → About, choose **Update and restart**. Pinway prompts to save uns
 
 Build, Display, Web and offline display libraries update with the application. Installed board support, projects, settings and custom components stay in their existing locations.
 
-### Local variables in Classic Display and Web
+### Local variables in Web
 
 The Code variable list includes supported scalar globals and a separate **Local variables** list with function names and source lines. `setup() → disp` and `loop() → disp` are separate variables. **Prepare for panel** first shows the exact proposed Code changes. Confirmation creates persistent global storage and leaves the local name as a reference to it, so panel and firmware share the same value. Initialization then happens once at startup, rather than each function call. Cancel changes nothing; Code Undo can reverse preparation. Save follows the IDE’s global autosave setting. Complex declarations and initializers require manual preparation; unsupported declarations remain unavailable for automatic binding.
-
-In Display, **Interaction → Event** selects **Pressed**, **Released** or **Hold**. Each event has its own action. To make a momentary button, set Pressed to write `1` and Released to write `0` to the same Code variable. Hold runs once after its configurable threshold. The original action in older layouts is retained as Released. Data near the component name controls the displayed value; button Text supplies the caption when there is no display binding.
 
 ### Display editor commands
 

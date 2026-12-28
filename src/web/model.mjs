@@ -1,4 +1,4 @@
-import {canonical, clone, uid} from '../display/model.mjs';
+import {canonical, clone, uid} from '../document-utils.mjs';
 import {actionProblems,identifier,validateManualSymbol,matches} from './bindings.mjs';
 import {defaultNetwork,networkIssues} from './network.mjs';
 export {canonical, clone, uid};
