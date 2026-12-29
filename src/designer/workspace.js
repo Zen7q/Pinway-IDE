@@ -1,3 +1,4 @@
+import {ledStarter} from './starter.mjs';
 import {boardPlacementAngle,boardPreviewGeometry} from './board-presentation.mjs';
 import {circuitSvg,circuitPng} from './export-image';
 import {catalogSections,catalogItems,catalogTitle,catalogVisible,compareCatalogItems} from './catalog.mjs';
@@ -255,9 +256,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
     }
     if(action==='starter'&&!circuit.parts.length){
       const before=snapshot();
-      for(const [kind,point] of [['uno',{x:20,y:80}],['resistor',{x:340,y:80}],['led',{x:500,y:110}]])addPart(kind,point);
-      const [board,r,led]=circuit.parts;
-      for(const [a,pinA,b,pinB,tint] of [[board,'D13',r,'1','#e27c67'],[r,'2',led,'A','#e27c67'],[led,'K',board,'GND','#6c9fd5']])circuit.links.push({uid:crypto.randomUUID(),a:{part:a.uid,pin:pinA},b:{part:b.uid,pin:pinB},tint});
+      Object.assign(circuit,ledStarter(definition('board-8a07a2fb8fc0')));
       history=[];selection='';commit(before);await analyze();fit();return;
     }
   }
