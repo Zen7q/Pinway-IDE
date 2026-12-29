@@ -409,4 +409,4 @@ Graphics and connector metadata adapted from Fritzing and Adafruit Fritzing Libr
 - [Adafruit PCF8523 RTC](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20PCF8523%20RTC.fzpz) — ladyada
 - [Adafruit Precision RTC FeatherWing](https://github.com/adafruit/Fritzing-Library/blob/3233e7cf3eeebe8c55c9a86d6da3b3fc017a8c10/parts/Adafruit%20Precision%20RTC%20FeatherWing.fzpz) — ladyada
 
-Pinway applies a common material palette to the ESP8266 module, Gizwits WiFi Witty ESP-12F, SparkFun ESP8266 Thing and WeMos D1 Mini illustrations at render time. Source geometry and attribution are preserved; other manufacturers’ illustrations are unchanged.
+Pinway harmonizes neutral component and metal tones in the ESP8266 module, Gizwits WiFi Witty ESP-12F, SparkFun ESP8266 Thing and WeMos D1 Mini illustrations at render time. Their original colored PCB finishes are retained. Source geometry and attribution are preserved; other manufacturers’ illustrations are unchanged.

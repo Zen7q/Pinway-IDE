@@ -1,4 +1,5 @@
-// A material palette for the existing licensed illustrations. Geometry, labels,
+// A material palette for the existing licensed illustrations. Colored PCB finishes
+// stay original; only black PCB shades are unified. Geometry, labels,
 // filters and contact anchors stay in the original SVG; Seeed is deliberately excluded.
 export const espPalette=Object.freeze({pcb:'#252a2e',chip:'#343c43',shield:'#a3adb5',gold:'#cbb679',silk:'#edf0ed'});
 const kinds=new Set(['board-esp32-devkit-v1','board-esp32-devkitc-v4','board-esp32-c3-devkitc-02','board-esp32-c3-supermini','board-esp32-s3-devkitc-1','board-esp32-s3-supermini','board-d1b3e7aa017e','board-777b38272688','board-02f929201369','board-40c5f483a96f']);
@@ -25,11 +26,6 @@ function material(tag,kind){
  if(kind==='board-esp32-devkit-v1'&&/\sx=["']20["']/.test(tag)&&/\sy=["']24\.8["']/.test(tag))return 'shield';
  if(kind==='board-esp32-s3-devkitc-1'&&/url\(#bbShield\)/.test(tag))return 'shield';
  if(kind==='board-esp32-s3-devkitc-1'&&/\sy=["']246["']/.test(tag)&&/\swidth=["']1100["']/.test(tag))return 'pcb';
- if(['board-40c5f483a96f','board-777b38272688'].includes(kind)&&/#0d4c75\b/i.test(tag))return 'pcb';
- if(kind==='board-02f929201369'&&/#c62717\b/i.test(tag))return 'pcb';
- if(kind==='board-d1b3e7aa017e'&&/<(?:[\w-]+:)?text\b/.test(tag))return 'silk';
- if(kind==='board-d1b3e7aa017e'&&/\sd=["']M20\.25 114\.75V99/.test(tag))return 'gold';
- if(kind==='board-d1b3e7aa017e'&&/#ebf5fe\b/i.test(tag))return 'pcb';
  return null;
 }
 export function styleEspArtwork(kind,svg){
