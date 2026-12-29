@@ -13,9 +13,9 @@ const root=id=>CATALOG.find(c=>c.id===id);
 export function catalogLocation(def){
   const group=def.group||'',title=def.title||'';
   if(def.photo||group==='My boards')return ['mine','imported'];
-  if(group==='Arduino boards'||def.kind==='uno')return ['boards','arduino'];
+  if(group==='Adafruit boards'||['ESP boards','Arduino boards','Other boards','Development boards'].includes(group)&&/adafruit|huzzah/i.test(title))return ['boards','adafruit'];
+  if(group==='Arduino boards'||def.kind==='uno'||group==='ESP boards'&&/^Arduino\b/i.test(title))return ['boards','arduino'];
   if(group==='ESP boards'||def.kind==='esp32')return ['boards','esp'];
-  if(group==='Adafruit boards')return ['boards','adafruit'];
   if(group==='Raspberry Pi')return ['boards','raspberry'];
   if(group==='Other boards'||group==='Development boards')return ['boards','other'];
   if(group==='Environment sensors'||/temperature|humidity/i.test(title)&&group==='Sensors')return ['sensors','environment'];
@@ -58,4 +58,14 @@ export function catalogSections(definitions,path=[]){
   if(path.length>=2)return [];
   const entries=path.length?root(path[0])?.children.map(([id,title])=>({id,title,glyph:'folder',description:''})):CATALOG;
   return (entries||[]).map(entry=>({...entry,path:[...path,entry.id],count:catalogItems(definitions,[...path,entry.id]).length})).filter(entry=>entry.count);
+}
+
+// Keep familiar development boards at the front of the ESP subsection.
+const espPriority=['board-esp32-devkit-v1','board-esp32-c3-supermini','board-esp32-devkitc-v4','board-esp32-s3-devkitc-1','board-esp32-c3-devkitc-02','board-esp32-s3-supermini','board-40c5f483a96f','board-d1b3e7aa017e','board-seeed-xiao-esp32c3','board-seeed-xiao-esp32s3','board-seeed-xiao-esp32c6','board-seeed-xiao-esp32c5'];
+export function compareCatalogItems(a,b,path=[]){
+ if(path[0]==='boards'&&path[1]==='esp'){
+  const rank=d=>{const i=espPriority.indexOf(d.kind);return i<0?espPriority.length:i;};
+  const delta=rank(a)-rank(b);if(delta)return delta;
+ }
+ return a.title.localeCompare(b.title);
 }

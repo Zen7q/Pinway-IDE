@@ -1,3 +1,4 @@
+import {readDisplayPreferences,saveDisplayPreferences} from './preferences.mjs';
 // LV Studio owns editing/rendering; Pinway owns project persistence and generated files.
 import {bindSidebarResize,sidebarWidth} from '../workspace-panels.js';
 export function mountLvglDisplay(options) {
@@ -14,11 +15,14 @@ export function mountLvglDisplay(options) {
  <select data-screen aria-label="Screen"></select><button data-command="screen" title="New screen" aria-label="New screen">+</button><button data-command="shared" title="Shared layer" aria-label="Shared layer">${glyph('m3 7 9-4 9 4-9 4Zm0 5 9 4 9-4M3 17l9 4 9-4')}</button>
  </div><div class="lvgl-header-actions"><button type="button" class="lvgl-generate" data-generate>Generate code</button><button data-command="run" data-run aria-pressed="false">${glyph('m8 5 11 7-11 7Z')} Run</button></div>`;
  const chrome=document.querySelector('.chrome');if(chrome){chrome.insertBefore(header,chrome.querySelector('.zoom-controls'));}else root.append(header);
- let screenKey='';
+ let screenKey='',pendingPreferences=null;
+ function applyEditorPreferences(){if(!ready)return;const prefs=readDisplayPreferences();pendingPreferences=JSON.stringify(prefs);request('editor-settings',{settings:prefs});}
+ window.addEventListener('pinway-display-settings',()=>{try{applyEditorPreferences();}catch(error){showMessage(error);}});
  function command(action){try{request('command',{action});}catch(error){showMessage(error);}}
  header.querySelectorAll('[data-command]').forEach(button=>button.onclick=()=>command(button.dataset.command));
  header.querySelector('[data-screen]').onchange=event=>command('select:'+event.target.value);
  function syncControls(){if(!ready||!active)return;try{const info=request('state');
+  if(info.view?.editor){const expected=readDisplayPreferences();const matches=Object.keys(expected).every(k=>expected[k]===info.view.editor[k]);if(!pendingPreferences||matches){pendingPreferences=null;saveDisplayPreferences(info.view.editor,false);}}
   const screens=info.screens||[],key=JSON.stringify(screens);const select=header.querySelector('[data-screen]');if(key!==screenKey){screenKey=key;select.replaceChildren(...screens.map(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;return o;}));}select.value=String(info.screen??'');
   header.querySelector('[data-device]').textContent=`${info.width||320} × ${info.height||240}`;
   header.querySelector('[data-app-theme]').textContent=info.dark?'Dark':'Light';
@@ -46,7 +50,7 @@ export function mountLvglDisplay(options) {
   opening=new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(Error('The display editor did not start. Reopen Display to retry.')),45000);
    const finish=error=>{clearTimeout(timer);window.removeEventListener('message',receive);if(error)reject(error);else resolve();};
    const receive=event=>{if(event.source!==currentFrame.contentWindow||event.data?.channel!=='pinway-lvgl')return;if(event.data.event==='ready'){finish();}else if(event.data.event==='error')finish(Error(event.data.message));};window.addEventListener('message',receive);
-  }).then(()=>{if(ticket!==epoch)throw Error('Active project changed.');ready=true;appearance();request('load',bundle?.data?{data:bundle.data}:{});seenRevision=request('state').revision;root.querySelector('.lvgl-loading').hidden=true;loading=false;state();wake();}).catch(error=>{if(ticket===epoch){loading=false;ready=false;opening=null;frame?.remove();frame=null;showMessage(error);state();}throw error;});return opening;
+  }).then(()=>{if(ticket!==epoch)throw Error('Active project changed.');ready=true;appearance();request('load',bundle?.data?{data:bundle.data}:{});applyEditorPreferences();seenRevision=request('state').revision;root.querySelector('.lvgl-loading').hidden=true;loading=false;state();wake();}).catch(error=>{if(ticket===epoch){loading=false;ready=false;opening=null;frame?.remove();frame=null;showMessage(error);state();}throw error;});return opening;
  }
  window.addEventListener('message',event=>{
   if(event.source!==frame?.contentWindow||event.data?.channel!=='pinway-lvgl'||!ready||loading)return;
@@ -68,6 +72,7 @@ export function mountLvglDisplay(options) {
  return {get active(){return active;},get engine(){return 'lvgl';},get dirty(){return changed;},save,
   async setProject(value){const ticket=++epoch;ready=false;loading=false;opening=null;frame?.remove();frame=null;project=value;base=null;bundle=null;changed=false;showMessage('');root.querySelector('.lvgl-loading').hidden=false;if(ticket!==epoch)return;if(value){const owner=value,disk=await call('displayLvgl',{op:'load',root:value.root});if(owner!==project)return;base=disk;bundle=disk;}state();visible();},
   activate(value){active=value;visible();},
+  async openSettings(action){await ensure();request('command',{action});},
   async prepareBuild(){await save();return null;},
   refreshCode:async()=>{},showMessage,
   discardChanges(){changed=false;state();},

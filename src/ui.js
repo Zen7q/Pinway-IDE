@@ -1,3 +1,4 @@
+import {readDisplayPreferences,saveDisplayPreferences} from './display/preferences.mjs';
 import {mountWindowChrome} from './window-chrome.mjs';
 import {prepareVariableDialog} from './code/prepare-variable.js';
 import {applyLanguage} from './i18n-dom';
@@ -1679,9 +1680,12 @@ document.querySelectorAll('[data-settings-tab]').forEach((tab,index)=>{
   };
 });
 $('settings-open-serial').onclick=async()=>{if(!project)return;$('settings-dialog').close();await switchWorkspace('code');panelCollapsed=false;localStorage.setItem('pinway.panelCollapsed','false');showPanel('serial');};
+function refreshDisplaySettings(){const prefs=readDisplayPreferences();document.querySelectorAll('[data-display-preference]').forEach(input=>{const value=prefs[input.dataset.displayPreference];if(input.type==='checkbox')input.checked=value;else input.value=String(value);});document.querySelectorAll('[data-display-settings]').forEach(button=>button.disabled=!project);}
+document.querySelectorAll('[data-display-preference]').forEach(input=>input.onchange=()=>{saveDisplayPreferences({...readDisplayPreferences(),[input.dataset.displayPreference]:input.type==='checkbox'?input.checked:Number(input.value)});});
+document.querySelectorAll('[data-display-settings]').forEach(button=>button.onclick=async()=>{if(!project)return;try{$('settings-dialog').close();await loadWorkspace('display');await switchWorkspace('display');await display.openSettings(button.dataset.displaySettings);}catch(e){error(e);}});
 $('welcome-settings').onclick = () => $('settings-view').click();
 $('settings-view').onclick = () => {
-  closeMenus();libraryControls();
+  closeMenus();libraryControls();refreshDisplaySettings();
   for(const [id,key] of Object.entries(settingsFields)) {
     const input=$('setting-'+id);
     if(input.type==='checkbox')input.checked=preferences[key];else input.value=String(preferences[key]);

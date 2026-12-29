@@ -1,5 +1,5 @@
 import {circuitSvg,circuitPng} from './export-image';
-import {catalogSections,catalogItems,catalogTitle,catalogVisible} from './catalog.mjs';
+import {catalogSections,catalogItems,catalogTitle,catalogVisible,compareCatalogItems} from './catalog.mjs';
 import {choosePhotoSource} from './photo-ai';
 import {photoDefinition,editPhotoBoard} from './photo-boards';
 import {createCameraRenderer} from './camera.mjs';
@@ -324,7 +324,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       return;
     }
     if(!matches.length){const empty=document.createElement('p');empty.className='design-catalog-empty';empty.textContent=favoritesOnly?'No favorite components yet. Use the star beside any component to save it here.':'No components found. Try a model name, such as BME280 or ESP32.';target.append(empty);return;}
-    for(const def of matches.sort((a,b)=>a.title.localeCompare(b.title))){
+    for(const def of matches.sort((a,b)=>compareCatalogItems(a,b,catalogTrail))){
       const p={kind:def.kind,label:'',value:220,tint:'#ed776a'},s=def.shapes.breadboard,b=document.createElement('button');b.className='design-card';b.draggable=true;b.dataset.kind=def.kind;b.setAttribute('aria-label','Add '+def.title);const image=def.photo?.thumbnail||artworkSource(def.kind);
       b.innerHTML=`<span class="design-preview">${image?`<img src="${xml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`:`<svg viewBox="-10 -12 ${s.width+20} ${s.height+26}" aria-hidden="true">${artwork(def,p,'breadboard')}${s.terminals.map(t=>tag('circle',{cx:t.x,cy:t.y,r:def.kind==='breadboard'?1.8:2,fill:'#d1bd85',stroke:'none'})).join('')}</svg>`}</span><span>${xml(def.title)}</span><small aria-hidden="true">${icon('plus')}</small>`;
       const row=document.createElement('div');row.className='design-library-card';

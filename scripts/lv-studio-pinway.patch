@@ -23,7 +23,7 @@ index 19b73af..68d0f6d 100644
  web-time = "1.1.0"
  eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts"] }
 diff --git a/crates/lv-studio/src/app.rs b/crates/lv-studio/src/app.rs
-index ad76140..b57a746 100644
+index ad76140..b136611 100644
 --- a/crates/lv-studio/src/app.rs
 +++ b/crates/lv-studio/src/app.rs
 @@ -79,6 +79,8 @@ impl App {
@@ -51,7 +51,7 @@ index ad76140..b57a746 100644
          let session = self.session.clone();
          let mut guard = session.lock().unwrap_or_else(|e| e.into_inner());
          let mut acts: Vec<Action> = vec![];
-@@ -474,6 +480,13 @@ impl eframe::App for App {
+@@ -474,6 +480,21 @@ impl eframe::App for App {
          }
 
          let mut cx = Cx { s: &mut *guard, ui: &mut self.ui, pv: &mut self.preview, set: &mut self.set, acts: &mut acts, now };
@@ -60,12 +60,20 @@ index ad76140..b57a746 100644
 +            if crate::pinway::loaded(){cx.ui.dialog=None;cx.ui.fit_pending=true;cx.ui.collapsed.clear();cx.ui.view_pages.clear();cx.ui.thumbs.clear();}
 +            if crate::pinway::saved(){if let Some(pending)=cx.ui.after_save.take(){run_pending(&mut cx,pending);}}
 +            if let Some(colors)=crate::pinway::colors(){cx.set.dark_ui=Some(colors["dark"].as_bool().unwrap_or(true));if let Some(width)=colors["sidebarWidth"].as_f64(){cx.set.left_width=(width as f32).clamp(208.0,440.0);}theme::apply(&ctx,cx.set.dark_ui.unwrap_or(true));}
++            if let Some(p)=crate::pinway::take_editor(){
++                if let Some(v)=p["rulers"].as_bool(){cx.set.show_rulers=v;}
++                if let Some(v)=p["grid"].as_bool(){cx.set.show_grid=v;}
++                if let Some(v)=p["bounds"].as_bool(){cx.set.show_bounds=v;}
++                if let Some(v)=p["console"].as_bool(){cx.set.bottom_open=v;}
++                if let Some(v)=p["snap"].as_u64(){if [1,2,4,5,8,10,16].contains(&v){cx.set.snap=v as u32;}}
++                cx.set.save();
++            }
 +            crate::pinway::notify(cx.s.revision);
 +        }
          let update_info = self.update.info();
 
          // keep the current screen valid
-@@ -490,13 +503,33 @@ impl eframe::App for App {
+@@ -490,13 +511,34 @@ impl eframe::App for App {
 
          // ---- layout ---------------------------------------------------------------------------
          let mcp_state = (self.mcp.port(), self.mcp.error.clone());
@@ -94,6 +102,7 @@ index ad76140..b57a746 100644
 +                "display" => Action::ShowSettings(SettingsTab::Display),
 +                "hardware" => Action::ShowSettings(SettingsTab::Hardware),
 +                "theme" => Action::ShowSettings(SettingsTab::Theme),
++                "export-settings" => Action::ShowSettings(SettingsTab::Export),
 +                "screen" => Action::NewScreen, "shared" => Action::SharedLayer,
 +                "validate" => Action::Validate, "run" => Action::ToggleSim,
 +                "shortcuts" => Action::ShowShortcuts, "about" => Action::ShowAbout,
@@ -101,12 +110,12 @@ index ad76140..b57a746 100644
 +            };
 +            cx.acts.push(action);
 +        }
-+        crate::pinway::set_view(serde_json::json!({"running":cx.ui.sim_active,"mode":if cx.ui.center_tab==CenterTab::Design{"design"}else{"code"}}));
++        crate::pinway::set_view(serde_json::json!({"editor":{"rulers":cx.set.show_rulers,"grid":cx.set.show_grid,"bounds":cx.set.show_bounds,"console":cx.set.bottom_open,"snap":cx.set.snap},"running":cx.ui.sim_active,"mode":if cx.ui.center_tab==CenterTab::Design{"design"}else{"code"}}));
 +        egui::Panel::bottom("status").exact_size(24.0).frame(egui::Frame::NONE.fill(pal(ui).bg_app).inner_margin(egui::Margin::symmetric(10, 0)).stroke(Stroke::NONE)).show(ui, |ui| {
              status_bar(ui, &mut cx, &mcp_state);
          });
          if cx.set.bottom_open {
-@@ -505,8 +538,13 @@ impl eframe::App for App {
+@@ -505,8 +547,13 @@ impl eframe::App for App {
              });
          }
          let left_w = cx.set.left_width;
@@ -122,7 +131,7 @@ index ad76140..b57a746 100644
              egui::Panel::bottom("left-lib").resizable(true).default_size(330.0).size_range(160.0..=700.0).frame(egui::Frame::NONE.fill(pal(ui).bg_panel)).show(ui, |ui| {
                  library::show(ui, &mut cx);
              });
-@@ -514,12 +552,12 @@ impl eframe::App for App {
+@@ -514,12 +561,12 @@ impl eframe::App for App {
              outline::show(ui, &mut cx);
          });
          let right_w = cx.set.right_width;
@@ -138,7 +147,7 @@ index ad76140..b57a746 100644
              match cx.ui.center_tab {
                  CenterTab::Design => canvas::show(ui, &mut cx),
                  CenterTab::Code => codeview::show(ui, &mut cx),
-@@ -952,24 +990,8 @@ fn process(ctx: &egui::Context, cx: &mut Cx, a: Action) {
+@@ -952,24 +999,8 @@ fn process(ctx: &egui::Context, cx: &mut Cx, a: Action) {
 
  /// Browser "Save": write the project into its virtual folder, then download it (a zip when it has assets).
  #[cfg(target_arch = "wasm32")]
@@ -165,7 +174,7 @@ index ad76140..b57a746 100644
  }
 
  /// The first time a project is exported, ask what it should produce (C, MicroPython, CircuitPython or ESPHome). The
-@@ -987,29 +1009,8 @@ fn ask_export_language(cx: &mut Cx) -> bool {
+@@ -987,29 +1018,8 @@ fn ask_export_language(cx: &mut Cx) -> bool {
 
  /// Browser "Export code": generate the files and download them as one zip.
  #[cfg(target_arch = "wasm32")]
@@ -197,7 +206,7 @@ index ad76140..b57a746 100644
  }
 
  #[cfg(not(target_arch = "wasm32"))]
-@@ -1601,8 +1602,8 @@ fn menu_bar(ui: &mut Ui, cx: &mut Cx) {
+@@ -1601,8 +1611,8 @@ fn menu_bar(ui: &mut Ui, cx: &mut Cx) {
      egui::MenuBar::new().ui(ui, |ui| {
          ui.spacing_mut().button_padding = Vec2::new(8.0, 3.0);
          ui.add_space(2.0);
@@ -208,7 +217,7 @@ index ad76140..b57a746 100644
          ui.add_space(10.0);
          ui.menu_button("File", |ui| file_menu_contents(ui, cx));
          ui.menu_button("Edit", |ui| {
-@@ -1751,8 +1752,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
+@@ -1751,8 +1761,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
 
      let mut left = ui.new_child(egui::UiBuilder::new().id_salt("toolbar-left").max_rect(rect).layout(Layout::left_to_right(Align::Center)));
      left.spacing_mut().item_spacing.x = theme::S2;
@@ -217,7 +226,7 @@ index ad76140..b57a746 100644
      let undo_tip = format!("Undo ({})", theme::shortcut_label(left.ctx(), Modifiers::COMMAND, "Z"));
      let can_undo = cx.s.can_undo();
      if left.add_enabled_ui(can_undo, |ui| theme::icon_button(ui, icons::UNDO_2, &undo_tip, false)).inner.clicked() {
-@@ -1770,13 +1769,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
+@@ -1770,13 +1778,6 @@ fn toolbar(ui: &mut Ui, cx: &mut Cx, update_info: Option<&update::UpdateInfo>) {
      // ---- build actions zone ----------------------------------------------------------------
      let mut right = ui.new_child(egui::UiBuilder::new().id_salt("toolbar-right").max_rect(rect).layout(Layout::right_to_left(Align::Center)));
      right.spacing_mut().item_spacing.x = theme::S3;
@@ -322,6 +331,38 @@ index 67c24c3..b06a8a9 100644
              if ui.button(format!("{}  Copy file", icons::COPY)).clicked() {
                  ui.ctx().copy_text(text.clone());
                  cx.acts.push(Action::Toast("Copied to clipboard".into(), false));
+diff --git a/crates/lv-studio/src/dialogs.rs b/crates/lv-studio/src/dialogs.rs
+index 688e035..ebacc2f 100644
+--- a/crates/lv-studio/src/dialogs.rs
++++ b/crates/lv-studio/src/dialogs.rs
+@@ -467,6 +467,7 @@ pub fn show(ctx: &egui::Context, cx: &mut Cx, mcp: &(Option<u16>, Option<String>
+                             let reset_to_board = explicit && board.is_some();
+                             let remove_hw = explicit && board.is_none();
+                             ui.horizontal_wrapped(|ui| {
++                                #[cfg(not(target_arch="wasm32"))]
+                                 if ready && theme::text_button(ui, "Create starter project…", true).clicked() {
+                                     cx.acts.push(Action::StarterProject);
+                                     done = true;
+@@ -483,7 +484,10 @@ pub fn show(ctx: &egui::Context, cx: &mut Cx, mcp: &(Option<u16>, Option<String>
+                             let export_sc = theme::shortcut_label(ctx, egui::Modifiers::COMMAND, "E");
+                             // ---- What to generate --------------------------------------------------------
+                             ui.label(theme::heading("What to generate"));
++                            #[cfg(target_arch="wasm32")]
++                            cx.s.project.export.set_language("c");
+                             let mut lang = cx.s.project.export.language.clone();
++                            #[cfg(not(target_arch="wasm32"))]
+                             {
+                                 let mut chosen = lang.clone();
+                                 if language_cards(ui, &mut chosen) && chosen != lang {
+@@ -517,7 +521,7 @@ pub fn show(ctx: &egui::Context, cx: &mut Cx, mcp: &(Option<u16>, Option<String>
+                             // ---- Where -------------------------------------------------------------------------
+                             ui.label(theme::heading("Where"));
+                             #[cfg(target_arch = "wasm32")]
+-                            ui.add(egui::Label::new(theme::caption(ui, format!("Export ({export_sc}) downloads the generated code as a zip file."))).wrap());
++                            ui.add(egui::Label::new(theme::caption(ui, "Generate code writes these files into Pinway Code (src/pinway_lvgl).")).wrap());
+                             #[cfg(not(target_arch = "wasm32"))]
+                             {
+                                 let base = cx.s.project_dir();
 diff --git a/crates/lv-studio/src/main.rs b/crates/lv-studio/src/main.rs
 index 1d97281..08e01cb 100644
 --- a/crates/lv-studio/src/main.rs
@@ -337,10 +378,10 @@ index 1d97281..08e01cb 100644
  mod canvas;
 diff --git a/crates/lv-studio/src/pinway.rs b/crates/lv-studio/src/pinway.rs
 new file mode 100644
-index 0000000..e09938d
+index 0000000..1b3b9f0
 --- /dev/null
 +++ b/crates/lv-studio/src/pinway.rs
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,49 @@
 +//! Pinway's local host bridge. No networking or host filesystem access.
 +use std::{cell::{RefCell,Cell},sync::{Arc,Mutex},path::PathBuf};
 +use wasm_bindgen::prelude::*;
@@ -352,12 +393,14 @@ index 0000000..e09938d
 + static COLORS: RefCell<Option<serde_json::Value>> = const { RefCell::new(None) };
 + static REV: Cell<u64> = const { Cell::new(u64::MAX) };
 + static COMMANDS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
++ static EDITOR: RefCell<Option<serde_json::Value>> = const { RefCell::new(None) };
 + static VIEW: RefCell<serde_json::Value> = const { RefCell::new(serde_json::Value::Null) };
 + static SAVED: Cell<bool> = const { Cell::new(false) };
 +}
 +pub fn host_action(action:&str){if let Some(w)=web_sys::window(){if let Ok(f)=js_sys::Reflect::get(&w,&JsValue::from_str("pinwayHostAction")){if let Some(f)=f.dyn_ref::<js_sys::Function>(){let _=f.call1(&JsValue::NULL,&JsValue::from_str(action));}}}}
 +pub fn notify(revision:u64){if REV.with(|v|v.replace(revision))!=revision{host_action("changed");}}
 +pub fn attach(s:Arc<Mutex<Session>>){SESSION.with(|v|*v.borrow_mut()=Some(s));}
++pub fn take_editor()->Option<serde_json::Value>{EDITOR.with(|v|v.borrow_mut().take())}
 +pub fn set_view(v:serde_json::Value){VIEW.with(|s|*s.borrow_mut()=v);}
 +pub fn commands()->Vec<String>{COMMANDS.with(|v|std::mem::take(&mut *v.borrow_mut()))}
 +pub fn loaded()->bool{LOADED.with(|v|v.replace(false))}
@@ -377,6 +420,7 @@ index 0000000..e09938d
 +   },
 +   "snapshot"=>{let dir=s.project_dir().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR));let assets=s.project.assets.iter().map(|a|a.path.clone()).collect::<Vec<_>>();let (name,data)=vfs::bundle_project(&dir,&s.project.name,&s.project.to_json(),&assets)?;Ok(serde_json::json!({"name":name,"data":STANDARD.encode(data),"revision":s.revision}))},
 +   "generate"=>{s.project.export.set_language("c");let(files,warnings)=codegen::generate_c(&s.project,s.project_dir().as_deref())?;Ok(serde_json::json!({"files":files.iter().map(|f|serde_json::json!({"path":f.path,"content":STANDARD.encode(&f.content),"overwrite":f.overwrite})).collect::<Vec<_>>(),"warnings":warnings,"width":s.project.display.width,"height":s.project.display.height}))},
++   "editor-settings"=>{EDITOR.with(|v|*v.borrow_mut()=Some(input["settings"].clone()));Ok(serde_json::json!({"ok":true}))},
 +   "command"=>{COMMANDS.with(|v|v.borrow_mut().push(input["action"].as_str().unwrap_or("").to_string()));Ok(serde_json::json!({"ok":true}))},
 +   "state"=>Ok(serde_json::json!({"revision":s.revision,"dirty":s.dirty,"width":s.project.display.width,"height":s.project.display.height,"dark":s.project.theme.dark,"screen":s.current_screen,"screens":s.project.screens_pages_first().map(|w|serde_json::json!({"id":w.id,"name":w.name})).collect::<Vec<_>>(),"canUndo":s.can_undo(),"canRedo":s.can_redo(),"view":VIEW.with(|v|v.borrow().clone())})),
 +   "ack"=>{if input["revision"].as_u64()==Some(s.revision){let path=s.path.clone().unwrap_or_else(||PathBuf::from(vfs::WEB_PROJECT_DIR).join("display.lvstudio"));s.save_as(&path)?;SAVED.with(|v|v.set(true));}Ok(serde_json::json!({"ok":true}))},
@@ -384,7 +428,7 @@ index 0000000..e09938d
 +   _=>Err("Unknown Pinway editor operation".into())
 +  }
 + });
-+ if matches!(input["op"].as_str(),Some("theme"|"load"|"ack"|"command")){crate::web::repaint();}
++ if matches!(input["op"].as_str(),Some("theme"|"load"|"ack"|"command"|"editor-settings")){crate::web::repaint();}
 + result.and_then(|v|serde_json::to_string(&v).map_err(|e|e.to_string())).map_err(|e|JsValue::from_str(&e))
 +}
 diff --git a/crates/lv-studio/src/settings.rs b/crates/lv-studio/src/settings.rs

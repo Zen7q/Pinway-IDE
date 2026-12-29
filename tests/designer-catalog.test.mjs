@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {catalogLocation,catalogItems,catalogSections,catalogVisible} from '../src/designer/catalog.mjs';
+import {catalogLocation,catalogItems,catalogSections,catalogVisible,compareCatalogItems} from '../src/designer/catalog.mjs';
 const esp=JSON.parse(await readFile(new URL('../assets/build-esp/catalog.json',import.meta.url),'utf8'));
 const defs=[...JSON.parse(await readFile(new URL('../assets/build-boards/catalog.json',import.meta.url),'utf8')),...esp];
 test('all bundled components have one reachable category and subsection',()=>{
@@ -14,7 +14,7 @@ test('all bundled components have one reachable category and subsection',()=>{
 test('global search finds sensors while browsing boards',()=>{
  const found=catalogItems(defs,['boards','arduino'],'HC-SR04');assert.ok(found.length);assert.ok(found.every(d=>d.title.includes('HC-SR04')));
  assert.ok(catalogItems(defs,[],'датчики').length>100);
- assert.ok(catalogItems(defs,['boards','arduino']).every(d=>d.group==='Arduino boards'));
+ assert.ok(catalogItems(defs,['boards','arduino']).every(d=>d.group==='Arduino boards'||/^Arduino\b/.test(d.title)));
 });
 
 test('sourced ESP boards have illustrations, unique contact names and valid provenance',async()=>{
@@ -42,4 +42,12 @@ test('ESP searches accept spaces and hyphens; legacy placeholders are hidden',()
  assert.ok(!catalogVisible({kind:'uno'}));assert.ok(!catalogVisible({kind:'esp32'}));
  assert.ok(catalogItems([...defs,{kind:'uno',title:'Arduino Uno'},{kind:'esp32',title:'ESP32 DevKit'}]).every(catalogVisible));
  assert.ok(catalogItems(defs,[],'Arduino Uno').length);
+});
+
+test('Adafruit ESP boards stay with their manufacturer and common ESP boards come first',()=>{
+ const adafruit=defs.filter(d=>d.group==='ESP boards'&&/adafruit|huzzah/i.test(d.title));assert.ok(adafruit.length>10);
+ for(const d of adafruit)assert.deepEqual(catalogLocation(d),['boards','adafruit'],d.title);
+ const items=catalogItems(defs,['boards','esp']).sort((a,b)=>compareCatalogItems(a,b,['boards','esp']));
+ assert.deepEqual(items.slice(0,2).map(d=>d.kind),['board-esp32-devkit-v1','board-esp32-c3-supermini']);
+ assert.ok(items.every(d=>!/adafruit|huzzah|^Arduino\b/i.test(d.title)));
 });
