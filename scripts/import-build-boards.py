@@ -136,8 +136,9 @@ def main():
    except Exception as error:errors.append((pending[future],str(error)))
  entries.sort(key=lambda b:(b['group'],b['title']));(OUT/'catalog.json').write_text(json.dumps(entries,ensure_ascii=False,indent=2)+'\n');
  lines=['// Bundled CC BY-SA board artwork. Attribution: assets/build-boards/ATTRIBUTION.md.']
+ lines.append("import {styleEspArtwork} from './esp-palette.mjs';")
  for i,b in enumerate(entries):lines.append(f"import svg{i} from '../../assets/build-boards/{b['file']}';")
- lines.append('export default Object.fromEntries(['+','.join(f'[{json.dumps(b["kind"])},svg{i}]' for i,b in enumerate(entries))+"].map(([kind,svg])=>[kind,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)]));")
+ lines.append('export default Object.fromEntries(['+','.join(f'[{json.dumps(b["kind"])},svg{i}]' for i,b in enumerate(entries))+"].map(([kind,svg])=>[kind,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(styleEspArtwork(kind,svg))]));")
  lines.append('export const boardCredits='+json.dumps({b['kind']:{k:b[k] for k in ['title','author','source']} for b in entries},ensure_ascii=False,separators=(',',':'))+';')
  (ROOT/'src/designer/board-artwork.js').write_text('\n'.join(lines)+'\n')
  (OUT/'ATTRIBUTION.md').write_text('# Breadboard component illustrations\n\nGraphics and connector metadata adapted from Fritzing and Adafruit Fritzing Library under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). SVG artwork optimized with SVGO; coordinates, connector labels and packaging adapted for Pinway. This license applies to these assets, not to unrelated Pinway code.\n\n'+''.join(f"- [{b['title']}]({b['source']}) — {b['author']}\n" for b in entries))

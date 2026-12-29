@@ -14,3 +14,5 @@ Existing SVG/Fritzing graphics, imported without redrawing the boards. Sources a
 - [Seeed Studio XIAO ESP32C5](https://github.com/Seeed-Studio/fritzing_parts/blob/aec4c5d84a93a3ecac34c1e2fb5de92975d1ddcc/XIAO%20Boards/Seeed%20Studio%20XIAO%20ESP32C5.fzpz) — GOKUX; CC-BY-SA-4.0.
 
 C3 DevKitC-02 uses a detailed existing Fritzing illustration by Werner Rothschopf, modified by MJ. Pinway rescales it to the existing component dimensions and maps existing contact IDs to the illustrated pads. Catalog previews and newly placed ESP boards use a USB-up orientation; existing placements retain their saved rotations.
+
+Pinway presentation: non-Seeed ESP illustrations use a shared matte PCB, neutral metal/plastic and muted brass palette at render time (src/designer/esp-palette.mjs). Original SVG geometry, labels, component details, lighting geometry and pin anchors are preserved. Seeed illustrations are not recolored.

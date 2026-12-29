@@ -150,8 +150,9 @@ def main():
   entries.append(entry);print(entry['title'],len(entry['pins']))
  (OUT/'catalog.json').write_text(json.dumps(entries,indent=2)+'\n')
  lines=['// Imported existing ESP illustrations. See assets/build-esp/README.md.']
+ lines.append("import {styleEspArtwork} from './esp-palette.mjs';")
  for i,b in enumerate(entries):lines.append(f"import svg{i} from '../../assets/build-esp/{b['file']}';")
- lines.append('export default Object.fromEntries(['+','.join(f'[{json.dumps(b["kind"])},svg{i}]' for i,b in enumerate(entries))+"].map(([kind,svg])=>[kind,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)]));")
+ lines.append('export default Object.fromEntries(['+','.join(f'[{json.dumps(b["kind"])},svg{i}]' for i,b in enumerate(entries))+"].map(([kind,svg])=>[kind,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(styleEspArtwork(kind,svg))]));")
  lines.append('export const espCredits='+json.dumps({b['kind']:{k:b[k] for k in ['title','author','source','license']} for b in entries},separators=(',',':'))+';')
  (ROOT/'src/designer/esp-artwork.js').write_text('\n'.join(lines)+'\n')
  (OUT/'README.md').write_text('# ESP Breadboard illustrations\n\nExisting SVG/Fritzing graphics, imported without redrawing the boards. Sources are pinned to commits. Adaptations: names/coordinates, common power nets, underside-only contact overlays omitted where marked, inert contact anchors for Wokwi. Source licenses apply to the individual graphics, not unrelated Pinway code.\n\n'+''.join(f'- [{b["title"]}]({b["source"]}) — {b["author"]}; {b["license"]}.\n' for b in entries))
