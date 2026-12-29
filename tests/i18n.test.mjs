@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import mcpMessages from '../src/locales/mcp.json' with {type:'json'};
 import messages from '../src/locales/messages.json' with {type:'json'};
 import webMessages from '../src/locales/web.json' with {type:'json'};
 import {translate,validLanguage,languages} from '../src/i18n.mjs';
 
 test('all bundled messages have all ten offline translations',()=>{
- for(const [key,entry] of Object.entries({...messages,...webMessages}))for(const lang of languages){assert.ok(entry[lang]?.trim(),`${key}: ${lang}`);if(webMessages[key])assert.deepEqual([...entry[lang].matchAll(/\{\w+\}/g)].map(m=>m[0]).sort(),[...key.matchAll(/\{\w+\}/g)].map(m=>m[0]).sort(),`${key}: ${lang} placeholders`);}
+ for(const [key,entry] of Object.entries({...messages,...webMessages,...mcpMessages}))for(const lang of languages){assert.ok(entry[lang]?.trim(),`${key}: ${lang}`);if(webMessages[key])assert.deepEqual([...entry[lang].matchAll(/\{\w+\}/g)].map(m=>m[0]).sort(),[...key.matchAll(/\{\w+\}/g)].map(m=>m[0]).sort(),`${key}: ${lang} placeholders`);}
 });
 test('Web translates complete dynamic issues without changing symbol names',()=>{
  assert.equal(translate('Помилка: Аргумент brightness: несумісний тип або діапазон.','en'),'Error: Argument brightness: incompatible type or range.');

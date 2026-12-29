@@ -532,3 +532,10 @@ input{min-height:34px;width:100%;border:1px solid var(--control-border);border-r
 [data-host="tauri"] #editor,
 [data-host="tauri"] .cm-editor,
 [data-host="tauri"] .cm-editor .cm-gutters { background:var(--editor-bg); }
+
+#mcp-configuration{box-sizing:border-box;width:100%;resize:vertical;min-height:150px;padding:12px;background:var(--inset);color:var(--text);border:1px solid var(--border);border-radius:8px;font:12px/1.6 ui-monospace,monospace}#mcp-configuration:focus{outline:2px solid var(--accent);outline-offset:2px}
+
+.mcp-client-guide{padding:14px 16px;margin:0 0 18px;border:1px solid var(--border);border-radius:10px;background:var(--inset)}
+.mcp-client-guide h4{margin:0 0 10px}.mcp-client-guide ol{margin:0;padding-inline-start:20px;color:var(--sub);line-height:1.6}.mcp-client-guide li+li{margin-top:8px}
+.mcp-config-paths{margin:14px 0 0;font-size:12px}.mcp-config-paths>div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;margin-top:6px}.mcp-config-paths dt{color:var(--sub)}.mcp-config-paths dd{margin:0;overflow-wrap:anywhere}
+#mcp-config-format{color:var(--sub);font-size:12px}

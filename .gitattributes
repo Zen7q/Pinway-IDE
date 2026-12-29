@@ -1,1 +1,4 @@
 licenses/*.txt whitespace=-blank-at-eof
+
+# Preserve checksum-verified upstream resources on Windows checkouts.
+assets/lv-studio/** -text

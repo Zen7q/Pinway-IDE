@@ -1,6 +1,7 @@
+import mcpMessages from './locales/mcp.json' with {type:'json'};
 import baseMessages from './locales/messages.json' with {type:'json'};
 import webMessages from './locales/web.json' with {type:'json'};
-const messages={...baseMessages,...webMessages};
+const messages={...baseMessages,...webMessages,...mcpMessages};
 export const languages=['en','uk','ru','es','de','fr','pt','pl','zh-CN','ja'];
 export const validLanguage=value=>languages.includes(value)?value:'en';
 const normalize=value=>value.trim().replace(/\s+/g,' ');

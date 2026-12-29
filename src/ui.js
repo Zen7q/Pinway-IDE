@@ -1,3 +1,6 @@
+import {mcpClientConfig} from './mcp-client-config.mjs';
+import {createAutomation,version as automationVersion} from './automation.mjs';
+import {checkBase} from './automation-version.mjs';
 import {readDisplayPreferences,saveDisplayPreferences} from './display/preferences.mjs';
 import {mountWindowChrome} from './window-chrome.mjs';
 import {prepareVariableDialog} from './code/prepare-variable.js';
@@ -1601,7 +1604,59 @@ async function shortcut(action) {
     finally { changing = false; }
   }
 }
+let agentCompile=null,automationReady=false;
+const automation=createAutomation({
+ call,project:()=>project,busy:()=>!automationReady||!!task||changing||switchingWorkspace||!!document.querySelector('dialog[open]'),
+ dirty:()=>archiveDirty||designer.dirty||display.dirty||web.dirty||[...files.values()].some(isDirty),
+ state:()=>({ready:automationReady,project,board:board?.id||null,workspace:document.documentElement.dataset.workspace||'code',compile:agentCompile,dirty:archiveDirty||designer.dirty||display.dirty||web.dirty||[...files.values()].some(isDirty)}),
+ loadWorkspace,workspace:id=>id==='build'?designer:id==='display'?display:web,
+ async readFile(file){const content=files.has(file)?files.get(file).state.sliceDoc():await call('read',file);return {content,base:await automationVersion(content)};},
+ async writeFile(file,content,base){
+  if(!/\.(ino|pde|cpp|cc|cxx|c|h|hh|hpp|s|asm|txt|md|json|html|css|js|yaml|yml|csv|properties|ini|ld|py|sh)$/i.test(file))throw Error('This file type is not editable in Pinway Code.');
+  const owner=project,listed=await call('projectFiles'),exists=listed.some(e=>e.file===file);
+  if(owner!==project)throw Error('Active project changed.');
+  if(!exists){
+   if(base!==null)throw Error('New files require base: null.');
+   let parent=project.root;const segments=file.slice(parent.length+1).split('/');
+   for(const name of segments.slice(0,-1)){const entries=await call('children',parent),found=entries.find(e=>e.name===name);if(found&&!found.folder)throw Error('Parent is not a folder.');if(!found)await call('createEntry',{parent,name,folder:true});parent+='/'+name;}
+   const created=await call('createEntry',{parent,name:segments.at(-1),folder:false});if(!created.editable)throw Error('This file type is not editable in Pinway Code.');
+  }else{const current=files.has(file)?files.get(file).state.sliceDoc():await call('read',file);await checkBase(current,base);}
+  if(owner!==project)throw Error('Active project changed.');
+  await openFile(file);const doc=files.get(file);if(!doc||activeFile!==file)throw Error('Code selection changed. Retry after reading the file.');
+  // Recheck after loading CodeMirror, before the synchronous edit.
+  const before=doc.state.sliceDoc();if(exists)await checkBase(before,base);else if(before)throw Error('New file was edited. Read it before replacing.');
+  if(owner!==project||activeFile!==file||editor.state.sliceDoc()!==before)throw Error('Code changed while preparing the edit.');
+  editor.dispatch({changes:{from:0,to:editor.state.doc.length,insert:content}});
+  await refreshTree();return {content,base:await automationVersion(content),saved:false};
+ },
+ async fileAction(action,file,name,expected){
+  const doc=files.get(file);if(doc&&isDirty(doc))throw Error('Save this file before renaming or deleting it.');
+  const disk=await call('read',file);if(disk!==expected)throw Error('File changed on disk. Read it again.');
+  if(action==='rename'){const result=await call('renameEntry',{path:file,name,base:expected});await applyRename(file,result);return {path:result.path};}
+  await call('agentTrash',{path:file,base:disk});files.delete(file);delete orphanDrafts[file];
+  if(activeFile===file){if(files.size)await openFile(files.keys().next().value);else emptyEditor();}markArchiveDirty();await refreshTree();renderTabs();return {trashed:true};
+ },
+ async projectAction(args){
+  if(args.action==='create'||args.action==='open'){
+   changing=true;try{const next=args.action==='create'?await call('create',{parent:args.parent,name:args.name,template:args.template||'serial'}):await call('agentOpen',args.path);await acceptProject(next,undefined,false);return {project};}finally{changing=false;}
+  }
+  if(args.action==='boards'){const items=await call('catalog'),query=(args.query||'').toLowerCase();return items.filter(b=>(b.id+' '+b.name).toLowerCase().includes(query)).slice(0,100);}
+  if(args.action==='board'){let next=profiles.find(b=>b.id===args.board);if(!next){const catalog=await call('catalog');next=catalog.find(b=>b.id===args.board);}if(!next)throw Error('Board profile is not installed.');manualBoard=next;setBoard(next);return {board:board.id};}
+  if(args.action==='workspace'){if(!['code','build','display','web'].includes(args.workspace))throw Error('Unknown workspace');await switchWorkspace(args.workspace);return {workspace:args.workspace};}
+  if(args.action==='save'){const owner=project;await save(true,true,false);if(owner!==project)throw Error('Active project changed during save.');return {saved:true,project};}
+  if(args.action==='export'){const owner=project;await save(true,true,false);if(owner!==project)throw Error('Active project changed during export.');return call('agentExport',{path:args.path,preferences:archivePreferences(),workspace:document.documentElement.dataset.workspace||'code'});}
+  if(args.action==='compile'){
+   if(!board)throw Error('Select a board first.');
+   const owner=project,selectedBoard=board.id;await save(true);if(owner!==project||selectedBoard!==board?.id)throw Error('Project or board changed before compilation.');
+   const job={id:crypto.randomUUID(),root:owner.root,board:selectedBoard,state:'running'};agentCompile=job;setTask('build');
+   void (async()=>{try{job.result=await call('build',{upload:false,board:selectedBoard,options:{...options},display:await display.prepareBuild()});job.state='finished';}catch(e){job.state='failed';job.error=e.message;}finally{setTask('');}})();
+   return {...job};
+  }
+  throw Error('Unknown project operation.');
+ }
+});
 window.pinway.subscribe((type, data) => {
+  if(type==='mcpRequest')void automation.receive(data).catch(error);
   installation.subscribe(type, data);
   if (type === 'console' || type === 'serial') append(type, data);
   if (type === 'shortcut') void shortcut(data);
@@ -1609,6 +1664,23 @@ window.pinway.subscribe((type, data) => {
   if (type === 'monitor') { monitorPort = data?.port || ''; renderPorts(); }
 });
 
+let mcpConfiguration='',mcpSettingsState={enabled:false};
+$('mcp-client').value=localStorage.getItem('pinway.mcpClient')==='claude'?'claude':'codex';
+function renderMcpClient(){
+ const client=$('mcp-client').value;
+ $('mcp-codex-guide').hidden=client!=='codex';$('mcp-claude-guide').hidden=client!=='claude';
+ $('mcp-config-format').textContent=client==='claude'?'Claude Desktop · JSON':'Codex · TOML';
+ mcpConfiguration=mcpClientConfig(mcpSettingsState.configuration,client);
+ $('mcp-configuration').value=mcpConfiguration;$('mcp-configuration').scrollTop=0;$('mcp-copy').disabled=!mcpConfiguration;
+}
+$('mcp-client').onchange=()=>{localStorage.setItem('pinway.mcpClient',$('mcp-client').value);renderMcpClient();};
+async function refreshMcp(value){
+ const state=value||await call('mcpStatus');mcpSettingsState=state;$('setting-mcp').checked=state.enabled;
+ renderMcpClient();$('mcp-status').textContent=state.enabled?'Connected agents can edit your open projects.':'AI access is off.';
+}
+$('setting-mcp').onchange=async()=>{const control=$('setting-mcp');control.disabled=true;try{await refreshMcp(await call('mcpSet',control.checked));}catch(e){error(e);await refreshMcp();}finally{control.disabled=false;}};
+$('mcp-copy').onclick=()=>navigator.clipboard.writeText(mcpConfiguration).catch(error);
+void call('mcpStatus').then(async state=>refreshMcp(state.configured?await call('mcpSet',true):state)).catch(error);
 $('new').onclick = newDialog;
 $('open').onclick = () => shortcut('open');
 $('home').onclick = () => shortcut('close');
@@ -1987,4 +2059,4 @@ async function refreshCatalog() {
   if (!$('board-menu').hidden) renderBoards();
 }
 mountWindowChrome({document, chrome: window.pinway.chrome, openMenu: position => { closeMenus(); workspaceClose(); return call('applicationMenu', position); }, reportError: error});
-void init().catch(error);
+void init().then(()=>{automationReady=true;}).catch(error);

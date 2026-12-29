@@ -119,7 +119,9 @@ pub fn fingerprint(path: &Path) -> Result<String> {
     }
     Ok(format!("{:x}", digest.finalize()))
 }
-pub fn export(project: &Project, destination: &Path, preferences: Value, view: &str) -> Result<()> {
+pub fn export(project: &Project, destination: &Path, preferences: Value, view: &str) -> Result<()> { export_impl(project,destination,preferences,view,true) }
+pub fn export_new(project:&Project,destination:&Path,preferences:Value,view:&str)->Result<()> { export_impl(project,destination,preferences,view,false) }
+fn export_impl(project: &Project, destination: &Path, preferences: Value, view: &str,replace:bool) -> Result<()> {
     if !supports(destination) {return Err("Use a .pw Pinway project.".into());}
     if !component(&project.name) || serde_json::to_vec(&preferences).map_err(err)?.len() > 65536 {
         return Err("Invalid project metadata.".into());
@@ -199,7 +201,7 @@ pub fn export(project: &Project, destination: &Path, preferences: Value, view: &
         zip.finish().map_err(err)?;
     }
     temporary.as_file().sync_all().map_err(err)?;
-    temporary.persist(destination).map_err(err)?;
+    if replace { temporary.persist(destination).map_err(err)?; } else { temporary.persist_noclobber(destination).map_err(err)?; }
     Ok(())
 }
 pub fn open(path: &Path, storage: &Path) -> Result<Project> {

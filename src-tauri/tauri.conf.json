@@ -44,7 +44,8 @@
     },
     "resources": {
       "../.toolchain/release-runtime/": "arduino/",
-      "../.toolchain/legal/": "legal/"
+      "../.toolchain/legal/": "legal/",
+      "../dist/mcp/": "mcp/"
     },
     "fileAssociations": [
       {

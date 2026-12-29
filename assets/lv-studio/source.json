@@ -6,6 +6,7 @@
   "patch": "scripts/lv-studio-pinway.patch",
   "sha256": {
     "lv-studio.js": "724a48ee0d6f88f48bad04645f608bf1686199e1dfb20cd4b9f76a6e3e2b5dee",
-    "lv-studio_bg.wasm": "50da2639fde37d8332f0752aab6cd24f2b2f03333d9a5f6385102beacf46872c"
+    "lv-studio_bg.wasm": "50da2639fde37d8332f0752aab6cd24f2b2f03333d9a5f6385102beacf46872c",
+    "catalog.json": "0cf4ef3294ec6928ce7a9438f5ffea07d1b07175f2deacff523311795a39866f"
   }
 }

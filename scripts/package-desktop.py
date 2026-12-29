@@ -37,6 +37,7 @@ def main():
     resources = {'bundle': {'resources': {
         '../.toolchain/release-runtime/': 'arduino/',
         '../.toolchain/legal/': 'legal/',
+        '../dist/mcp/': 'mcp/',
         '../.toolchain/display-libraries/': 'display-libraries/'
     }}}
     args = ['node', 'node_modules/@tauri-apps/cli/tauri.js', 'build', '--bundles', bundle,

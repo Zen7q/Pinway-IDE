@@ -1,3 +1,4 @@
+import {checkBase,version} from '../automation-version.mjs';
 import {ledStarter} from './starter.mjs';
 import {boardPlacementAngle,boardPreviewGeometry} from './board-presentation.mjs';
 import {circuitSvg,circuitPng} from './export-image';
@@ -46,6 +47,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   document.querySelector('.statusbar').before(root);
   const $=id=>root.querySelector('#'+id)||controls.querySelector('#'+id), viewport=root.querySelector('.design-viewport'), scene=$('design-scene');
   let circuit=fresh(), defs=[], photoBoards=[], nets=[], owner=null, selection='', mode='breadboard', tool='select', enabled=false, ready=false,busy=false;
+  let savedCircuit=JSON.stringify(circuit);
   let history=[],future=[],clipboard=null,pending=null,drag=null,space=false,hover=new Set(),revision=0,draftTimer,analysisTimer;
   let favoriteKinds=new Set(),favoritesOnly=false,favoritesBusy=false;
   let draftQueue=Promise.resolve(),catalogTrail=[],studio='build',pcbMode='schematic';
@@ -98,7 +100,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   async function flush(){
     clearTimeout(draftTimer);if(!ready||!owner)return draftQueue;
     const value=clone(circuit),root=owner.root;
-    draftQueue=draftQueue.catch(()=>{}).then(()=>run('projectSave',{root,circuit:value}));
+    draftQueue=draftQueue.catch(()=>{}).then(async()=>{await run('projectSave',{root,circuit:value});if(owner?.root===root)savedCircuit=JSON.stringify(value);});
     return draftQueue;
   }
   async function analyze(){const stamp=revision,result=await run('inspect',{circuit:clone(circuit)});if(stamp!==revision)return;nets=result.nets;if(selection&&!partById(selection))inspector();draw();}
@@ -395,6 +397,18 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
   new ResizeObserver(()=>cameraRenderer.request()).observe(viewport);
   const loading=(async()=>{defs=await run('library');photoBoards=await run('photoLibrary')||[];favoriteKinds=new Set(await run('favorites'));catalog();render();})();attempt(loading);
   return {
+    async automation(op,args={}){
+      await loading;if(!ready||busy||!owner)throw Error('Build is busy or no project is open.');
+      if(op==='catalog'){const matches=[...defs.filter(catalogVisible),...photoBoards.map(photoDefinition)].filter(d=>(d.kind+' '+d.title+' '+d.group).toLowerCase().includes(String(args.query||'').toLowerCase())),offset=Math.max(0,Math.floor(args.offset||0)),limit=Math.max(1,Math.min(50,Math.floor(args.limit||50)));return {total:matches.length,offset,items:matches.slice(offset,offset+limit)};}
+      if(op==='get')return {document:clone(circuit),base:await version(circuit)};
+      if(op!=='replace')throw Error('Unknown Build operation.');
+      const root=owner.root,stamp=revision;await checkBase(circuit,args.base);
+      await run('inspect',{circuit:args.document});
+      if(owner?.root!==root||revision!==stamp)throw Error('Build changed. Read again before replacing.');
+      const previous=snapshot();circuit={...fresh(),...clone(args.document)};selection='';commit(previous);await analyze();
+      return {document:clone(circuit),base:await version(circuit)};
+    },
+    get dirty(){return !!owner&&snapshot()!==savedCircuit;},
     showMessage:notice,
     get active(){return enabled;},
     async setProject(project){
@@ -403,7 +417,7 @@ export function mountDesigner({call,onVisibility,settings,projectActions}) {
       circuit=fresh();nets=[];history=[];future=[];selection='';pending=null;hover.clear();revision++;
       root.hidden=!enabled||!owner;stateBar();
       try{
-        if(owner){const loaded=await run('projectLoad',{root:owner.root});if(loaded)circuit={...loaded,customBoards:loaded.customBoards||[]};ready=true;await analyze();notice('Проєкт готовий.');}
+        if(owner){const loaded=await run('projectLoad',{root:owner.root});if(loaded)circuit={...loaded,customBoards:loaded.customBoards||[]};savedCircuit=snapshot();ready=true;await analyze();notice('Проєкт готовий.');}
         catalog();render();if(enabled&&owner)fit();
       }finally{busy=false;stateBar();}
     },

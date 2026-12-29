@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {build} from 'esbuild';
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
+test('bundled stdio server interoperates with official MCP client and forwards scoped calls',async(t)=>{
+ const directory=await mkdtemp(join(tmpdir(),'pinway-mcp-test-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+ const bundle=join(directory,'server.cjs');await build({entryPoints:['scripts/mcp/server.mjs'],bundle:true,platform:'node',format:'cjs',target:'node22',outfile:bundle});
+ const received=[],server=createServer(async(req,res)=>{assert.equal(req.headers.authorization,'Bearer test-secret');assert.equal(req.url,'/tools');let body='';for await(const chunk of req)body+=chunk;const data=JSON.parse(body);received.push(data);res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data.arguments.root==='/wrong'?{error:'Active project changed.'}:{result:{project:{root:'/demo'}}}));});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const connection=join(directory,'connection.json');await writeFile(connection,JSON.stringify({endpoint:`http://127.0.0.1:${server.address().port}/tools`,token:'test-secret'}));
+ const client=new Client({name:'pinway-test',version:'1'}),transport=new StdioClientTransport({command:process.execPath,args:[bundle],env:{PINWAY_MCP_CONNECTION:connection}});t.after(()=>client.close());await client.connect(transport);
+ const {tools}=await client.listTools();assert.equal(tools.length,6);assert.ok(tools.find(t=>t.name==='pinway_display').inputSchema.properties.document);
+ const result=await client.callTool({name:'pinway_project',arguments:{action:'state'}});assert.equal(JSON.parse(result.content[0].text).project.root,'/demo');assert.equal(received[0].name,'pinway_project');
+ const conflict=await client.callTool({name:'pinway_build',arguments:{action:'replace',root:'/wrong',document:{}}});assert.equal(conflict.isError,true);assert.match(conflict.content[0].text,/changed/);
+ const unknown=await client.callTool({name:'shell',arguments:{}});assert.equal(unknown.isError,true);assert.equal(received.length,2);
+});

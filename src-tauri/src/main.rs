@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod mcp;
 mod arduino;
 mod library_import;
 mod designer;
@@ -310,7 +311,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
     let cli = &host.arduino;
     let _guard = if matches!(
         action,
-        "projectExport" | "projectArchiveSave" | "projectArchiveDiscard" | "openPending" | "create"
+        "agentOpen" | "agentExport" | "agentTrash" | "projectExport" | "projectArchiveSave" | "projectArchiveDiscard" | "openPending" | "create"
             | "select"
             | "close"
             | "reopen"
@@ -418,9 +419,28 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
                 Some("load")=>display_lvgl::load(&project.root),
                 Some("save")=>{display_lvgl::save(&project.root,&p["document"],&p["base"])?;Ok(Value::Null)},
                 Some("generate")=>display_lvgl::generate(&project.root,&p),
+                Some("document")=>display_lvgl::document(&p),
                 _=>Err("Unknown LVGL operation.".into())
             }
         }
+        "agentTrash" => {
+            let project=host.project()?;
+            let path=projects::removable_entry(&project,Path::new(text(&p["path"])))?;
+            if !path.is_file()||fs::read_to_string(&path).map_err(err)?!=text(&p["base"]) {return Err("File changed on disk or is not a text file.".into());}
+            mcp::trash_file(&path)?;Ok(json!(true))
+        },
+        "mcpStatus" => Ok(app.state::<mcp::Bridge>().status()),
+        "mcpSet" => app.state::<mcp::Bridge>().configure(app, p.as_bool().ok_or("Missing MCP state")?),
+        "mcpReply" => { app.state::<mcp::Bridge>().reply(&p); Ok(Value::Null) },
+        "mcpActive" => Ok(json!(app.state::<mcp::Bridge>().active(text(&p)))),
+        "agentOpen" => host.set_project(app,Some(open_project(Path::new(text(&p)),&host.storage)?)),
+        "agentExport" => {
+            let project=host.project()?;
+            let path=Path::new(text(&p["path"]));
+            if path.exists() {return Err("Export destination already exists. Choose a new .pw path.".into());}
+            project_archive::export_new(&project,path,p["preferences"].clone(),text(&p["workspace"]))?;
+            Ok(json!({"path":path}))
+        },
         "state" => {
             let session = host.session.lock().unwrap();
             let templates: Vec<_> = TEMPLATES
@@ -609,6 +629,7 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
         ),
         "renameEntry" => {
             let current=host.project()?;
+            if let Some(base)=p["base"].as_str(){let path=projects::checked(&current,Path::new(text(&p["path"])),false)?;if fs::read_to_string(path).map_err(err)?!=base{return Err("File changed on disk.".into());}}
             let (updated,path)=projects::rename_entry(&current,Path::new(text(&p["path"])),text(&p["name"]))?;
             if let Err(message)=remember_archive(&host,updated.clone()) { emit(app,"console",json!(format!("\nНе вдалося оновити список проєктів: {message}\n"))); }
             Ok(json!({"path":path,"project":updated}))
@@ -990,6 +1011,7 @@ fn main() {
                 .and_then(|b| serde_json::from_slice(&b).ok())
                 .unwrap_or_default();
             let language=fs::read(storage.join("locale.json")).ok().and_then(|b|serde_json::from_slice::<String>(&b).ok()).filter(|v|valid_language(v)).unwrap_or_else(||"en".into());
+            app.manage(mcp::Bridge::new(storage.clone()));
             app.manage(Host {
                 language:Mutex::new(language),
                 arduino: Arduino::new(runtime, storage.clone()),

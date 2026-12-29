@@ -17,3 +17,6 @@ for (const [name, expected] of Object.entries(lvglSource.sha256)) {
   if (digest !== expected) throw new Error('LV Studio resource checksum mismatch: '+name);
 }
 fs.cpSync(lvgl,path.join(output,'lv-studio'),{recursive:true});
+
+fs.mkdirSync(path.join(root,"dist/mcp"),{recursive:true});
+require("esbuild").buildSync({entryPoints:[path.join(root,"scripts/mcp/server.mjs")],bundle:true,platform:"node",format:"cjs",target:"node22",outfile:path.join(root,"dist/mcp/pinway-mcp.cjs")});

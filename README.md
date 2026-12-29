@@ -71,6 +71,10 @@ Optional illustration generation uses Cloudflare Workers AI and your own account
 
 Design screens with the embedded LVGL visual editor. Save designs, images and fonts in `.pw`; **Generate code** writes LVGL C sources into `src/pinway_lvgl` and opens them in Pinway Code. Firmware needs LVGL 9 and a configured display/touch driver; follow the generated README. The previous Display editor and its layouts are no longer supported.
 
+### AI agents through MCP
+
+Enable **Settings → AI & MCP** to let a local AI agent work with Code, Build, Display and Web, generate source files, compile and save complete `.pw` projects. Requires Node.js 22 or newer. See the [connection guide](docs/MCP.md).
+
 ### One project, your files
 
 Keep working with `.ino` sketches, or export a portable **`.pw`** project with firmware, circuit data, artwork, Display and Web layouts, and board settings. Review project files for credentials before sharing.

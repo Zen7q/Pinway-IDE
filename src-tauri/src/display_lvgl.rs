@@ -204,3 +204,55 @@ mod tests {
         assert!(generate(t.path(), &p).is_err());
     }
 }
+
+/// Read/replace the JSON inside a live editor snapshot, retaining embedded assets.
+/// No archive entries are ever extracted to the host filesystem.
+pub fn document(input:&Value)->Result<Value>{
+ use std::io::{Cursor,Read,Write};
+ let encoded=input["data"].as_str().ok_or("Missing Display snapshot")?;
+ if encoded.len()>LIMIT*4/3+4{return Err("Display snapshot exceeds 24 MB".into());}
+ let bytes=STANDARD.decode(encoded).map_err(err)?;
+ let mut entries=Vec::new();
+ if bytes.starts_with(b"PK\x03\x04"){
+  let mut archive=zip::ZipArchive::new(Cursor::new(&bytes)).map_err(err)?;
+  if archive.len()>1024{return Err("Too many Display assets".into());}
+  let mut total=0;let mut names=HashSet::new();
+  for i in 0..archive.len(){let mut entry=archive.by_index(i).map_err(err)?;
+   if entry.is_dir(){continue;}
+   let name=entry.name().to_string();
+   if entry.enclosed_name().is_none()||name.contains('\\')||!names.insert(name.clone())||entry.size()>LIMIT as u64{return Err("Unsafe Display asset".into());}
+   let mut data=Vec::new();entry.by_ref().take((LIMIT+1)as u64).read_to_end(&mut data).map_err(err)?;total+=data.len();if total>LIMIT{return Err("Display assets exceed 24 MB".into());}entries.push((name,data));
+  }
+ }else{entries.push(("display.lvstudio".to_owned(),bytes));}
+ let projects:Vec<usize>=entries.iter().enumerate().filter(|(_,e)|!e.0.contains('/')&&e.0.ends_with(".lvstudio")).map(|(i,_)|i).collect();
+ if projects.len()!=1{return Err("Expected one LV Studio project".into());}
+ let index=projects[0];let original:Value=serde_json::from_slice(&entries[index].1).map_err(err)?;
+ let Some(next)=input.get("document")else{return Ok(original)};
+ if !next.is_object()||!next["screens"].is_array()||!next["name"].is_string(){return Err("Invalid LV Studio document".into());}
+ entries[index].1=serde_json::to_vec(next).map_err(err)?;
+ let result=if entries.len()==1{entries.remove(0).1}else{
+  let mut writer=zip::ZipWriter::new(Cursor::new(Vec::new()));
+  for(name,data)in entries{writer.start_file(name,zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)).map_err(err)?;writer.write_all(&data).map_err(err)?;}
+  writer.finish().map_err(err)?.into_inner()
+ };
+ if result.len()>LIMIT{return Err("Display document exceeds 24 MB".into());}
+ Ok(json!({"data":STANDARD.encode(result)}))
+}
+
+#[cfg(test)]
+mod automation_tests{
+ use super::*;
+ #[test]fn live_document_roundtrip_and_invalid_payload(){
+  let original=json!({"format":1,"name":"Panel","screens":[]});let data=STANDARD.encode(serde_json::to_vec(&original).unwrap());
+  assert_eq!(document(&json!({"data":data})).unwrap(),original);
+  let replacement=json!({"format":1,"name":"New","screens":[{"id":1,"kind":"screen","name":"home"}]});
+  let packed=document(&json!({"data":data,"document":replacement})).unwrap();assert_eq!(document(&packed).unwrap(),replacement);
+  assert!(document(&json!({"data":data,"document":{}})).is_err());
+ }
+ #[test]fn replacement_keeps_embedded_assets_and_rejects_zip_aliases(){
+  use std::io::{Cursor,Write};let mut zip=zip::ZipWriter::new(Cursor::new(Vec::new()));
+  for(name,data)in [("panel.lvstudio",b"{\"name\":\"Panel\",\"screens\":[]}".as_slice()),("assets/pixel.bin",b"image")]{zip.start_file(name,zip::write::SimpleFileOptions::default()).unwrap();zip.write_all(data).unwrap();}
+  let data=STANDARD.encode(zip.finish().unwrap().into_inner());let next=json!({"name":"Changed","screens":[]});let result=document(&json!({"data":data,"document":next})).unwrap();
+  let decoded=STANDARD.decode(result["data"].as_str().unwrap()).unwrap();let mut zip=zip::ZipArchive::new(Cursor::new(decoded)).unwrap();let mut asset=String::new();use std::io::Read;zip.by_name("assets/pixel.bin").unwrap().read_to_string(&mut asset).unwrap();assert_eq!(asset,"image");assert_eq!(document(&result).unwrap(),next);
+ }
+}

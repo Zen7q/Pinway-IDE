@@ -1,0 +1,271 @@
+[
+  {
+    "name": "pinway_guide",
+    "description": "Read editing instructions and document formats. Start here before creating layouts.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pinway_project",
+    "description": "Inspect, create/open a project, choose board, save all workspaces, export a new .pw copy or compile. create/open refuse to discard unsaved work. All non-state actions except create/open require root from state. compile starts a background job; poll state.compile for its result. It never uploads.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "state",
+            "create",
+            "open",
+            "boards",
+            "board",
+            "save",
+            "export",
+            "compile",
+            "workspace"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "board": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string",
+          "enum": [
+            "code",
+            "build",
+            "display",
+            "web"
+          ]
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pinway_files",
+    "description": "List or read live Code files. write stages an entire file in Code; provide base from read (null for a NEW file). save project to persist. rename/trash require base and preserve dirty buffers. Paths are relative to active root; folders are created as needed for write.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "read",
+            "write",
+            "rename",
+            "trash"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "root"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pinway_build",
+    "description": "Edit the circuit visible in Build. catalog returns board/component kinds and pins; get returns JSON and base token. replace validates references and creates one undo entry. catalog is paginated (50 default); query matches kind/title/group.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "catalog",
+            "get",
+            "replace"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        },
+        "document": {
+          "type": "object"
+        },
+        "query": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "action",
+        "root"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pinway_display",
+    "description": "Edit the live LV Studio/LVGL design JSON. get returns model and base. replace preserves embedded assets and validates with LV Studio. generate writes guarded C files to Pinway Code, not a hardware driver. catalog exposes the pinned editor widget properties, style fields, enums and actions; use query to narrow results.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get",
+            "replace",
+            "generate",
+            "catalog"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        },
+        "document": {
+          "type": "object"
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "widgets",
+            "styles",
+            "enums",
+            "actions",
+            "fonts",
+            "symbols"
+          ]
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "root"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "pinway_web",
+    "description": "Edit the live Web layout. templates returns complete default blocks for every supported kind. replace is undoable. generate integrates firmware into Code, returning a review token and diffs for manual files. Inspect each diff, then repeat generate with reviewToken and confirmedFiles for the files you accept. Changed inputs invalidate review.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get",
+            "templates",
+            "replace",
+            "generate"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        },
+        "document": {
+          "type": "object"
+        },
+        "reviewToken": {
+          "type": "string"
+        },
+        "confirmedFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "root"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  }
+]

@@ -1,3 +1,5 @@
+import lvglCatalog from '../../assets/lv-studio/catalog.json' with {type:'json'};
+import {checkBase,version} from '../automation-version.mjs';
 import {readDisplayPreferences,saveDisplayPreferences} from './preferences.mjs';
 // LV Studio owns editing/rendering; Pinway owns project persistence and generated files.
 import {bindSidebarResize,sidebarWidth} from '../workspace-panels.js';
@@ -70,6 +72,28 @@ export function mountLvglDisplay(options) {
   try{await onSave();if(owner!==project)throw Error('Active project changed.');const output=request('generate');const result=await call('displayLvgl',{op:'generate',root:owner.root,...output});if(owner!==project)throw Error('Active project changed.');if(!result.ok)throw Error('Generation stopped to preserve your edits: '+result.conflicts.join(', '));showMessage(output.warnings?.length?output.warnings.join('\n'):'LVGL code generated in src/pinway_lvgl.');onChange();await options.onLvglGenerated?.(result);}finally{generating=false;state();}
  }
  return {get active(){return active;},get engine(){return 'lvgl';},get dirty(){return changed;},save,
+  async automation(op,args={}){
+   if(op==='catalog'){
+    const section=args.section||'widgets',aliases={styles:'style_properties'},data=lvglCatalog[aliases[section]||section];
+    if(!data)throw Error('Unknown LVGL catalog section.');
+    const query=String(args.query||'').toLowerCase();
+    if(Array.isArray(data)){const matches=data.filter(e=>JSON.stringify(e).toLowerCase().includes(query));return {total:matches.length,items:matches.slice(0,50)};}
+    return Object.fromEntries(Object.entries(data).filter(([key])=>key.toLowerCase().includes(query)));
+   }
+   const owner=project;await ensure();if(!owner||owner!==project)throw Error('Active project changed.');
+   if(op==='generate'){await generate();return {generated:true,directory:'src/pinway_lvgl'};}
+   const snap=request('snapshot'),document=await call('displayLvgl',{op:'document',root:owner.root,data:snap.data});
+   if(owner!==project)throw Error('Active project changed.');
+   if(op==='get')return {document,base:await version(document)};
+   if(op!=='replace')throw Error('Unknown Display operation.');
+   await checkBase(document,args.base);
+   const packed=await call('displayLvgl',{op:'document',root:owner.root,data:snap.data,document:args.document});
+   if(owner!==project||request('state').revision!==snap.revision)throw Error('Display changed. Read again before replacing.');
+   // LV Studio parses and validates before replacing the live project.
+   request('load',packed);seenRevision=request('state').revision;mark();wake();
+   const current=await call('displayLvgl',{op:'document',root:owner.root,data:request('snapshot').data});
+   return {document:current,base:await version(current)};
+  },
   async setProject(value){const ticket=++epoch;ready=false;loading=false;opening=null;frame?.remove();frame=null;project=value;base=null;bundle=null;changed=false;showMessage('');root.querySelector('.lvgl-loading').hidden=false;if(ticket!==epoch)return;if(value){const owner=value,disk=await call('displayLvgl',{op:'load',root:value.root});if(owner!==project)return;base=disk;bundle=disk;}state();visible();},
   activate(value){active=value;visible();},
   async openSettings(action){await ensure();request('command',{action});},
