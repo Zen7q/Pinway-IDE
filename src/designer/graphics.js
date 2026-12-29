@@ -1,7 +1,7 @@
 import importedArtwork,{boardCredits as importedCredits} from './board-artwork';
 import espArtwork,{espCredits} from './esp-artwork';
-const boardArtwork={...importedArtwork,...espArtwork};
-export const boardCredits={...importedCredits,...espCredits};
+const boardArtwork={...importedArtwork,...espArtwork,uno:importedArtwork['board-8a07a2fb8fc0'],esp32:espArtwork['board-esp32-devkit-v1']};
+export const boardCredits={...importedCredits,...espCredits,uno:importedCredits['board-8a07a2fb8fc0'],esp32:espCredits['board-esp32-devkit-v1']};
 // Visuals are independent of the electrical model supplied by the Rust host.
 export const artworkSource = kind => boardArtwork[kind];
 export const xml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,12 +39,6 @@ export function artwork(def,part,view) {
       for(let n=0;n<30;n++)body+=label(20+n*10,24,n+1,'#79887b',5);
       for(let n=0;n<10;n++)body+=label(8,32+n*10+(n>=5?20:0),'abcdefghij'[n],'#79887b',6);
       break;
-    case 'uno':
-      body=box(0,0,w,h,'#287d87',8,'#6aa3a4')+box(-8,32,38,46,'#bcc4c6',3,'#58636b')+box(-8,40,12,29,'#727d81')+box(2,113,25,37,'#252d30',3)+box(54,63,125,30,'#1c292d',2)+box(15,1,143,18,'#202f31')+box(15,h-19,107,18,'#202f31');
-      for(let n=0;n<15;n++)body+=box(57+n*8,57,3,6,'#9eacae');
-      body+=label(136,125,'ARDUINO','#dceee8',20)+label(136,141,'UNO','#dceee8',10)+tag('circle',{cx:211,cy:150,r:5,fill:'#263d3e',stroke:'#d3b66c','stroke-width':3})+box(191,39,4,3,'#f0db92');break;
-    case 'esp32':
-      body=box(0,0,w,h,'#283231',4,'#687773')+box(22,8,56,96,'#b5beb9',2,'#d6d8d0')+box(22,8,56,28,'#c2a76b')+stroke('M26 13H72V19H26V25H72V31H26','#635437',2)+label(50,72,'ESP32','#4d5753',10)+box(30,186,40,25,'#bac4c2',3)+box(2,10,16,164,'#141c1d')+box(82,10,16,164,'#141c1d');break;
     case 'resistor':
       body=stroke('M0 10H80','#b7b6a6',2.5)+box(18,1,44,18,'#d1bc94',8,'#a49679');
       bands(part.value).forEach((c,i)=>body+=box(25+i*8,2,3,16,c,0));break;

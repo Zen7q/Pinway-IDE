@@ -11,6 +11,7 @@ spec=importlib.util.spec_from_file_location('fritzing_import',ROOT/'scripts/impo
 TLS=ssl.create_default_context(cafile=certifi.where())
 REPOS={
  'seeed':('Seeed-Studio/fritzing_parts','aec4c5d84a93a3ecac34c1e2fb5de92975d1ddcc','CC-BY-SA-4.0'),
+ 'mkjanke':('mkjanke/Fritzing-Parts','6e7f8b1c2a83cf98eb58b2f2921323fd4170c986','GPL-3.0-only'),
  'plum':('AnotherMike-exe/Plum-Fritzing-Parts','ea83043cfed53d668a892bff77a71f40089697c8','MIT'),
  'langhua':('langhua/fritzing-parts-langhua','64f6403198e37004590309bb4e55e73263c60725','CC-BY-SA-3.0'),
  'elma':('elma-iot/ELMA-IoT','f1dc9ab5be9dcb2095e22c31ea6d21a25da5ae83','MIT'),
@@ -32,7 +33,7 @@ def docsvg(part,svg):
 PARTS=[
  dict(id='esp32-devkit-v1',title='ESP32 DevKit V1 — WROOM-32 (30-pin)',repo='wokwi',path='src/esp32-devkit-v1-element.ts'),
  dict(id='esp32-devkitc-v4',title='ESP32-DevKitC V4 — WROOM-32 (38-pin)',repo='elma',path='Docs/svg.breadboard.ESP32 DevKitc V4_ce08f31c35c5981bbe852cf0263a676b_3_breadboard.svg',pins='v4.fzpz'),
- dict(id='esp32-c3-devkitc-02',title='ESP32-C3-DevKitC-02 (30-pin)',repo='plum',path='Esp32C3DevKitC02/part.fzp'),
+ dict(id='esp32-c3-devkitc-02',title='ESP32-C3-DevKitC-02 (30-pin)',repo='mkjanke',path='ESP32-C3-DevkitC/ESP32-C3-DevKitC-02.fzpz'),
  dict(id='esp32-c3-supermini',title='ESP32-C3 SuperMini (16-pin)',repo='elma',path='Docs/svg.breadboard.esp32-c3-super-mini-tht_1_breadboard.svg',pins='c3mini.fzpz'),
  dict(id='esp32-s3-devkitc-1',title='ESP32-S3-DevKitC-1 (44-pin)',repo='langhua',path='fzpz/ESP32-S3-DevKitC-1.fzpz'),
  dict(id='esp32-s3-supermini',title='ESP32-S3 SuperMini (18-pin)',repo='elma',path='web/esp32-s3-supermini-breadboard.svg',pins='s3mini.fzpz'),
@@ -50,9 +51,11 @@ def label(c,item):
    gpios={'C3':[2,3,4,5,6,7,21,20,8,9,10],'S3':[1,2,3,4,5,6,43,44,7,8,9],'C6':[0,1,2,21,22,23,16,17,19,20,18],'C5':[1,0,25,7,23,24,11,12,8,9,10]}
    for chip,g in gpios.items():
     if item['id'].endswith(chip.lower()) and int(m[1])<len(g):return f'D{m[1]}/GPIO{g[int(m[1])]}'
- if item['repo']=='plum':
+ if item['repo'] in ['plum','mkjanke']:
   name=re.sub(r' \(J[13]-\d+\)$','',name)
   if re.fullmatch(r'IO\d+',name):return 'GPIO'+name[2:]
+  if name.isdigit():return 'GPIO'+name
+  if name=='RST':return 'EN'
   if name=='RX':return 'RX/GPIO20'
   if name=='TX':return 'TX/GPIO21'
  if name.isdigit():return 'GPIO'+name
@@ -124,6 +127,7 @@ def main():
  for repo in ['wokwi','plum','elma']:(license_dir/(repo+'-MIT.txt')).write_bytes(fetch(url(repo,'LICENSE')))
  (license_dir/'CC-BY-SA-4.0.txt').write_bytes(fetch('https://raw.githubusercontent.com/spdx/license-list-data/main/text/CC-BY-SA-4.0.txt'))
  (license_dir/'CC-BY-SA-3.0.txt').write_bytes((ROOT/'licenses/fritzing-graphics-LICENSE.txt').read_bytes())
+ (license_dir/'mkjanke-GPL-3.0.txt').write_bytes(fetch(url('mkjanke','LICENSE')))
  entries=[];base.OUT=OUT;base.EXISTING={}
  for item in PARTS:
   part,svg=prepare(item);payload=docsvg(part,svg)
@@ -132,6 +136,17 @@ def main():
   generated=OUT/entry['file'];kind='board-'+item['id'];filename=kind+'.svg';generated.rename(OUT/filename)
   owner,commit,license=REPOS[item['repo']]
   entry.update(kind=kind,title=item['title'],group='ESP boards',file=filename,source=f'https://github.com/{owner}/blob/{commit}/'+urllib.parse.quote(item['path'],safe='/'),license=license)
+  if item['id']=='esp32-c3-devkitc-02':
+   released=next(b for b in json.loads((OUT/'catalog.json').read_text()) if b['kind']==kind)
+   sx,sy=released['width']/entry['width'],released['height']/entry['height']
+   remaining=entry['pins'][:]
+   for pin in released['pins']:
+    name=pin['id'].split(' (')[0]
+    candidates=[n for n in remaining if n['id'].split(' (')[0]==name]
+    match=min(candidates,key=lambda n:(n['x']*sx-pin['x'])**2+(n['y']*sy-pin['y'])**2)
+    pin.update(x=round(match['x']*sx,4),y=round(match['y']*sy,4));remaining.remove(match)
+   entry.update(width=released['width'],height=released['height'],pins=released['pins'])
+   art=E.parse(OUT/filename).getroot();art.set('width',str(entry['width']/100)+'in');art.set('height',str(entry['height']/100)+'in');(OUT/filename).write_bytes(E.tostring(art))
   entries.append(entry);print(entry['title'],len(entry['pins']))
  (OUT/'catalog.json').write_text(json.dumps(entries,indent=2)+'\n')
  lines=['// Imported existing ESP illustrations. See assets/build-esp/README.md.']

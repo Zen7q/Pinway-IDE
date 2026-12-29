@@ -28,7 +28,7 @@ test('sourced ESP boards have illustrations, unique contact names and valid prov
   assert.ok(svg.includes('<svg')||svg.includes('<ns0:svg')||svg.includes('<svg:svg'));
   assert.ok(!/<script|<foreignObject|<image\b/i.test(svg));
   assert.match(def.source,/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{40}\//);
-  assert.ok(['MIT','CC-BY-SA-3.0','CC-BY-SA-4.0'].includes(def.license));
+  assert.ok(['MIT','CC-BY-SA-3.0','CC-BY-SA-4.0','GPL-3.0-only'].includes(def.license));
   for(const p of def.pins)assert.ok(p.x>=0&&p.x<=def.width&&p.y>=0&&p.y<=def.height);
   for(const power of ['GND','3V3','5V']){const pins=def.pins.filter(p=>p.id===power||p.id.startsWith(power+' ('));if(pins.length>1){assert.ok(pins[0].bus);assert.ok(pins.every(p=>p.bus===pins[0].bus));}}
  }

@@ -290,6 +290,29 @@ pub fn library() -> Vec<Definition> {
                 .collect(),
         }
     }));
+    // Old project IDs remain readable, but use the sourced boards and real pads.
+    // Keep the saved contact identifiers so existing wires retain their endpoints.
+    for (legacy, source) in [("uno", "board-8a07a2fb8fc0"),("esp32", "board-esp32-devkit-v1")] {
+        let real = definitions.iter().find(|d| d.kind == source).unwrap().shapes["breadboard"].clone();
+        let old = definitions.iter_mut().find(|d| d.kind == legacy).unwrap().shapes.get_mut("breadboard").unwrap();
+        for terminal in &mut old.terminals {
+            let id = match terminal.id.as_str() {
+                "D0" => "D0/RX".into(), "D1" => "D1/TX".into(),
+                "D3" => "D3 PWM".into(), "D5" => "D5 PWM".into(), "D6" => "D6 PWM".into(),
+                "D9" => "D9 PWM".into(), "D10" => "D10 PWM/SS".into(), "D11" => "D11 PWM/MOSI".into(),
+                "D12" => "D12/MISO".into(), "D13" => "D13/SCK".into(),
+                "A4" => "A4/SDA".into(), "A5" => "A5/SCL".into(),
+                "VP" => "GPIO36".into(), "VN" => "GPIO39".into(),
+                "TX" => "TX0/GPIO1".into(), "RX" => "RX0/GPIO3".into(),
+                "GND2" => "GND (2)".into(), "3V3_2" => "3V3".into(),
+                id if id.starts_with("IO") => format!("GPIO{}", &id[2..]),
+                id => id.to_string(),
+            };
+            let pad = real.terminals.iter().find(|p| p.id == id).expect("legacy contact maps to sourced pad");
+            terminal.x=pad.x; terminal.y=pad.y; terminal.bus=pad.bus.clone();
+        }
+        old.width=real.width; old.height=real.height;
+    }
     definitions
 }
 pub fn position(part: &Part, terminal: &Terminal, mode: &str, shape: &Shape) -> Point {
@@ -702,6 +725,21 @@ mod tests {
         let nets = networks(&c);
         assert!(together(&nets,("new-esp","GND"),("new-esp","GND (2)")));
         assert!(!together(&nets,("new-esp","GPIO23"),("new-esp","GPIO22")));
+    }
+    #[test]
+    fn old_boards_use_sourced_artwork_geometry_without_renaming_saved_contacts() {
+        let defs=library();
+        let uno=&defs.iter().find(|d|d.kind=="uno").unwrap().shapes["breadboard"];
+        let real=&defs.iter().find(|d|d.kind=="board-8a07a2fb8fc0").unwrap().shapes["breadboard"];
+        assert_eq!(uno.width,real.width);assert_eq!(uno.height,real.height);
+        for (old,new) in [("D0","D0/RX"),("D13","D13/SCK"),("A4","A4/SDA"),("VIN","VIN")] {
+            let a=uno.terminals.iter().find(|p|p.id==old).unwrap();let b=real.terminals.iter().find(|p|p.id==new).unwrap();
+            assert_eq!((a.x,a.y),(b.x,b.y));
+        }
+        let esp=&defs.iter().find(|d|d.kind=="esp32").unwrap().shapes["breadboard"];
+        assert!(esp.terminals.iter().any(|p|p.id=="IO23"));
+        let a=esp.terminals.iter().find(|p|p.id=="3V3").unwrap();let b=esp.terminals.iter().find(|p|p.id=="3V3_2").unwrap();
+        assert_eq!((a.x,a.y),(b.x,b.y));
     }
     #[test]
     fn definition_contacts_are_unique_and_button_is_not_shorted() {
