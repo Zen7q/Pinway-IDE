@@ -4,7 +4,7 @@ import {Server} from '@modelcontextprotocol/sdk/server/index.js';
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
 import {ListToolsRequestSchema,CallToolRequestSchema} from '@modelcontextprotocol/sdk/types.js';
 import tools from '../../src/mcp-tools.json' with {type:'json'};
-const server=new Server({name:'Pinway IDE',version:'0.5.0'},{capabilities:{tools:{}},instructions:'Control the open Pinway app. Start with pinway_project state and pinway_guide. Read documents before changing them; pass their base token to replace. Save the whole project after edits. Code generation does not flash a board. Pinway must be running with AI & MCP enabled.'});
+const server=new Server({name:'Pinway IDE',version:'0.5.1'},{capabilities:{tools:{}},instructions:'Control the open Pinway app. Start with pinway_project state and pinway_guide. Read documents before changing them; pass their base token to replace. Save the whole project after edits. Code generation does not flash a board. Pinway must be running with AI & MCP enabled.'});
 server.setRequestHandler(ListToolsRequestSchema,async()=>({tools}));
 server.setRequestHandler(CallToolRequestSchema,async(request,extra)=>{
  try{

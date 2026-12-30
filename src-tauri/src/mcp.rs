@@ -75,6 +75,20 @@ impl Bridge {
             let _ = tx.send(result);
         }
     }
+    fn persist_connection(&self, endpoint: &str, token: &str) -> Result<()> {
+        let connection = self.storage.join("mcp-connection.json");
+        // Create privately before atomic replacement (umask is not sufficient).
+        let mut private = tempfile::NamedTempFile::new_in(&self.storage).map_err(err)?;
+        use std::io::Write;
+        private
+            .write_all(
+                &serde_json::to_vec(&json!({"endpoint":endpoint,"token":token})).map_err(err)?,
+            )
+            .map_err(err)?;
+        private.persist(&connection).map_err(err)?;
+        atomic_write(&self.storage.join("mcp-enabled"), b"1", false)?;
+        Ok(())
+    }
     pub fn configure(&self, app: &AppHandle, enabled: bool) -> Result<Value> {
         if !enabled {
             self.stop()?;
@@ -87,18 +101,7 @@ impl Bridge {
             let mut bytes = [0u8; 32];
             getrandom::fill(&mut bytes).map_err(err)?;
             let token = bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
-            let connection = self.storage.join("mcp-connection.json");
-            // Create privately before atomic replacement (umask is not sufficient).
-            let mut private = tempfile::NamedTempFile::new_in(&self.storage).map_err(err)?;
-            use std::io::Write;
-            private
-                .write_all(
-                    &serde_json::to_vec(&json!({"endpoint":endpoint,"token":token}))
-                        .map_err(err)?,
-                )
-                .map_err(err)?;
-            private.persist(&connection).map_err(err)?;
-            atomic_write(&self.storage.join("mcp-enabled"), b"1", true)?;
+            self.persist_connection(&endpoint, &token)?;
             let stop = Arc::new(AtomicBool::new(false));
             let flag = stop.clone();
             let handle = app.clone();
@@ -208,6 +211,43 @@ impl Bridge {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn first_enable_creates_private_connection_and_can_be_enabled_again() {
+        let temp = tempfile::tempdir().unwrap();
+        let bridge = Bridge::new(temp.path().to_owned());
+        assert!(!temp.path().join("mcp-enabled").exists());
+        bridge
+            .persist_connection("http://127.0.0.1:1234/tools", "first-test-token")
+            .unwrap();
+        assert_eq!(
+            std::fs::read(temp.path().join("mcp-enabled")).unwrap(),
+            b"1"
+        );
+        assert_eq!(bridge.status()["configured"], true);
+        let path = temp.path().join("mcp-connection.json");
+        let first: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(first["token"], "first-test-token");
+        bridge
+            .persist_connection("http://127.0.0.1:5678/tools", "second-test-token")
+            .unwrap();
+        let second: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(second["endpoint"], "http://127.0.0.1:5678/tools");
+        assert_eq!(second["token"], "second-test-token");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+        bridge.stop().unwrap();
+        assert!(!temp.path().join("mcp-enabled").exists());
+        bridge
+            .persist_connection("http://127.0.0.1:1234/tools", "third-test-token")
+            .unwrap();
+        assert_eq!(bridge.status()["configured"], true);
+    }
     #[test]
     fn disabling_disconnects_pending_clients_and_removes_credentials() {
         let temp = tempfile::tempdir().unwrap();
