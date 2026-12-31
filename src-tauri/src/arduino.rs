@@ -75,6 +75,16 @@ pub fn supported(id: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
 }
 
+pub fn same_serial_device(a: &Value, b: &Value) -> bool {
+    if text(&a["address"]).is_empty() || a["address"] != b["address"] { return false; }
+    let left: Vec<_> = text(&a["key"]).split('|').collect();
+    let right: Vec<_> = text(&b["key"]).split('|').collect();
+    if left.len() != 4 || right.len() != 4 { return false; }
+    let normalize = |s: &str| s.to_ascii_lowercase().trim_start_matches("0x").to_string();
+    [1, 2].iter().all(|&i| normalize(left[i]) == normalize(right[i]))
+        && (left[3].is_empty() || right[3].is_empty() || left[3] == right[3])
+}
+
 fn usb_profile<'a>(vid: &str, matches: &'a [Value]) -> Option<&'a Value> {
     let vid = vid.to_ascii_lowercase();
     // These USB interfaces identify the bridge or chip family, regardless of the catalog match.
@@ -494,6 +504,35 @@ pub fn watch_monitor(app: AppHandle, monitor: Arc<Monitor>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn usb_identity_allows_serial_metadata_enrichment_but_not_a_known_different_device() {
+        let device = |serial: &str, vid: &str, pid: &str, address: &str| json!({
+            "address":address,"key":format!("{address}|{vid}|{pid}|{serial}")
+        });
+        let known = device("ABC", "0x1A86", "0x55D3", "port1");
+        assert!(same_serial_device(&known, &device("", "1a86", "55d3", "port1")));
+        assert!(same_serial_device(&device("", "1a86", "55d3", "port1"), &known));
+        for other in [device("OTHER", "1a86", "55d3", "port1"), device("ABC", "303a", "55d3", "port1"), device("ABC", "1a86", "0001", "port1"), device("ABC", "1a86", "55d3", "port2")] {
+            assert!(!same_serial_device(&known, &other));
+        }
+        assert!(!same_serial_device(&json!({"address":"p"}), &json!({"address":"p"})));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn monitor_writes_complete_commands_to_the_child_input_pipe() {
+        let mut child = spawn_background(Command::new("/bin/cat")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())).unwrap();
+        let input = child.inner().stdin.take().unwrap();
+        let mut output = child.inner().stdout.take().unwrap();
+        let monitor = Monitor {port:"test-only".into(),child:Mutex::new(child),input:Mutex::new(input)};
+        monitor.write("hello\r\n").unwrap();
+        let mut received = [0; 7];
+        output.read_exact(&mut received).unwrap();
+        monitor.stop();
+        assert_eq!(&received, b"hello\r\n");
+    }
 
     #[cfg(windows)]
     #[test]

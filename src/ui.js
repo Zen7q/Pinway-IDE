@@ -1,4 +1,5 @@
 import {mcpClientConfig} from './mcp-client-config.mjs';
+import {sameSerialDevice,serialControls} from './serial-session.mjs';
 import {createAutomation,version as automationVersion} from './automation.mjs';
 import {checkBase} from './automation-version.mjs';
 import {readDisplayPreferences,saveDisplayPreferences} from './display/preferences.mjs';
@@ -121,6 +122,8 @@ systemTheme.addEventListener('change', () => applyPreferences());
 const completionMode = new Compartment();
 let project, recent = [], profiles = [], catalogState = '', board, options = {}, devicePort = '', devices = [], portMissing = false, chip = '';
 let editor, activeFile, selectedFolder, report = [], buildSnapshots = new Map(), monitorPort = '';
+let serialCloseRevision = 0;
+let portScanRevision = 0;
 let task = '', tab = 'console', changing = false, parent = '', pendingConsole = '', paint = 0;
 let panelCollapsed = localStorage.getItem('pinway.panelCollapsed') === 'true';
 const serialLines = [];
@@ -1092,17 +1095,19 @@ function renderPorts() {
   $('device-status').classList.toggle('connected', !!devicePort);
   $('port-label').textContent = devicePort ? basename(devicePort) + (chip ? ' · ' + chip : '') : portMissing ? 'Порт від’єднано' : 'Порт не вибрано';
   $('device-status').title = devicePort;
-  $('serial-toggle').disabled = !!task || (!devicePort && !monitorPort);
+  const controls = serialControls(task, devicePort, monitorPort);
+  $('serial-toggle').disabled = !controls.toggle;
   $('serial-toggle').textContent = monitorPort ? 'Закрити порт' : 'Відкрити порт';
   $('plot-monitor').disabled = $('serial-toggle').disabled;
   $('plot-monitor').textContent = $('serial-toggle').textContent;
   $('baud').disabled = !!monitorPort;
-  $('serial-command').disabled = $('serial-send-button').disabled = !monitorPort || !!task;
+  $('serial-command').disabled = $('serial-send-button').disabled = !controls.send;
   if (!$('board-menu').hidden) renderBoardPort();
   if (!$('tools-menu').hidden) renderTools();
 }
 function setTask(value) {
   task = value;
+  portScanRevision++;
   $('verify').disabled = $('upload').disabled = $('home').disabled = !!value;
   renderPorts();libraryControls();
 }
@@ -1123,7 +1128,7 @@ async function detect(device) {
   status('Визначення чипа: ' + basename(device.address) + '…');
   try {
     const found = await call('probe', device.address);
-    if (devicePort !== device.address || !devices.some(d => d.key === device.key)) return;
+    if (devicePort !== device.address || !devices.some(d => sameSerialDevice(d, device))) return;
     chip = found.chip || '';
     if (found.needsPack) { status('Для визначення ESP встановіть пакет ESP32 у налаштуваннях.'); return; }
     if (manualBoard) return;
@@ -1136,16 +1141,18 @@ async function detect(device) {
   } catch (e) { error(e, true); }
   finally { setTask(''); }
 }
-async function poll() {
-  if (task === 'pack' || document.hidden) { setTimeout(poll, 5000); return; }
+async function refreshPorts() {
   try {
+    const revision = ++portScanRevision;
     const found = await call('ports');
+    // Ignore a scan that started before compilation/reset or an ESP probe.
+    if (revision !== portScanRevision || ['build', 'probe', 'pack'].includes(task)) return false;
     const fingerprint = JSON.stringify(found);
     if (fingerprint !== lastPorts) {
       lastPorts = fingerprint;
-      const previous = new Map(devices.map(d => [d.address, d.key]));
+      const previous = new Map(devices.map(d => [d.address, d]));
       devices = found;
-      const sameDevice = address => devices.some(dev => dev.address === address && dev.key === previous.get(address));
+      const sameDevice = address => devices.some(dev => sameSerialDevice(dev, previous.get(address)));
       for (const address of seen) if (!sameDevice(address)) seen.delete(address);
       if (devicePort && !sameDevice(devicePort)) {
         const old = devicePort;
@@ -1162,10 +1169,16 @@ async function poll() {
       const candidates = devices.filter(d => d.usb);
       if (candidates.length === 1 && !seen.has(candidates[0].address)) void detect(candidates[0]);
     }
+    return true;
   } catch (e) {
     if (!task && lastPorts !== 'error') status(e.message, 'error');
     lastPorts = 'error';
-  } finally { setTimeout(poll, project ? 2500 : 10000); }
+  }
+}
+async function poll() {
+  if (['build', 'probe', 'pack'].includes(task) || document.hidden) { setTimeout(poll, 2500); return; }
+  try { await refreshPorts(); }
+  finally { setTimeout(poll, project ? 2500 : 10000); }
 }
 async function build(upload) {
   if (task || changing || !project) return;
@@ -1173,8 +1186,10 @@ async function build(upload) {
   if (!board) { if ($('board-menu').hidden) toggleMenu('board'); return error(Error('Виберіть профіль плати у шапці.'), true); }
   if (upload && !devicePort) { if ($('tools-menu').hidden) toggleMenu('tools'); return error(Error('Виберіть підключений порт у Tools.'), true); }
   if (board.id.startsWith('esp32:') && !installation.has('esp32')) { await installation.offer('esp32'); return; }
-  try {const webLayout=await call('web',{op:'load',root:project.root});if(web.dirty||webLayout){await loadWorkspace('web');if(!await web.beforeBuild())return;}}catch(e){error(e,true);return;}
   const selection = { upload, board: board.id, options: { ...options }, port: devicePort };
+  const owner = project, selectedDevice = devices.find(d => d.address === devicePort);
+  const resumeSerial = upload && monitorPort === devicePort;
+  const closeRevision = serialCloseRevision, baud = Number($('baud').value);
   closeMenus();
   setTask('build');
   status(upload ? 'Підготовка до завантаження…' : 'Компіляція…');
@@ -1183,6 +1198,8 @@ async function build(upload) {
   renderProblems();
   showDiagnostics();
   try {
+    const webLayout=await call('web',{op:'load',root:project.root});
+    if(web.dirty||webLayout){await loadWorkspace('web');if(!await web.beforeBuild())return;}
     selection.display = installation.has('display') ? await display.prepareBuild() : null;
     await save(true);
     buildSnapshots = new Map([...files].map(([k, v]) => [k, v.saved]));
@@ -1201,12 +1218,22 @@ async function build(upload) {
     append('console', '\n' + result.message + '\n');
     status(result.message, result.ok ? 'success' : 'error');
   } catch (e) { error(e, true); }
-  finally { setTask(''); }
+  finally {
+    setTask('');
+    const portsReady = await refreshPorts();
+    // Compilation leaves the monitor usable. Upload owns the port briefly;
+    // reopen it only for the same device, unless the user closed it themselves.
+    if (portsReady && resumeSerial && project === owner && serialCloseRevision === closeRevision && !monitorPort
+      && !task && devices.some(d => sameSerialDevice(d, selectedDevice))) {
+      try { await call('serialOpen', {port: selection.port, baud}); }
+      catch (e) { append('serial', e.message + '\n'); }
+    }
+  }
 }
 async function toggleSerial() {
-  if (task) return;
+  if (!serialControls(task, devicePort, monitorPort).toggle) return;
   try {
-    if (monitorPort) await call('serialClose');
+    if (monitorPort) { serialCloseRevision++; await call('serialClose'); }
     else {
       const port = devicePort;
       if (!port) return;
@@ -1918,7 +1945,7 @@ $('serial-filter').oninput = renderSerial;
 $('serial-timestamps').onchange = renderSerial;
 $('serial-send').onsubmit = async event => {
   event.preventDefault();
-  if (!monitorPort || task) return;
+  if (!serialControls(task, devicePort, monitorPort).send) return;
   const input = $('serial-command');
   const command = input.value;
   if (!command) return;

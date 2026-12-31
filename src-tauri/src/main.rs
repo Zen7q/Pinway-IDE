@@ -153,23 +153,10 @@ impl Host {
         value(&session.project)
     }
 
-    fn ports(&self, app: &AppHandle) -> Result<Vec<Value>> {
-        let ports = self.arduino.ports()?;
-        let missing = self
-            .monitor
-            .lock()
-            .unwrap()
-            .as_ref()
-            .is_some_and(|monitor| {
-                !ports
-                    .iter()
-                    .any(|port| text(&port["address"]) == monitor.port)
-            });
-        if missing {
-            emit(app, "serial", json!("\nПристрій від’єднано.\n"));
-            self.stop_monitor(app);
-        }
-        Ok(ports)
+    fn ports(&self, _app: &AppHandle) -> Result<Vec<Value>> {
+        // Discovery can briefly omit an open USB CDC port. The monitor process
+        // owns its connection; watch_monitor reports its actual exit/read error.
+        self.arduino.ports()
     }
 
     fn port(&self, app: &AppHandle, address: &str) -> Result<Value> {
@@ -270,7 +257,7 @@ fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
     if !host
         .ports(app)?
         .iter()
-        .any(|item| item["key"] == device["key"])
+        .any(|item| arduino::same_serial_device(item, &device))
     {
         return Ok(finish(
             false,
@@ -292,7 +279,7 @@ fn build(host: &Host, app: &AppHandle, payload: &Value) -> Result<Value> {
         Ok(finish(true, "Прошивку завантажено."))
     } else if !host
         .ports(app)
-        .is_ok_and(|ports| ports.iter().any(|item| item["key"] == device["key"]))
+        .is_ok_and(|ports| ports.iter().any(|item| arduino::same_serial_device(item, &device)))
     {
         Ok(finish(
             false,
