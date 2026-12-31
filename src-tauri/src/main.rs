@@ -365,11 +365,17 @@ fn dispatch(app: &AppHandle, window: &WebviewWindow, action: &str, p: Value) -> 
             }
             packs::state(&host.storage, cli)
         },
-        "updateCheck" => releases::latest(),
+        "updateCheck" => if p["startup"] == true {releases::startup_latest()} else {releases::latest()},
         "updateInstall" => {
             let installer = releases::installer(&host.storage, |received, total| emit(app, "updateProgress",
                 json!({"received":received,"total":total})))?;
-            app_update::launch(&installer,&host.storage)?;
+            app_update::remember_open(&host.storage,host.pending_open.lock().unwrap().as_deref())?;
+            app_update::remember_attempt(&host.storage,&installer)?;
+            if let Err(error)=app_update::launch(&installer,&host.storage) {
+                let _=app_update::take_open(&host.storage);
+                app_update::clear_attempt(&host.storage);
+                return Err(error);
+            }
             app.exit(0);
             Ok(Value::Null)
         },
@@ -999,6 +1005,7 @@ fn main() {
                 .unwrap_or_default();
             let language=fs::read(storage.join("locale.json")).ok().and_then(|b|serde_json::from_slice::<String>(&b).ok()).filter(|v|valid_language(v)).unwrap_or_else(||"en".into());
             app.manage(mcp::Bridge::new(storage.clone()));
+            let resumed_open = app_update::take_open(&storage);
             app.manage(Host {
                 language:Mutex::new(language),
                 arduino: Arduino::new(runtime, storage.clone()),
@@ -1010,7 +1017,7 @@ fn main() {
                 }),
                 operation: Mutex::new(()),
                 monitor: Mutex::new(None),
-                pending_open: Mutex::new(std::env::args_os().skip(1).map(PathBuf::from).find(|p|project_archive::supports(p)||p.extension().is_some_and(|s|s.eq_ignore_ascii_case("ino")))),
+                pending_open: Mutex::new(std::env::args_os().skip(1).map(PathBuf::from).find(|p|project_archive::supports(p)||p.extension().is_some_and(|s|s.eq_ignore_ascii_case("ino"))).or(resumed_open)),
             });
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {

@@ -125,6 +125,7 @@ let editor, activeFile, selectedFolder, report = [], buildSnapshots = new Map(),
 let serialCloseRevision = 0;
 let portScanRevision = 0;
 let task = '', tab = 'console', changing = false, parent = '', pendingConsole = '', paint = 0;
+let startupUpdating = true;
 let panelCollapsed = localStorage.getItem('pinway.panelCollapsed') === 'true';
 const serialLines = [];
 let serialTail = '';
@@ -804,6 +805,7 @@ async function exportProject(){
   catch(e){error(e,true);}finally{changing=false;}
 }
 async function openPendingProject(){
+  if (startupUpdating) return;
   if(!await call('hasPendingOpen'))return;
   if(task||changing){setTimeout(()=>void openPendingProject().catch(error),500);return;}
   await changeProject(async()=> (await call('openPending')) ?? undefined);
@@ -1562,6 +1564,11 @@ const installation = mountInstallation({ call, theme: () => preferences.theme,
   autoUpdates: () => preferences.updates,
   setTheme(value) { preferences.theme = value; applyPreferences(); },
   busy: () => !!task || changing, setBusy: value => setTask(value ? 'pack' : ''),
+  setStartupBusy(value) {
+    startupUpdating = value || !automationReady;
+    $('app').inert = startupUpdating;
+    if (value) status('Перевірка оновлень…');
+  },
   async beforeUpdate() {
     if (!await canClose()) return false;
     await designer.flushProject();
@@ -1596,6 +1603,7 @@ workspaceSwitch.onkeydown = e => {
   items[index].focus();
 };
 async function shortcut(action) {
+  if (startupUpdating) return;
   if(action==='exportProject')return exportProject();
   if(action==='closeTab'){if(activeFile&&!designer.active&&!display.active&&!web.active)return closeFile(activeFile);return shortcut('window');}
   if (action === 'settings' || action === 'updates') {
@@ -2034,7 +2042,7 @@ async function init() {
   applyPreferences();
   await call('language',preferences.language);
   await setZoom(zoomPercent);
-  await installation.initialize();
+  if (await installation.initialize()) return true;
   const state = await call('state');
   profiles = state.profiles;
   recent = state.recent;
@@ -2060,7 +2068,6 @@ async function init() {
   } catch (e) { error(e); }
   void poll();
   await refreshCatalog();
-  await openPendingProject();
   if(preferences.libraryCatalogUpdates)void refreshLibraryCatalog();
 }
 async function refreshCatalog() {
@@ -2086,4 +2093,8 @@ async function refreshCatalog() {
   if (!$('board-menu').hidden) renderBoards();
 }
 mountWindowChrome({document, chrome: window.pinway.chrome, openMenu: position => { closeMenus(); workspaceClose(); return call('applicationMenu', position); }, reportError: error});
-void init().then(()=>{automationReady=true;}).catch(error);
+void init().then(async restarting=>{
+  if (restarting) return;
+  startupUpdating=false;$('app').inert=false;automationReady=true;
+  await openPendingProject();
+}).catch(e=>{startupUpdating=false;$('app').inert=false;error(e);});

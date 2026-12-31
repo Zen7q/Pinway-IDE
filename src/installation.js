@@ -2,7 +2,7 @@ const displayVersion = version => String(version).replace(/-alpha(?=\.|$)/, " al
 const $ = id => document.getElementById(id);
 const names = { arduino: 'Arduino AVR', esp32: 'ESP32',esp8266:'ESP8266', build: 'Pinway Build', display: 'Pinway Display' };
 
-export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, setBusy, beforeRemove, beforeUpdate, changed }) {
+export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, setBusy, setStartupBusy = () => {}, beforeRemove, beforeUpdate, changed }) {
   let state = { packs: [] };
   let running = false;
   let step = 0;
@@ -94,41 +94,59 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
   for (const id of ['setup-dialog', 'package-prompt']) $(id).addEventListener('cancel', event => {
     if (running || id === 'setup-dialog') event.preventDefault();
   });
-  async function checkUpdates() {
+  async function checkUpdates(startup = false) {
     if (checking) return;
     checking = true; $('update-check').disabled = true;
     $('update-status').textContent = 'Перевірка оновлень…';
     try {
-      update = await call('updateCheck');
-      $('update-status').textContent = update.available ? 'Доступна версія ' + displayVersion(update.version) + '. Встановлення за вашим бажанням.'
+      update = await call('updateCheck', startup ? {startup:true} : undefined);
+      $('update-status').textContent = update.available ? 'Доступна версія ' + displayVersion(update.version) + '.'
         : update.published ? 'У вас актуальна версія.' : 'Нових опублікованих версій поки немає.';
       for (const button of document.querySelectorAll('[data-update]')) button.hidden = !update.available;
+      return update;
     } catch (error) {
       $('update-status').textContent = 'Не вдалося перевірити оновлення. Поточна версія працює далі.';
     } finally { checking = false; $('update-check').disabled = false; }
   }
   $('update-check').onclick = () => void checkUpdates();
-  function showUpdate() {
+  function showUpdate(automatic = false) {
+    if (!update?.available) return;
     $('settings-dialog').close();
     const explanation = document.createElement('span');
     explanation.textContent = 'Pinway will download the update, restart automatically, and keep your installed tools.';
     $('update-version').replaceChildren('Версія ' + displayVersion(update.version) + '. ', explanation);
-    $('update-dialog').showModal();
+    for (const button of $('update-dialog').querySelectorAll('button')) button.hidden = automatic;
+    if (!$('update-dialog').open) $('update-dialog').showModal();
   }
-  document.querySelectorAll('[data-update]').forEach(button => { button.onclick = showUpdate; });
-  $('update-download').onclick = async () => {
-    if (running || busy()) return;
+  document.querySelectorAll('[data-update]').forEach(button => { button.onclick = () => showUpdate(); });
+  async function installUpdate(automatic = false) {
+    if (running || (!automatic && busy())) return false;
     running = true; $('update-download').disabled = true;
-    $('update-dialog').querySelector('.dismiss').disabled = true;
+    for (const button of $('update-dialog').querySelectorAll('.dismiss')) button.disabled = true;
     $('update-download-status').textContent = 'Завантаження інсталятора…';
+    let restarting = false;
     try {
-      if (!await beforeUpdate()) return;
+      // Startup has not restored/opened a project: do not overwrite recovery
+      // with an empty session or ask the user to save an unopened project.
+      if (!automatic && !await beforeUpdate()) return false;
       setBusy(true);
       await call('updateInstall');
+      restarting = true;
       $('update-download-status').textContent = 'Restarting Pinway…';
-    } catch (error) { $('update-download-status').textContent = error.message; }
-    finally { running = false; setBusy(false); $('update-download').disabled = false; $('update-dialog').querySelector('.dismiss').disabled = false; }
-  };
+      return true;
+    } catch (error) {
+      $('update-download-status').textContent = error.message;
+      $('update-status').textContent = error.message;
+      if (automatic) $('update-dialog').close();
+      return false;
+    } finally {
+      if (!restarting) {
+        running = false; setBusy(false); $('update-download').disabled = false;
+        for (const button of $('update-dialog').querySelectorAll('.dismiss')) button.disabled = false;
+      }
+    }
+  }
+  $('update-download').onclick = () => installUpdate();
   $('update-dialog').addEventListener('cancel',event=>{if(running)event.preventDefault();});
   return {
     has, offer, refresh,
@@ -146,10 +164,21 @@ export function mountInstallation({ call, theme, setTheme, autoUpdates, busy, se
       await refresh();
       $('version').textContent = 'v' + (state.versionLabel || displayVersion(state.version));
       $('installed-version').textContent = 'Версія ' + (state.versionLabel || displayVersion(state.version));
+      if (autoUpdates() && state.automaticUpdatesSupported) {
+        setStartupBusy(true); setBusy(true);
+        let restarting = false;
+        try {
+          const available = await checkUpdates(true);
+          if (available?.available && available.version !== state.blockedAutomaticVersion) {
+            showUpdate(true);
+            if (await installUpdate(true)) { restarting = true; return true; }
+          }
+        } finally { if (!restarting) {setStartupBusy(false);setBusy(false);} }
+      }
       if (!state.onboarded) {
         $('setup-theme').value = theme(); render(); $('setup-dialog').showModal();
       }
-      if (autoUpdates()) void checkUpdates();
+      return false;
     }
   };
 }

@@ -4,7 +4,7 @@
 
 Install Pinway from [GitHub Releases](https://github.com/Zen7q/Pinway-IDE/releases/latest). Choose a theme and optional board support in the setup wizard. Code, Build, Display, Web and Arduino AVR are included. Install ESP32 or ESP8266 board support in Settings when needed.
 
-The application supports ten interface languages; English is the default. On macOS, open Settings from the application menu or with Command-comma. Settings includes appearance, editor preferences, installed packages and optional update checks.
+The application supports ten interface languages; English is the default. On macOS, open Settings from the application menu or with Command-comma. Settings includes appearance, editor preferences, installed packages and automatic update preferences.
 
 ## Projects and editing
 
@@ -95,7 +95,9 @@ On Home, use the **⋯** button beside a project (or right-click its row) to ope
 
 ### Updating Pinway
 
-In Settings → About, choose **Update and restart**. Pinway prompts to save unsaved work, downloads and verifies the installer, then replaces and reopens the application on macOS. Run the application from a writable Applications folder, rather than directly from a disk image. Windows uses the installer’s passive update mode and restarts automatically; Windows may request installation permission. Linux continues to use the system package manager.
+On macOS and Windows, Pinway checks for updates at startup and automatically downloads, verifies, installs and restarts when a newer version is available. This happens before reopening the previous project; recovery data and a project opened through its file association are preserved. Turn off **Automatically update on startup** in **Settings → About** to use manual updates. If the check or installation fails, Pinway continues with the current version. A version that rolls back is left for manual retry rather than automatically repeating on every restart.
+
+For a manual update, choose **Update and restart** in Settings → About. Pinway prompts to save unsaved work first. On macOS, run the application from a writable Applications folder, rather than directly from a disk image. Windows uses the installer’s passive update mode and may request installation permission. Linux continues to use the system package manager. Automatic installation is disabled for development builds and isolated test profiles. Versions older than 0.5.2 retain their previous update flow until updated.
 
 Build, Display, Web and offline display libraries update with the application. Installed board support, projects, settings and custom components stay in their existing locations.
 

@@ -2,6 +2,45 @@
 use crate::projects::{err,Result};
 use std::path::Path;
 
+pub fn automatic_updates_supported() -> bool {
+    !cfg!(debug_assertions) && cfg!(any(target_os="macos",target_os="windows"))
+        && std::env::var_os("PINWAY_USER_DATA").is_none()
+}
+
+pub fn remember_attempt(storage:&Path,installer:&Path)->Result<()> {
+    let version=installer.parent().and_then(|p|p.file_name()).and_then(|s|s.to_str()).ok_or("Invalid update version")?;
+    semver::Version::parse(version).map_err(err)?;
+    let data=serde_json::json!({"from":crate::releases::VERSION,"to":version});
+    crate::projects::atomic_write(&storage.join("updates/attempt.json"),&serde_json::to_vec(&data).map_err(err)?,false)
+}
+
+pub fn blocked_version(storage:&Path)->Option<String> {
+    let file=storage.join("updates/attempt.json");
+    let data:serde_json::Value=std::fs::read(&file).ok().and_then(|b|serde_json::from_slice(&b).ok())?;
+    if data["from"]==crate::releases::VERSION {return data["to"].as_str().map(str::to_string);}
+    let _=std::fs::remove_file(file);
+    None
+}
+
+pub fn clear_attempt(storage:&Path) {let _=std::fs::remove_file(storage.join("updates/attempt.json"));}
+
+// Preserve a Finder/file-association open request across the updater restart.
+pub fn remember_open(storage:&Path,path:Option<&Path>)->Result<()> {
+    let file=storage.join("updates/reopen.json");
+    if let Some(path)=path {
+        std::fs::create_dir_all(file.parent().unwrap()).map_err(err)?;
+        crate::projects::atomic_write(&file,&serde_json::to_vec(path).map_err(err)?,false)?;
+    }
+    Ok(())
+}
+
+pub fn take_open(storage:&Path)->Option<std::path::PathBuf> {
+    let file=storage.join("updates/reopen.json");
+    let path:Option<std::path::PathBuf>=std::fs::read(&file).ok().and_then(|data|serde_json::from_slice(&data).ok());
+    let _=std::fs::remove_file(file);
+    path.filter(|p|crate::project_archive::supports(p)||p.extension().is_some_and(|s|s.eq_ignore_ascii_case("ino")))
+}
+
 #[cfg(target_os="macos")]
 fn run(command:&str,args:&[&std::ffi::OsStr])->Result<()> {
     let output=std::process::Command::new(command).args(args).output().map_err(err)?;
@@ -83,5 +122,29 @@ mod tests {
             assert_eq!(fs::read_to_string(target.join("version")).unwrap(),if failure{"old"}else{"new"});
             assert!(!stage.exists());assert_eq!(fs::read(user).unwrap(),b"keep");
         }
+    }
+}
+
+#[cfg(test)]
+mod state_tests {
+    use super::*;
+    #[test]
+    fn pending_project_survives_restart_and_is_consumed_once() {
+        let temp=tempfile::tempdir().unwrap();let root=temp.path();
+        let project=root.join("Мій проєкт.pw");
+        std::fs::write(root.join("recovery.json"),b"keep recovery").unwrap();
+        remember_open(root,Some(&project)).unwrap();
+        assert_eq!(take_open(root),Some(project));assert_eq!(take_open(root),None);
+        assert_eq!(std::fs::read(root.join("recovery.json")).unwrap(),b"keep recovery");
+        remember_open(root,Some(&root.join("invalid.txt"))).unwrap();assert_eq!(take_open(root),None);
+    }
+    #[test]
+    fn unchanged_version_after_attempt_blocks_automatic_retry_but_new_version_clears_it() {
+        let temp=tempfile::tempdir().unwrap();let root=temp.path();std::fs::create_dir(root.join("updates")).unwrap();
+        remember_attempt(root,&root.join("updates/99.0.0/installer.dmg")).unwrap();
+        assert_eq!(blocked_version(root),Some("99.0.0".into()));
+        let file=root.join("updates/attempt.json");
+        std::fs::write(&file,serde_json::to_vec(&serde_json::json!({"from":"0.0.1","to":crate::releases::VERSION})).unwrap()).unwrap();
+        assert_eq!(blocked_version(root),None);assert!(!file.exists());
     }
 }

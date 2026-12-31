@@ -76,10 +76,18 @@ fn newest_release(releases: &[Value], current: &semver::Version) -> Option<semve
 }
 
 pub fn latest() -> Result<Value> {
+    latest_with_timeout(Duration::from_secs(20))
+}
+
+pub fn startup_latest() -> Result<Value> {
+    latest_with_timeout(Duration::from_secs(6))
+}
+
+fn latest_with_timeout(timeout: Duration) -> Result<Value> {
     let current = semver::Version::parse(VERSION).map_err(err)?;
     let endpoint = if current.pre.is_empty() { "releases/latest" } else { "releases?per_page=100" };
     let url = format!("https://api.github.com/repos/{REPOSITORY}/{endpoint}");
-    let response = client()?.get(url).timeout(Duration::from_secs(20)).send().map_err(err)?;
+    let response = client()?.get(url).timeout(timeout).send().map_err(err)?;
     if response.status() == reqwest::StatusCode::NOT_FOUND {
         return Ok(json!({"current":VERSION,"available":false,"published":false}));
     }

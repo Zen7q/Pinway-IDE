@@ -38,7 +38,7 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9L12 3Z"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-8 8m7 0v6H5V6h6"/></symbol>
 </svg>
-<div id="app">
+<div id="app" inert>
   <header class="chrome">
     <button id="home" class="icon-button" title="Головне меню" aria-label="Головне меню" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h5v-7h4v7h5V10"/></svg></button>
     <div class="title drag"><span class="title-indicator"></span><span id="caption">Pinway IDE</span></div>
@@ -262,7 +262,7 @@
     <button id="mcp-copy" class="button" type="button" disabled>Copy configuration</button><p>Requires Node.js 22 or newer. Add this configuration to your agent’s MCP settings and keep Pinway open. Turn access off here to disconnect agents.</p>
   </section>
   <section id="settings-about" class="settings-pane" role="tabpanel" aria-labelledby="settings-tab-about" hidden=""><header><h3>Про програму</h3><p>Швейцарський ніж для IoT-розробки.</p></header>
-    <div class="settings-about-card"><strong>Pinway IDE</strong><p id="installed-version">Версія 0.5.2 alpha</p><span>Code · Build · Display</span></div><div class="settings-row"><span>Розробник</span><strong>Andrii Binio · Zen7q</strong></div><div class="settings-links"><button class="button" type="button" data-project-link="website">Сайт Pinway <span data-icon="open"></span></button><button class="button" type="button" data-project-link="repository">GitHub репозиторій <span data-icon="open"></span></button><button class="button" type="button" data-project-link="issues">Повідомити про проблему <span data-icon="open"></span></button></div><h4>Оновлення</h4><label class="settings-row"><span>Перевіряти оновлення при запуску</span><input id="setting-updates" type="checkbox"></label>
+    <div class="settings-about-card"><strong>Pinway IDE</strong><p id="installed-version">Версія 0.5.2 alpha</p><span>Code · Build · Display</span></div><div class="settings-row"><span>Розробник</span><strong>Andrii Binio · Zen7q</strong></div><div class="settings-links"><button class="button" type="button" data-project-link="website">Сайт Pinway <span data-icon="open"></span></button><button class="button" type="button" data-project-link="repository">GitHub репозиторій <span data-icon="open"></span></button><button class="button" type="button" data-project-link="issues">Повідомити про проблему <span data-icon="open"></span></button></div><h4>Оновлення</h4><label class="settings-row"><span>Автоматично оновлювати при запуску</span><input id="setting-updates" type="checkbox"></label>
     <div class="settings-update-actions"><button id="update-check" class="button">Перевірити оновлення</button><button class="button primary" data-update="" hidden="">Оновити IDE</button></div><p id="update-status" class="installation-status" role="status"></p></section>
     </div></div><div class="settings-footer"><span class="settings-saved-dot"></span>Зміни зберігаються та застосовуються одразу.</div></dialog>
 

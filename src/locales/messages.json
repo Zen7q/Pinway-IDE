@@ -10726,5 +10726,17 @@
     "pl": "Skróty klawiaturowe",
     "zh-CN": "键盘快捷键",
     "ja": "キーボードショートカット"
+  },
+  "Автоматично оновлювати при запуску": {
+    "uk": "Автоматично оновлювати при запуску",
+    "en": "Automatically update on startup",
+    "ru": "Автоматически обновлять при запуске",
+    "es": "Actualizar automáticamente al iniciar",
+    "de": "Beim Start automatisch aktualisieren",
+    "fr": "Mettre à jour automatiquement au démarrage",
+    "pt": "Atualizar automaticamente ao iniciar",
+    "pl": "Automatycznie aktualizuj przy uruchamianiu",
+    "zh-CN": "启动时自动更新",
+    "ja": "起動時に自動更新する"
   }
 }
